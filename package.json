@@ -1,0 +1,22 @@
+{
+  "name": "leaf-node",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "npm run dev -w @leaf-node/frontend --",
+    "build": "npm run build -w @leaf-node/frontend",
+    "preview": "npm run preview -w @leaf-node/frontend --",
+    "type-check": "npm run type-check -w @leaf-node/frontend",
+    "lint": "npm run lint -w @leaf-node/frontend",
+    "format": "npm run format -w @leaf-node/frontend",
+    "test:unit": "npm run test:unit -w @leaf-node/frontend -- --run"
+  },
+  "engines": {
+    "node": "^22.18.0 || >=24.12.0"
+  }
+}

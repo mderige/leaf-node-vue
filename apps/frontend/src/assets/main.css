@@ -1,0 +1,154 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+/*
+ * Leaf Node is light-only for now. Pinning `dark:` to a `.dark` ancestor keeps
+ * shadcn's dark variants from switching on via prefers-color-scheme.
+ */
+@custom-variant dark (&:is(.dark *));
+
+/* ------------------------------------------------------------------------ */
+/* Brand palette (raw tokens)                                                */
+/* ------------------------------------------------------------------------ */
+:root {
+  --forest-900: #12271c;
+  --forest-800: #1b3a2a;
+  --forest-700: #24503a;
+  --ivory: #f5f0e6;
+  --paper: #fffdf8;
+  --sand: #e2d9c6;
+  --ink: #1d2a22;
+  --moss: #5c6a60;
+  --amber: #e9c46a;
+
+  --healthy: #3e9b5f;
+  --at-risk: #d69a2d;
+  --attention: #c2462b;
+  --offline: #8b8f8b;
+
+  /* ---- shadcn semantic tokens, mapped onto the palette ---- */
+  --radius: 0.625rem;
+
+  --background: var(--ivory);
+  --foreground: var(--ink);
+  --card: var(--paper);
+  --card-foreground: var(--ink);
+  --popover: var(--paper);
+  --popover-foreground: var(--ink);
+  --primary: var(--forest-700);
+  --primary-foreground: var(--ivory);
+  --secondary: #ece5d5;
+  --secondary-foreground: var(--ink);
+  --muted: #efe8da;
+  --muted-foreground: var(--moss);
+  --accent: #ece5d5;
+  --accent-foreground: var(--ink);
+  --destructive: var(--attention);
+  --border: var(--sand);
+  --input: var(--sand);
+  --ring: var(--amber);
+
+  --chart-1: var(--forest-700);
+  --chart-2: var(--healthy);
+  --chart-3: var(--at-risk);
+  --chart-4: var(--attention);
+  --chart-5: var(--offline);
+
+  --sidebar: var(--paper);
+  --sidebar-foreground: var(--ink);
+  --sidebar-primary: var(--forest-700);
+  --sidebar-primary-foreground: var(--ivory);
+  --sidebar-accent: #ece5d5;
+  --sidebar-accent-foreground: var(--ink);
+  --sidebar-border: var(--sand);
+  --sidebar-ring: var(--amber);
+}
+
+@theme inline {
+  --font-sans: "Geist", ui-sans-serif, system-ui, sans-serif;
+  --font-heading: "Fraunces", ui-serif, Georgia, serif;
+
+  /* Brand utilities: bg-forest-900, text-ink, bg-healthy, ring-amber ... */
+  --color-forest-900: var(--forest-900);
+  --color-forest-800: var(--forest-800);
+  --color-forest-700: var(--forest-700);
+  --color-ivory: var(--ivory);
+  --color-ink: var(--ink);
+  --color-amber: var(--amber);
+  --color-healthy: var(--healthy);
+  --color-at-risk: var(--at-risk);
+  --color-attention: var(--attention);
+  --color-offline: var(--offline);
+
+  /* shadcn semantic utilities */
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar: var(--sidebar);
+  --color-chart-5: var(--chart-5);
+  --color-chart-4: var(--chart-4);
+  --color-chart-3: var(--chart-3);
+  --color-chart-2: var(--chart-2);
+  --color-chart-1: var(--chart-1);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --color-foreground: var(--foreground);
+  --color-background: var(--background);
+
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.6);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  html {
+    @apply bg-background;
+  }
+
+  body {
+    @apply bg-background text-foreground font-sans antialiased;
+  }
+
+  h1,
+  h2,
+  h3 {
+    @apply font-heading tracking-tight;
+    font-optical-sizing: auto;
+  }
+
+  /*
+   * Default focus indicator for links and anything without its own ring.
+   * shadcn components set `outline-none` and draw an amber ring instead.
+   */
+  :focus-visible {
+    outline: 3px solid var(--amber);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+}
