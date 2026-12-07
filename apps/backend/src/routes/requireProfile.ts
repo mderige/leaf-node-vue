@@ -20,3 +20,17 @@ export async function requireProfile(db: Database, req: Request, res: Response) 
   }
   return { clerkUserId: userId, profile }
 }
+
+/**
+ * Like `requireProfile`, for routes that need a collector who has chosen a username, as every
+ * page of the app does: answers 409 "username-required" until they have one.
+ */
+export async function requireCollector(db: Database, req: Request, res: Response) {
+  const signedIn = await requireProfile(db, req, res)
+  if (!signedIn) return null
+  if (signedIn.profile.username === null) {
+    res.status(409).json({ status: 'username-required' })
+    return null
+  }
+  return signedIn
+}

@@ -1,0 +1,43 @@
+import type { Plant, SpeciesSummary } from '@leaf-node/shared'
+
+/** Sample species and plants for tests, shaped as the API returns them. */
+
+export const monstera: SpeciesSummary = {
+  id: '6f1c1d5e-0d8f-4f55-9b0a-6b1f3c1e2a01',
+  genus: 'Monstera',
+  speciesName: 'deliciosa',
+  botanicalName: 'Monstera deliciosa',
+  commonName: 'Swiss cheese plant',
+  growthHabit: 'climbing',
+}
+
+export const pinkPrincessSpecies: SpeciesSummary = {
+  id: '6f1c1d5e-0d8f-4f55-9b0a-6b1f3c1e2a02',
+  genus: 'Philodendron',
+  speciesName: 'erubescens',
+  botanicalName: 'Philodendron erubescens',
+  commonName: 'Blushing philodendron',
+  growthHabit: 'climbing',
+}
+
+/** A plant with only its species recorded; pass any other fields to fill them in. */
+export function samplePlant(fields: Partial<Plant> = {}): Plant {
+  return {
+    id: '0b6c2f0e-5a4b-4d43-8a8e-0a8f6a1b2c01',
+    species: monstera,
+    cultivar: null,
+    nickname: null,
+    growthStage: null,
+    nodeCount: null,
+    variegation: null,
+    variegationNote: null,
+    acquiredOn: null,
+    acquisitionSource: null,
+    pricePaidCents: null,
+    estimatedValueCents: null,
+    notes: null,
+    createdAt: '2026-03-14T10:00:00.000Z',
+    updatedAt: '2026-03-14T10:00:00.000Z',
+    ...fields,
+  }
+}

@@ -14,16 +14,16 @@ import { useProfileStore } from '@/stores/profile'
 
 const profileStore = useProfileStore()
 
-// Sample readings. Temperatures are kept in Celsius and shown in the collector's chosen unit.
-const temperature = { celsius: 23.3, targetCelsius: [20, 28] as const }
+// Sample readings. Temperatures are kept in °F and shown in the collector's chosen unit.
+const temperature = { fahrenheit: 74, targetFahrenheit: [68, 82] as const }
 
 const readings = computed(() => {
   const unit = profileStore.temperatureUnit ?? 'celsius'
   const symbol = TEMPERATURE_SYMBOLS[unit]
-  const [low, high] = temperature.targetCelsius.map((celsius) => displayTemperature(celsius, unit))
+  const [low, high] = temperature.targetFahrenheit.map((fahrenheit) => displayTemperature(fahrenheit, unit))
   return [
     { label: 'Soil moisture', value: '42', unit: '%', icon: Droplets, status: 'healthy', hint: 'Target 35–60%' },
-    { label: 'Temperature', value: String(displayTemperature(temperature.celsius, unit)), unit: symbol, icon: Thermometer, status: 'healthy', hint: `Target ${low}–${high}${symbol}` },
+    { label: 'Temperature', value: String(displayTemperature(temperature.fahrenheit, unit)), unit: symbol, icon: Thermometer, status: 'healthy', hint: `Target ${low}–${high}${symbol}` },
     { label: 'Humidity', value: '58', unit: '%', icon: Wind, status: 'at-risk', hint: 'Target 60–80%' },
     { label: 'Light', value: '12.4k', unit: 'lux', icon: Sun, status: 'healthy', hint: 'Target 10k–20k lux' },
   ] as const

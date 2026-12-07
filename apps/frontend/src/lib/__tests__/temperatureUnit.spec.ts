@@ -30,13 +30,13 @@ describe('defaultTemperatureUnit', () => {
 })
 
 describe('displayTemperature', () => {
-  it('converts Celsius to Fahrenheit, rounded to whole degrees', () => {
-    expect(displayTemperature(0, 'fahrenheit')).toBe(32)
-    expect(displayTemperature(23.3, 'fahrenheit')).toBe(74)
-    expect(displayTemperature(-40, 'fahrenheit')).toBe(-40)
+  it('converts the stored °F to Celsius, rounded to whole degrees', () => {
+    expect(displayTemperature(32, 'celsius')).toBe(0)
+    expect(displayTemperature(74, 'celsius')).toBe(23)
+    expect(displayTemperature(-40, 'celsius')).toBe(-40)
   })
 
-  it('keeps Celsius as it is, rounded to whole degrees', () => {
-    expect(displayTemperature(23.3, 'celsius')).toBe(23)
+  it('keeps Fahrenheit as it is, rounded to whole degrees', () => {
+    expect(displayTemperature(73.9, 'fahrenheit')).toBe(74)
   })
 })

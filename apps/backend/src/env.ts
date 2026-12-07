@@ -1,8 +1,11 @@
 import { z } from 'zod'
 
+/** A PostgreSQL connection string, such as `postgres://user:password@localhost:5432/db`. */
+export const databaseUrlSchema = z.url({ protocol: /^postgres(ql)?$/ })
+
 const envSchema = z.object({
   PORT: z.coerce.number().int().positive().default(3000),
-  DATABASE_URL: z.url({ protocol: /^postgres(ql)?$/ }),
+  DATABASE_URL: databaseUrlSchema,
   // clerkMiddleware() reads both Clerk keys from the environment itself; they're checked here so a
   // missing key stops the server at startup instead of failing on the first request.
   CLERK_PUBLISHABLE_KEY: z.string().startsWith('pk_'),
