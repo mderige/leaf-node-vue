@@ -1,7 +1,15 @@
-import { eq } from 'drizzle-orm'
-import type { Profile } from '@leaf-node/shared'
+import { and, eq, isNull } from 'drizzle-orm'
+import {
+  isReservedUsername,
+  usernameKey,
+  type Profile,
+  type TemperatureUnit,
+} from '@leaf-node/shared'
 import type { Database } from './db/client.ts'
-import { profiles, type ProfileRow } from './db/schema.ts'
+import { profiles, retiredUsernames, type ProfileRow } from './db/schema.ts'
+
+/** The unique index that keeps usernames unique, ignoring letter case. */
+const USERNAME_INDEX = 'profiles_username_lower_unique'
 
 /**
  * Creates the profile for a Clerk user, unless it already exists. Returns whether a row was
@@ -28,10 +36,81 @@ export async function findProfileByClerkUserId(
   return profile
 }
 
+/**
+ * Whether anyone could choose this username now: it isn't reserved, retired or taken, ignoring
+ * letter case. The format is checked separately, with the shared schema.
+ */
+export async function isUsernameAvailable(db: Database, username: string): Promise<boolean> {
+  if (isReservedUsername(username)) return false
+  const key = usernameKey(username)
+  const [retired] = await db
+    .select({ usernameLower: retiredUsernames.usernameLower })
+    .from(retiredUsernames)
+    .where(eq(retiredUsernames.usernameLower, key))
+    .limit(1)
+  if (retired) return false
+  const [taken] = await db
+    .select({ id: profiles.id })
+    .from(profiles)
+    .where(eq(profiles.usernameLower, key))
+    .limit(1)
+  return !taken
+}
+
+export type ChooseUsernameResult =
+  | { status: 'saved'; profile: ProfileRow }
+  | { status: 'unavailable' }
+  | { status: 'already-set' }
+  | { status: 'profile-pending' }
+
+/**
+ * Sets a collector's username and temperature unit, once. The username's format must already have
+ * been checked. A username that is already set is never changed: the update only matches a
+ * profile without one.
+ */
+export async function chooseUsername(
+  db: Database,
+  clerkUserId: string,
+  choice: { username: string; temperatureUnit: TemperatureUnit },
+): Promise<ChooseUsernameResult> {
+  const profile = await findProfileByClerkUserId(db, clerkUserId)
+  if (!profile) return { status: 'profile-pending' }
+  if (profile.username !== null) return { status: 'already-set' }
+  if (!(await isUsernameAvailable(db, choice.username))) return { status: 'unavailable' }
+
+  try {
+    const [updated] = await db
+      .update(profiles)
+      .set(choice)
+      .where(and(eq(profiles.id, profile.id), isNull(profiles.username)))
+      .returning()
+    // No row: another request from the same collector set a username in the meantime.
+    return updated ? { status: 'saved', profile: updated } : { status: 'already-set' }
+  } catch (error) {
+    // Another collector claimed the same name (in any letter case) since the check above. The
+    // unique index decides who gets it.
+    if (violatesUniqueIndex(error, USERNAME_INDEX)) return { status: 'unavailable' }
+    throw error
+  }
+}
+
+/** Whether a database error is a unique violation of the given index or constraint. */
+function violatesUniqueIndex(error: unknown, name: string): boolean {
+  // Drizzle wraps the driver's error in its own, with the original as `cause`.
+  for (let current = error; current instanceof Error; current = current.cause) {
+    if ('code' in current && current.code === '23505' && 'constraint' in current) {
+      return current.constraint === name
+    }
+  }
+  return false
+}
+
 /** The profile as the API returns it. The Clerk user ID stays on the server. */
 export function toProfileResponse(row: ProfileRow): Profile {
   return {
     id: row.id,
+    username: row.username,
+    temperatureUnit: row.temperatureUnit,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
   }

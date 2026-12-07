@@ -48,9 +48,24 @@ describe('GET /api/me', () => {
       status: 'ready',
       profile: {
         id: profile.id,
+        username: null,
+        temperatureUnit: null,
         createdAt: profile.createdAt.toISOString(),
         updatedAt: profile.updatedAt.toISOString(),
       },
+    })
+  })
+
+  it('includes the username and temperature unit once chosen', async () => {
+    await db
+      .insert(profiles)
+      .values({ clerkUserId: 'user_fern', username: 'FernQueen', temperatureUnit: 'celsius' })
+
+    const response = await request(app).get('/api/me').set(SIGNED_IN_AS, 'user_fern')
+
+    expect(response.body.profile).toMatchObject({
+      username: 'FernQueen',
+      temperatureUnit: 'celsius',
     })
   })
 

@@ -1,11 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ref } from 'vue'
 import { createPinia, setActivePinia } from 'pinia'
-import type { MeResponse } from '@leaf-node/shared'
+import type { ChooseUsernameResponse, MeResponse, Profile } from '@leaf-node/shared'
 import { useProfileStore } from '../profile'
 
-const { fetchMe } = vi.hoisted(() => ({ fetchMe: vi.fn<() => Promise<MeResponse>>() }))
+const { fetchMe, postUsername } = vi.hoisted(() => ({
+  fetchMe: vi.fn<() => Promise<MeResponse>>(),
+  postUsername: vi.fn<() => Promise<ChooseUsernameResponse>>(),
+}))
 vi.mock('@/api/me', () => ({ fetchMe }))
+vi.mock('@/api/username', () => ({ postUsername }))
 
 // Clerk's auth state, as useAuth() exposes it.
 const isLoaded = ref(true)
@@ -13,18 +17,24 @@ const userId = ref<string | null | undefined>('user_1')
 vi.mock('@clerk/vue', () => ({ useAuth: () => ({ isLoaded, userId }) }))
 
 const pending: MeResponse = { status: 'profile-pending' }
-const ready: MeResponse = {
+const profile: Profile = {
+  id: '7d0c3f5e-2b1a-4c8e-9f6d-3a2b1c0d9e8f',
+  username: 'FernQueen',
+  temperatureUnit: 'celsius',
+  createdAt: '2026-12-06T12:00:00.000Z',
+  updatedAt: '2026-12-06T12:00:00.000Z',
+}
+const ready: MeResponse = { status: 'ready', profile }
+
+const withoutUsername: MeResponse = {
   status: 'ready',
-  profile: {
-    id: '7d0c3f5e-2b1a-4c8e-9f6d-3a2b1c0d9e8f',
-    createdAt: '2026-12-06T12:00:00.000Z',
-    updatedAt: '2026-12-06T12:00:00.000Z',
-  },
+  profile: { ...profile, username: null, temperatureUnit: null },
 }
 
 beforeEach(() => {
   setActivePinia(createPinia())
   fetchMe.mockReset()
+  postUsername.mockReset()
   isLoaded.value = true
   userId.value = 'user_1'
 })
@@ -49,7 +59,7 @@ describe('useProfileStore', () => {
     await expect(store.load()).resolves.toEqual(ready)
 
     expect(fetchMe).toHaveBeenCalledTimes(2)
-    expect(store.profile).toEqual(ready.profile)
+    expect(store.profile).toEqual(profile)
   })
 
   it('forgets the profile when a different collector signs in', async () => {
@@ -91,5 +101,51 @@ describe('useProfileStore', () => {
 
     await expect(answer).resolves.toEqual({ status: 'signed-out' })
     expect(fetchMe).not.toHaveBeenCalled()
+  })
+
+  it('holds the username and temperature unit', async () => {
+    fetchMe.mockResolvedValue(ready)
+    const store = useProfileStore()
+    await store.load()
+
+    expect(store.username).toBe('FernQueen')
+    expect(store.temperatureUnit).toBe('celsius')
+  })
+
+  it('keeps the saved profile after choosing a username, without asking again', async () => {
+    fetchMe.mockResolvedValue(withoutUsername)
+    postUsername.mockResolvedValue({ status: 'saved', profile })
+    const store = useProfileStore()
+    await store.load()
+    expect(store.username).toBeNull()
+
+    await store.chooseUsername({ username: 'FernQueen', temperatureUnit: 'celsius' })
+
+    expect(store.username).toBe('FernQueen')
+    await expect(store.load()).resolves.toEqual(ready)
+    expect(fetchMe).toHaveBeenCalledTimes(1)
+  })
+
+  it('fetches the profile again when the username was already set elsewhere', async () => {
+    fetchMe.mockResolvedValueOnce(withoutUsername).mockResolvedValue(ready)
+    postUsername.mockResolvedValue({ status: 'already-set' })
+    const store = useProfileStore()
+    await store.load()
+
+    await store.chooseUsername({ username: 'MossKing', temperatureUnit: 'celsius' })
+
+    expect(store.username).toBe('FernQueen')
+  })
+
+  it('keeps the profile unchanged when the username is unavailable', async () => {
+    fetchMe.mockResolvedValue(withoutUsername)
+    postUsername.mockResolvedValue({ status: 'unavailable' })
+    const store = useProfileStore()
+    await store.load()
+
+    await expect(
+      store.chooseUsername({ username: 'FernQueen', temperatureUnit: 'celsius' }),
+    ).resolves.toEqual({ status: 'unavailable' })
+    expect(store.username).toBeNull()
   })
 })

@@ -30,8 +30,7 @@ This feature is the foundation for the rest of the app, since collections, green
 - A username is 3–30 characters long and uses only letters, numbers, underscores and hyphens.
 - Some usernames are reserved and cannot be chosen, such as "admin" and names that match the app's own pages.
 - The username forms the collector's public profile link.
-- A collector can change their username later. Their public profile link then follows the new username.
-- After a username change, links that used the old username stop working and show a not-found page. The old username becomes available for another collector to choose.
+- A username can't be changed once it has been chosen. The "Choose your username" screen makes this clear before the collector confirms.
 
 ### Profile content
 
@@ -48,7 +47,7 @@ This feature is the foundation for the rest of the app, since collections, green
 
 - A new collector's collection and greenhouse are private by default.
 - The collector chooses which individual plants to make public.
-- The collector chooses whether to share a read-only view of their greenhouse.
+- The collector chooses whether to share a read-only view of their greenhouse, through a permanent link.
 - Visitors, whether signed in or not, can see a collector's public profile and their public content only.
 - A collector can view and edit only their own profile, collection, greenhouse, sensors, listings, and chats.
 - Private content stays private even if someone tries to reach it directly, not only because it is hidden in the interface.
@@ -73,6 +72,7 @@ This feature is the foundation for the rest of the app, since collections, green
   - history;
   - chat messages.
 - In any chat the deleted collector took part in, the other person sees a note that the user has left.
+- The deleted collector's username is retired permanently and can never be chosen again by anyone.
 
 ### Reporting and moderation
 
@@ -97,12 +97,19 @@ Technical details gathered for this feature. Everything here is in the specifica
   - If the webhook is delayed or fails, the profile isn't created until it arrives. A signed-in collector without a profile waits until then; the app does not create the profile any other way.
 
 **Usernames**
-- Uniqueness is checked ignoring letter case, so two usernames that differ only in case can't both exist.
-- Allowed: 3–30 characters of letters, numbers, underscores and hyphens.
-- A reserved list blocks names such as "admin" and names that match the app's own pages.
+- Allowed: 3–30 characters of letters, numbers, underscores and hyphens, defined once as a Zod rule in the shared package.
+- Uniqueness ignores letter case. The database enforces it with a unique index on the lowercased username, while the collector's own capitalisation is kept for display.
+- A reserved list in the shared package blocks names such as "admin" and every top-level route name.
+- When an account is deleted, its username is kept on a retired list, lowercased, with nothing else about the collector. Retired usernames are blocked in the same way as reserved names.
+- The "Choose your username" screen checks availability as the collector types. The server checks again on save.
+- Once set, a username can't be changed. The server refuses any attempt to change it.
+
+**Public greenhouse links**
+- A shared greenhouse has a permanent link. The public profile links to it.
 
 **Temperature unit**
 - The default comes from the browser's locale when the profile is first set up: Fahrenheit for US locales, Celsius otherwise.
+- Temperatures are stored in one standard unit and converted to the collector's chosen unit only for display.
 
 **Reports**
 - Each profile report is saved with its reason. The admin queue groups reports by profile and shows the count.
@@ -126,6 +133,7 @@ Technical details gathered for this feature. Everything here is in the specifica
 **Account deletion and cleanup**
 - Deletion is all-or-nothing: the profile and all its data are removed in one database transaction. If anything fails, nothing is removed and the collector can try again.
 - Once the deletion has been saved in the database, a background job deletes the collector's Clerk user, so they can no longer sign in, and removes their plant photos from S3. It retries if either fails.
+- Background jobs run from a job queue stored in PostgreSQL, so there's no extra service to host. They run on the same container host as the API.
 
 **Clerk limits** (from Clerk's documentation, checked November 2026)
 - The free Hobby plan covers up to 50,000 monthly retained users, according to Clerk's own pricing article. Older articles quote 10,000.
@@ -161,93 +169,122 @@ The feature is built in seven steps, in this order. Each step ends with somethin
 
 Some parts of this feature show content owned by later features: public plants, greenhouses, listings, chats and sales. Until those features exist, the steps below build the hooks for them and show empty states.
 
+### Progress
+
+- [x] Step 1 — Sign up, sign in and profile creation
+- [x] Step 2 — Choose a username
+- [ ] Step 3 — Edit profile and settings
+- [ ] Step 4 — Public profile and privacy rules
+- [ ] Step 5 — Reporting, admin review and suspension
+- [ ] Step 6 — Account deletion
+- [ ] Step 7 — End-to-end journey and polish
+
 ### Step 1 — Sign up, sign in and profile creation
+
+**Status:** Completed
 
 **Goal:** a new collector can create an account, sign in and sign out, and gets a profile record.
 
-**Includes**
-- Clerk's sign-up and sign-in screens inside the app's auth layout, with links to the placeholder terms and privacy pages.
-- Clerk's middleware on the backend to identify the signed-in collector.
-- The profiles table and its first migration.
-- The sign-up webhook: verified before it's trusted, creates the profile, and does nothing if it receives the same sign-up twice.
-- A short "Setting up your account" screen that waits until the profile exists.
-- Sign out, and a route guard that sends signed-out visitors to sign-in.
+**Checklist**
+- [x] Clerk's sign-up and sign-in screens inside the app's auth layout, with links to the placeholder terms and privacy pages.
+- [x] Clerk's middleware on the backend to identify the signed-in collector.
+- [x] The profiles table and its first migration.
+- [x] The sign-up webhook: verified before it's trusted, creates the profile, and does nothing if it receives the same sign-up twice.
+- [x] A short "Setting up your account" screen that waits until the profile exists.
+- [x] Sign out, and a route guard that sends signed-out visitors to sign-in.
+- [x] Tests for this step written and passing.
 
 **Done when:** a new collector can sign up, their profile record appears, they can sign out and back in from another browser, and private pages redirect to sign-in when signed out.
 
 ### Step 2 — Choose a username
 
+**Status:** Completed
+
 **Goal:** every collector has a valid, unique username before using the app.
 
-**Includes**
-- The username rules in the shared package: 3–30 characters of letters, numbers, underscores and hyphens, and the reserved names list, including the app's own page names.
-- Case-insensitive uniqueness enforced by the database.
-- A required "Choose your username" screen after sign-up, with an availability check as the collector types and a final check on save.
-- The temperature unit defaulting from the browser's region on this screen.
+**Checklist**
+- [x] The username rules in the shared package: 3–30 characters of letters, numbers, underscores and hyphens, and the reserved names list, including the app's own page names.
+- [x] Case-insensitive uniqueness enforced by the database, with retired usernames blocked like reserved names.
+- [x] A required "Choose your username" screen after sign-up, with an availability check as the collector types, a final check on save, and a clear note that the username can't be changed later.
+- [x] The temperature unit defaulting from the browser's region on this screen.
+- [x] Tests for this step written and passing.
 
 **Done when:** a new collector can't reach the app until they've chosen a valid username, taken and reserved names are refused with a clear message, and "FernQueen" can't be registered if "fernqueen" exists.
 
 ### Step 3 — Edit profile and settings
 
+**Status:** Not started
+
 **Goal:** collectors can manage their own profile and preferences.
 
-**Includes**
-- A settings page with sections for:
-  - name and bio;
-  - avatar, chosen from the preset botanical avatars;
-  - temperature unit (°F or °C);
-  - changing the username.
-- After a username change, the old username is freed.
+**Checklist**
+- [ ] A settings page with sections for:
+  - [ ] name and bio;
+  - [ ] avatar, chosen from the preset botanical avatars;
+  - [ ] temperature unit (°F or °C).
+- [ ] The username shown in settings, but not editable.
+- [ ] Tests for this step written and passing.
 
-**Done when:** a collector can edit their name, bio, avatar and unit, see the changes after a refresh, and change their username so that it immediately becomes available to others.
+**Done when:** a collector can edit their name, bio, avatar and unit, and see the changes after a refresh. Their username is shown but can't be changed.
 
 ### Step 4 — Public profile and privacy rules
 
+**Status:** Not started
+
 **Goal:** anyone can view a collector's public profile, and private content is protected on the server.
 
-**Includes**
-- The public profile page at a link based on the username, showing name, avatar and bio.
-- Sections for public plants, the public greenhouse and current listings, with empty states until those features exist.
-- A Follow button connected to the Community feature, or left inactive until that feature exists.
-- One set of server-side permission rules used by every route, with separate public and private versions of profile data.
-- A not-found page for unknown usernames, including old ones after a change.
-- Tests covering every combination of profile owner, another collector, a visitor who isn't signed in, and an admin.
+**Checklist**
+- [ ] The public profile page at a link based on the username, showing name, avatar and bio.
+- [ ] Sections for public plants, the public greenhouse and current listings, with empty states until those features exist. The greenhouse section uses its permanent share link.
+- [ ] A Follow button connected to the Community feature, or left inactive until that feature exists.
+- [ ] One set of server-side permission rules used by every route, with separate public and private versions of profile data.
+- [ ] A not-found page for unknown usernames.
+- [ ] Tests covering every combination of profile owner, another collector, a visitor who isn't signed in, and an admin.
 
-**Done when:** a visitor who isn't signed in can open a collector's profile by username, an old username shows not found, and the privacy tests show private fields are never returned to anyone but the owner.
+**Done when:** a visitor who isn't signed in can open a collector's profile by username, an unknown username shows not found, and the privacy tests show private fields are never returned to anyone but the owner.
 
 ### Step 5 — Reporting, admin review and suspension
 
+**Status:** Not started
+
 **Goal:** profiles can be reported, and administrators can act on reports.
 
-**Includes**
-- The Report option on every public profile, with a short reason, open to anyone viewing it.
-- The reports table, and the admin role stored on our profile record.
-- The admin reports queue, grouping reports by profile with a count and each reason.
-- Admin actions: remove profile content, suspend and unsuspend accounts.
-- The account status (active or suspended), with one shared check that blocks changes by suspended collectors and hides their profile and listings from everyone else.
+**Checklist**
+- [ ] The Report option on every public profile, with a short reason, open to anyone viewing it.
+- [ ] The reports table, and the admin role stored on our profile record.
+- [ ] The admin reports queue, grouping reports by profile with a count and each reason.
+- [ ] Admin actions: remove profile content, suspend and unsuspend accounts.
+- [ ] The account status (active or suspended), with one shared check that blocks changes by suspended collectors and hides their profile and listings from everyone else.
+- [ ] Tests for this step written and passing.
 
 **Done when:** reporting a profile twice shows one grouped item with a count of 2, an admin can suspend that account, and the suspended collector can still sign in and browse their own content but can't save changes, while their profile shows not found to others.
 
 ### Step 6 — Account deletion
 
+**Status:** Not started
+
 **Goal:** a collector can delete their account and everything in it.
 
-**Includes**
-- A "Delete account" option in settings with a clear confirmation step.
-- The pending-sale check when the collector confirms, built as a hook that finds nothing until the Listing Chat & Sales feature exists.
-- The "deleting" account status, which stops new sales from starting.
-- Removing the profile, plants, greenhouse, listings, history and chat messages in one all-or-nothing operation, with the "user has left" note in chats once chats exist.
-- A background job that then deletes the Clerk user and the collector's images in S3, retrying if either fails.
+**Checklist**
+- [ ] A "Delete account" option in settings with a clear confirmation step.
+- [ ] The pending-sale check when the collector confirms, built as a hook that finds nothing until the Listing Chat & Sales feature exists.
+- [ ] The "deleting" account status, which stops new sales from starting.
+- [ ] The deleted collector's username added to the retired list in the same operation.
+- [ ] Removing the profile, plants, greenhouse, listings, history and chat messages in one all-or-nothing operation, with the "user has left" note in chats once chats exist.
+- [ ] A background job that then deletes the Clerk user and the collector's images in S3, retrying if either fails.
+- [ ] Tests for this step written and passing.
 
-**Done when:** a collector with no pending sale can delete their account, can no longer sign in, and their profile shows not found. A test with a simulated pending sale shows deletion is refused with the explanation.
+**Done when:** a collector with no pending sale can delete their account, can no longer sign in, their profile shows not found, and no one can choose their username again. A test with a simulated pending sale shows deletion is refused with the explanation.
 
 ### Step 7 — End-to-end journey and polish
 
+**Status:** Not started
+
 **Goal:** the whole feature works smoothly as one journey.
 
-**Includes**
-- A Playwright test of the full journey: sign up, choose a username, edit the profile, view it as a visitor, report it, suspend it as an admin, and delete it.
-- An accessibility pass: keyboard use, labels, focus and contrast on every page in this feature.
-- Error states, such as a taken username on save, a failed save, and a profile that is still being set up.
+**Checklist**
+- [ ] A Playwright test of the full journey: sign up, choose a username, edit the profile, view it as a visitor, report it, suspend it as an admin, and delete it.
+- [ ] An accessibility pass: keyboard use, labels, focus and contrast on every page in this feature.
+- [ ] Error states, such as a taken username on save, a failed save, and a profile that is still being set up.
 
 **Done when:** the end-to-end test passes in CI, and every page in this feature works by keyboard and passes the contrast checks.

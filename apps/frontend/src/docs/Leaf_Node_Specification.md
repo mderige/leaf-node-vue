@@ -36,7 +36,7 @@ Leaf Node brings these pieces together. The collection is the source of truth fo
 ### Collector
 
 - Can create an account, manage their profile, and sign in from any device.
-- Can browse and search the marketplace, view other collectors' profiles, follow collectors, and report a profile.
+- Can browse and search the marketplace, view other collectors' profiles, follow collectors, and report a profile or a public photo.
 - Can tell a seller they are interested in a listing and chat with the seller about it.
 - Can confirm or decline a plant a seller has marked as sold to them.
 - Can add, edit, and remove plants in their own collection, including photos, notes, and care logs.
@@ -54,7 +54,7 @@ Leaf Node brings these pieces together. The collection is the source of truth fo
 ### Visitor
 
 - Is someone who is not signed in or who is viewing another collector's public content.
-- Can browse public listings and public collector profiles, and report a profile.
+- Can browse public listings and public collector profiles, and report a profile or a public photo.
 - Can view a collector's public greenhouse in a read-only mode.
 - Cannot see any private collection records, chats, or live sensor information.
 
@@ -72,17 +72,17 @@ Leaf Node brings these pieces together. The collection is the source of truth fo
 
 ### 1. Accounts & Collector Profiles
 
-Collectors register and sign in. Each collector chooses a unique username, which forms their public profile link and can be changed later. After a change, links that used the old username stop working, and the old username becomes available to other collectors. A profile has a name, an avatar chosen from a set of preset botanical avatars, and a short bio, and shows the collector's public plants, public greenhouse, and current listings. Every public profile has a Report option, which anyone viewing it can use to send the profile, with a short reason, to the administrators' reports queue. Collections and greenhouses are private by default, and each collector chooses what to make public. Collectors can choose whether temperatures show in Fahrenheit or Celsius. A collector can delete their account, except while a sale they are part of is waiting for the buyer to confirm or decline; they see a message explaining why until it is resolved. Deleting an account removes their profile, plants, greenhouse, listings, history, and chat messages; the other person in each chat sees a note that the user has left. Simple placeholder terms of service and privacy policy pages are linked from sign-up.
+Collectors register and sign in. Each collector chooses a unique username, which forms their public profile link and cannot be changed once chosen. A profile has a name, an avatar chosen from a set of preset botanical avatars, and a short bio, and shows the collector's public plants, public greenhouse, and current listings. Every public profile has a Report option, which anyone viewing it can use to send the profile, with a short reason, to the administrators' reports queue. Collections and greenhouses are private by default, and each collector chooses what to make public. Collectors can choose whether temperatures show in Fahrenheit or Celsius. A collector can delete their account, except while a sale they are part of is waiting for the buyer to confirm or decline; they see a message explaining why until it is resolved. Deleting an account removes their profile, plants, greenhouse, listings, history, and chat messages; the other person in each chat sees a note that the user has left. A deleted account's username can never be used again. Simple placeholder terms of service and privacy policy pages are linked from sign-up.
 
 
 ### 2. Personal Collection
 
-Each collector keeps an inventory of the individual plants they own. A specimen record holds its botanical identity and cultivar, nickname, photos, growth stage, notes, where and when it was acquired, and distinguishing traits such as node count and variegation. Species are chosen from a shared list managed by administrators, and a collector whose plant is not on the list can submit a custom name for review. The plant can be used straight away, and its name is marked as pending until an administrator approves it or merges it with an existing species. Each plant can have up to 10 photos of up to 10 MB each. Collectors can also record what they paid and what they think a plant is worth. Every plant has a care log where collectors record watering, repotting, feeding, and similar events. A plant can be marked as available for sale directly from its record. Basic collection statistics give a quick picture of what the collector owns.
+Each collector keeps an inventory of the individual plants they own. A specimen record holds its botanical identity and cultivar, nickname, photos, growth stage, notes, where and when it was acquired, and distinguishing traits such as node count and variegation. Species are chosen from a shared list managed by administrators, and a collector whose plant is not on the list can submit a custom name for review. The plant can be used straight away, and its name is marked as pending until an administrator approves it, merges it with an existing species, or rejects it. After a rejection, the collector is asked to choose a listed species or submit a corrected name, and the plant stays usable meanwhile. Each plant can have up to 10 photos of up to 10 MB each. Wherever a plant photo is publicly visible, on a public plant or a listing, anyone viewing it can report it with a short reason, and the report goes to the administrators' reports queue. Collectors can also record what they paid and what they think a plant is worth. Every plant has a care log where collectors record watering, repotting, feeding, and similar events, and can edit or delete entries. A plant can be marked as available for sale directly from its record, and can still be edited while it has an active listing; the changes show on the listing. Deleting a plant removes its record, photos, care log, and readings history, empties its greenhouse slot, and disconnects its sensor; deleting a plant with an active listing closes the listing. A plant cannot be deleted while a sale of it is waiting for the buyer to confirm or decline. Basic collection statistics show the total number of plants and the number of different genera.
 
 
 ### 3. Virtual Greenhouse
 
-Every collector has a personal 3D greenhouse. It starts as a glass-walled space with wooden shelves, and collectors fill it with plants from their own collection. They choose which plants to display, place them on the greenhouse's 12 fixed shelf slots, rotate them, and remove them again without affecting the collection record. Selecting a plant in the greenhouse opens a panel with its photos, details, and, if a sensor is attached, its live readings. Plants appear as a small set of generic potted-plant models chosen by genus or growth habit, not a unique model for every cultivar. Layouts are saved, so the greenhouse looks the same on the next visit. Collectors can share a read-only view of their greenhouse with others. On devices that cannot show 3D, the same plants and live readings appear as a simple card view. Later releases add more furniture, themes, and lighting options.
+Every collector has a personal 3D greenhouse. It starts as a glass-walled space with wooden shelves, and collectors fill it with plants from their own collection. They choose which plants to display, place them on the greenhouse's 12 fixed shelf slots, rotate them, and remove them again without affecting the collection record. Selecting a plant in the greenhouse opens a panel with its photos, details, and, if a sensor is attached, its live readings. Plants appear as a small set of generic potted-plant models chosen by genus or growth habit, not a unique model for every cultivar. Layouts are saved, so the greenhouse looks the same on the next visit. Collectors can share a read-only view of their greenhouse with others through a permanent link. On devices that cannot show 3D, the same plants and live readings appear as a simple card view. Later releases add more furniture, themes, and lighting options.
 
 
 ### 4. Sensor Setup & Care Ranges
@@ -127,7 +127,7 @@ Collectors can browse other collectors' public profiles and public greenhouses, 
 
 ### 10. Administration
 
-Administrators use one admin screen to work through reported listings, profiles, photos, and chats; remove content that breaks the community rules; suspend accounts; manage the species list and review custom plant names; and choose the featured listings and greenhouses shown on the Discover page. A suspended collector can still sign in and view their own content, but cannot change anything, list plants, or chat, and their profile and listings are hidden from everyone else while the suspension lasts.
+Administrators use one admin screen to work through reported listings, profiles, photos, and chats; remove content that breaks the community rules; suspend accounts; manage the species list and review custom plant names, approving them, merging them with an existing species, or rejecting them; and choose the featured listings and greenhouses shown on the Discover page. A suspended collector can still sign in and view their own content, but cannot change anything, list plants, or chat, and their profile and listings are hidden from everyone else while the suspension lasts.
 
 
 ### 11. Demo Content

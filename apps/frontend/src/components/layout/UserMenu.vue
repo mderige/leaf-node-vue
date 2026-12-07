@@ -13,15 +13,17 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { useSignOut } from '@/composables/useSignOut'
 import { currentUser } from '@/data/placeholder'
+import { useProfileStore } from '@/stores/profile'
 
 const { user } = useUser()
+const profileStore = useProfileStore()
 const signOut = useSignOut()
 
 const email = computed(() => user.value?.primaryEmailAddress?.emailAddress ?? '')
-const displayName = computed(() => user.value?.fullName || user.value?.username || email.value)
-// The @handle, or the email address for accounts without a username.
+const displayName = computed(() => user.value?.fullName || profileStore.username || email.value)
+// The collector's @username, or their email address until it has loaded.
 const secondaryLine = computed(() =>
-  user.value?.username ? `@${user.value.username}` : email.value,
+  profileStore.username ? `@${profileStore.username}` : email.value,
 )
 
 // Collector profiles are still placeholder data, so Profile keeps pointing at the sample collector.
