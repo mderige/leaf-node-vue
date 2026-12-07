@@ -132,7 +132,7 @@ Administrators use one admin screen to work through reported listings, profiles,
 
 ### 11. Demo Content
 
-Leaf Node is set up with sample collectors, listings, plants, and public greenhouses, so the marketplace and community pages look realistic from the first visit.
+Leaf Node is set up with sample collectors, listings, plants, and public greenhouses, so the marketplace and community pages look realistic from the first visit. Demo plants use real plant photos from free-to-use libraries, each checked to show the right plant, and an "About this demo" note credits the photographers.
 
 ------
 
@@ -185,6 +185,10 @@ The following are not part of the first release. They may be considered for late
 - Shipping label generation.
 - Weather-aware shipping warnings.
 
+**Photos**
+- Storing photos in AWS S3 and serving them through Cloudflare (v1 stores them in the database).
+- Server-side photo processing, such as resized versions and thumbnails.
+
 **Trading**
 - Trading plants between collectors, including "Have" and "Want" lists, suggested matches, trade proposals, and trade status tracking. v1 supports buying and selling through the marketplace only.
 - Cash adjustments in trades.
@@ -230,7 +234,7 @@ The following are not part of the first release. They may be considered for late
 - **Code Organization** — One repository with the frontend, the backend, and a shared package of Zod schemas and types used by both
 - **Live Telemetry** — A built-in sensor simulator running as a separate worker for v1, PostgreSQL LISTEN/NOTIFY to tell the API about new readings, server-sent events to carry live readings to the browser with automatic reconnection, and time-partitioned PostgreSQL tables with a rollup job for sensor history (TimescaleDB only if volume demands it)
 - **Listing Chat** — Messages sent through the API, stored in PostgreSQL, and delivered over the same server-sent events channel as live readings
-- **File Storage** — AWS S3 for plant photos and 3D assets, with photos uploaded directly from the browser
+- **File Storage** — For v1, plant photos are stored in PostgreSQL behind a swappable photo storage layer; the browser converts iPhone (HEIC) photos and removes location data before upload. After v1, photos move to AWS S3, uploaded directly from the browser. 3D assets are stored in AWS S3
 - **CDN** — Cloudflare
 - **Authentication** — Clerk for sign-in only; collector profiles are stored in our own database
 - **Error Monitoring** — Sentry for the frontend and backend

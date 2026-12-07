@@ -10,3 +10,14 @@ export async function apiFetch(path: string, init: RequestInit = {}): Promise<Re
   if (token) headers.set('Authorization', `Bearer ${token}`)
   return fetch(`/api${path}`, { ...init, headers })
 }
+
+/** Fails unless the status is OK or one of those that still carry a well-formed answer. */
+export function check(response: Response, request: string, answered: number[] = []) {
+  if (!response.ok && !answered.includes(response.status)) {
+    throw new Error(`${request} failed with status ${response.status}`)
+  }
+}
+
+export function jsonBody(method: string, body: unknown): RequestInit {
+  return { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }
+}

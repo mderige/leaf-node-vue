@@ -15,5 +15,5 @@ export async function createTestDatabase() {
   const client = new PGlite({ extensions: { pg_trgm } })
   const db = drizzle({ client })
   await migrate(db, { migrationsFolder })
-  return { db, close: () => client.close() }
+  return { db, client, close: () => client.close() }
 }

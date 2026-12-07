@@ -36,6 +36,7 @@ export function samplePlant(fields: Partial<Plant> = {}): Plant {
     pricePaidCents: null,
     estimatedValueCents: null,
     notes: null,
+    coverPhoto: null,
     createdAt: '2026-03-14T10:00:00.000Z',
     updatedAt: '2026-03-14T10:00:00.000Z',
     ...fields,

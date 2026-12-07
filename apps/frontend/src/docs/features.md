@@ -213,3 +213,5 @@ Leaf Node is set up with sample collectors, listings, plants, and public greenho
 
 **UI overview**
 - Sample listings, collector profiles, plants, and public greenhouses throughout the marketplace and community pages.
+- Real plant photos on demo plants, from free-to-use libraries.
+- An "About this demo" note crediting the photographers.

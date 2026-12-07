@@ -139,6 +139,7 @@ describe('POST /api/plants', () => {
           growthHabit: 'climbing',
         },
         cultivar: { id: ids.thai, name: 'Thai Constellation' },
+        coverPhoto: null,
         createdAt: expect.any(String),
         updatedAt: expect.any(String),
       },

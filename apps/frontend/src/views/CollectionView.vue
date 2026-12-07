@@ -4,7 +4,9 @@ import { ChevronRight, CircleAlert, Plus, Sprout } from '@lucide/vue'
 import { plantDisplayName } from '@leaf-node/shared'
 import EmptyState from '@/components/common/EmptyState.vue'
 import PageHeader from '@/components/common/PageHeader.vue'
+import PlantPhotoImage from '@/components/plants/PlantPhotoImage.vue'
 import { Button } from '@/components/ui/button'
+import { coverAltText } from '@/lib/photoAltText'
 import { useCollectionStore } from '@/stores/collection'
 
 const collection = useCollectionStore()
@@ -74,10 +76,26 @@ onMounted(load)
           :to="{ name: 'plant', params: { id: plant.id } }"
           class="flex items-center justify-between gap-4 px-5 py-4 transition-colors hover:bg-muted focus-visible:bg-muted focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-amber"
         >
-          <span class="min-w-0">
-            <span class="block truncate font-medium text-ink">{{ plantDisplayName(plant) }}</span>
-            <span class="block truncate text-sm text-muted-foreground">
-              <span class="italic">{{ plant.species.botanicalName }}</span>
+          <span class="flex min-w-0 items-center gap-4">
+            <PlantPhotoImage
+              v-if="plant.coverPhoto"
+              :src="plant.coverPhoto.url"
+              :alt="coverAltText(plantDisplayName(plant))"
+              loading="lazy"
+              class="size-14 shrink-0 rounded-md bg-muted object-cover"
+            />
+            <span
+              v-else
+              class="flex size-14 shrink-0 items-center justify-center rounded-md bg-muted text-muted-foreground"
+              data-testid="no-cover-photo"
+            >
+              <Sprout class="size-5" aria-hidden="true" />
+            </span>
+            <span class="min-w-0">
+              <span class="block truncate font-medium text-ink">{{ plantDisplayName(plant) }}</span>
+              <span class="block truncate text-sm text-muted-foreground">
+                <span class="italic">{{ plant.species.botanicalName }}</span>
+              </span>
             </span>
           </span>
           <ChevronRight class="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />

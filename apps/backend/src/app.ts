@@ -1,7 +1,11 @@
 import express, { type ErrorRequestHandler } from 'express'
 import { clerkMiddleware } from '@clerk/express'
 import type { Database } from './db/client.ts'
+import type { PhotoStorage } from './photoStorage/photoStorage.ts'
+import { PostgresPhotoStorage } from './photoStorage/postgres.ts'
 import { meRouter } from './routes/me.ts'
+import { postgresPhotoFilesRouter } from './routes/photoFiles.ts'
+import { photosRouter } from './routes/photos.ts'
 import { plantsRouter } from './routes/plants.ts'
 import { profileRouter } from './routes/profile.ts'
 import { speciesRouter } from './routes/species.ts'
@@ -14,6 +18,8 @@ export interface AppOptions {
   authorizedParties: string[]
   /** The Signing Secret of the webhook endpoint in the Clerk Dashboard. */
   webhookSigningSecret: string
+  /** Where photo files live: PostgreSQL in v1 (the default), S3 after v1. */
+  photoStorage?: PhotoStorage
 }
 
 const handleErrors: ErrorRequestHandler = (error, _req, res, next) => {
@@ -27,7 +33,12 @@ const handleErrors: ErrorRequestHandler = (error, _req, res, next) => {
   res.status(500).json({ error: 'Internal server error' })
 }
 
-export function createApp({ db, authorizedParties, webhookSigningSecret }: AppOptions) {
+export function createApp({
+  db,
+  authorizedParties,
+  webhookSigningSecret,
+  photoStorage = new PostgresPhotoStorage(db),
+}: AppOptions) {
   const app = express()
   app.disable('x-powered-by')
 
@@ -43,7 +54,12 @@ export function createApp({ db, authorizedParties, webhookSigningSecret }: AppOp
   app.use('/api', usernameRouter({ db }))
   app.use('/api', profileRouter({ db }))
   app.use('/api', speciesRouter({ db }))
-  app.use('/api', plantsRouter({ db }))
+  app.use('/api', plantsRouter({ db, storage: photoStorage }))
+  app.use('/api', photosRouter({ db, storage: photoStorage }))
+  // v1 sends and serves photo files through our own API. With S3 the browser talks to S3 instead.
+  if (photoStorage instanceof PostgresPhotoStorage) {
+    app.use('/api', postgresPhotoFilesRouter({ db, storage: photoStorage }))
+  }
 
   app.use((_req, res) => {
     res.status(404).json({ error: 'Not found' })
