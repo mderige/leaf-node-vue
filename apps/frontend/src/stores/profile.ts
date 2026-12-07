@@ -2,8 +2,9 @@ import { computed, shallowRef } from 'vue'
 import { defineStore } from 'pinia'
 import { useAuth } from '@clerk/vue'
 import { until } from '@vueuse/core'
-import type { MeResponse } from '@leaf-node/shared'
+import type { ChooseUsernameRequest, ChooseUsernameResponse, MeResponse } from '@leaf-node/shared'
 import { fetchMe } from '@/api/me'
+import { postUsername } from '@/api/username'
 
 /** If Clerk hasn't loaded by then (blocked, or offline), treat the visitor as signed out. */
 const CLERK_LOAD_TIMEOUT_MS = 10_000
@@ -20,6 +21,9 @@ export const useProfileStore = defineStore('profile', () => {
     latest.value && latest.value.userId === userId.value ? latest.value.me : null,
   )
   const profile = computed(() => (me.value?.status === 'ready' ? me.value.profile : null))
+  /** Null while signed out, before the profile exists, and until the collector chooses one. */
+  const username = computed(() => profile.value?.username ?? null)
+  const temperatureUnit = computed(() => profile.value?.temperatureUnit ?? null)
 
   async function whenClerkLoaded() {
     await until(isLoaded).toBe(true, { timeout: CLERK_LOAD_TIMEOUT_MS })
@@ -49,5 +53,21 @@ export const useProfileStore = defineStore('profile', () => {
     return refresh()
   }
 
-  return { me, profile, refresh, load }
+  /**
+   * Saves the collector's username and temperature unit, and keeps the profile the server returns,
+   * so the route guard lets them into the app straight away.
+   */
+  async function chooseUsername(choice: ChooseUsernameRequest): Promise<ChooseUsernameResponse> {
+    const currentUserId = userId.value
+    const answer = await postUsername(choice)
+    if (answer.status === 'saved' && currentUserId) {
+      latest.value = { userId: currentUserId, me: { status: 'ready', profile: answer.profile } }
+    } else if (answer.status === 'already-set') {
+      // Chosen in another tab or request: fetch the username that was saved.
+      await refresh()
+    }
+    return answer
+  }
+
+  return { me, profile, username, temperatureUnit, refresh, load, chooseUsername }
 })

@@ -1,4 +1,4 @@
-import { createRouter, createWebHistory } from 'vue-router'
+import { createRouter, createWebHistory, type RouteLocationNormalized } from 'vue-router'
 import type { MeResponse } from '@leaf-node/shared'
 import AppLayout from '@/layouts/AppLayout.vue'
 import { useProfileStore } from '@/stores/profile'
@@ -8,8 +8,10 @@ declare module 'vue-router' {
   interface RouteMeta {
     /** Used for document.title */
     title?: string
-    /** Open to everyone. Routes without it need a signed-in collector with a profile. */
+    /** Open to everyone. Routes without it need a signed-in collector with a profile and username. */
     public?: boolean
+    /** A public page a signed-in collector can open before choosing a username. */
+    beforeUsername?: boolean
   }
 }
 
@@ -38,8 +40,8 @@ const router = createRouter({
         { path: 'following', name: 'following', component: () => import('@/views/FollowingView.vue'), meta: { title: 'Following' } },
         { path: 'collectors/:username', name: 'collector', component: () => import('@/views/CollectorProfileView.vue'), meta: { title: 'Collector', public: true } },
         { path: 'settings', name: 'settings', component: () => import('@/views/SettingsView.vue'), meta: { title: 'Settings' } },
-        { path: 'terms', name: 'terms', component: () => import('@/views/legal/TermsView.vue'), meta: { title: 'Terms of service', public: true } },
-        { path: 'privacy', name: 'privacy', component: () => import('@/views/legal/PrivacyView.vue'), meta: { title: 'Privacy policy', public: true } },
+        { path: 'terms', name: 'terms', component: () => import('@/views/legal/TermsView.vue'), meta: { title: 'Terms of service', public: true, beforeUsername: true } },
+        { path: 'privacy', name: 'privacy', component: () => import('@/views/legal/PrivacyView.vue'), meta: { title: 'Privacy policy', public: true, beforeUsername: true } },
       ],
     },
 
@@ -65,14 +67,21 @@ const router = createRouter({
       path: '/',
       component: () => import('@/layouts/AuthLayout.vue'),
       children: [
-        { path: 'sign-in/:pathMatch(.*)*', name: 'sign-in', component: () => import('@/views/auth/SignInView.vue'), meta: { title: 'Sign in', public: true } },
-        { path: 'sign-up/:pathMatch(.*)*', name: 'sign-up', component: () => import('@/views/auth/SignUpView.vue'), meta: { title: 'Sign up', public: true } },
+        { path: 'sign-in/:pathMatch(.*)*', name: 'sign-in', component: () => import('@/views/auth/SignInView.vue'), meta: { title: 'Sign in', public: true, beforeUsername: true } },
+        { path: 'sign-up/:pathMatch(.*)*', name: 'sign-up', component: () => import('@/views/auth/SignUpView.vue'), meta: { title: 'Sign up', public: true, beforeUsername: true } },
         // Signed in, waiting for Clerk's sign-up webhook to create the profile
         {
           path: 'setting-up',
           name: 'setting-up',
           component: () => import('@/views/auth/SettingUpView.vue'),
           meta: { title: 'Setting up your account' },
+        },
+        // Signed in with a profile, but no username yet: a required first step
+        {
+          path: 'choose-username',
+          name: 'choose-username',
+          component: () => import('@/views/auth/ChooseUsernameView.vue'),
+          meta: { title: 'Choose your username' },
         },
       ],
     },
@@ -100,18 +109,36 @@ const router = createRouter({
 })
 
 router.beforeEach(async (to) => {
-  // Public pages don't wait for Clerk or the backend.
-  if (to.meta.public) return true
+  const profileStore = useProfileStore()
+  // Public pages don't wait for Clerk or the backend: they decide with what's already known, and
+  // otherwise check once the page is open (see afterEach).
+  if (to.meta.public) return profileStore.me ? decideAccess(to, profileStore.me) : true
   // If the backend can't be reached, treat the profile as not ready yet: the setting-up screen
   // keeps checking and says so while the API stays unreachable.
-  const me = await useProfileStore()
+  const me = await profileStore
     .load()
     .catch((): MeResponse => ({ status: 'profile-pending' }))
   return decideAccess(to, me)
 })
 
-router.afterEach((to) => {
+router.afterEach((to, _from, failure) => {
   document.title = to.meta.title ? `${to.meta.title} · Leaf Node` : 'Leaf Node'
+  if (!failure && to.meta.public && !useProfileStore().me) void checkPublicPage(to)
 })
+
+/**
+ * Applies the access rules to a public page that opened before the visitor's profile was known,
+ * such as the first page after signing in: a collector without a username is sent to choose one.
+ * Visitors who aren't signed in cost nothing here, as the store answers without a request.
+ */
+async function checkPublicPage(to: RouteLocationNormalized) {
+  const me = await useProfileStore()
+    .load()
+    .catch(() => null)
+  // Only act if they're still on that page; any other navigation runs the guard itself.
+  if (!me || router.currentRoute.value.fullPath !== to.fullPath) return
+  const destination = decideAccess(to, me)
+  if (destination !== true) await router.replace(destination)
+}
 
 export default router

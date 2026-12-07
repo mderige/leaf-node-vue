@@ -10,17 +10,16 @@ The core product features of Leaf Node, taken from the specification and listed 
 Collectors create an account, choose a unique username, and keep a simple public profile. They control what is public, which units temperatures show in, and can delete their account.
 
 **User flow**
-1. The collector signs up and chooses a unique username.
+1. The collector signs up and chooses a unique username, which can't be changed later.
 2. They add a name and short bio to their profile and pick an avatar from a set of preset botanical avatars.
 3. They choose which plants and whether their greenhouse are public; everything starts private.
 4. They pick Fahrenheit or Celsius for temperatures.
-5. Later, they can change their username; links that used the old username stop working, and the old username becomes available to others.
-6. They can delete their account, which removes their profile, plants, greenhouse, listings, history, and chat messages. Deletion is unavailable, with a message explaining why, while a sale they are part of is waiting for the buyer to confirm or decline.
+5. They can delete their account, which removes their profile, plants, greenhouse, listings, history, and chat messages. Deletion is unavailable, with a message explaining why, while a sale they are part of is waiting for the buyer to confirm or decline. Their username can never be used again.
 
 **UI overview**
 - Sign-up screen with links to the terms of service and privacy policy pages.
 - Profile page showing the name, avatar, bio, public plants, public greenhouse, and current listings, at a link based on the username, with a Report option for anyone viewing it.
-- Settings for privacy, temperature units, username, and account deletion.
+- Settings for privacy, temperature units, and account deletion.
 
 ---
 
@@ -31,16 +30,18 @@ Collectors keep a record of every individual plant they own, with its identity, 
 
 **User flow**
 1. The collector adds a plant and picks its species from the shared list.
-2. If the plant isn't on the list, they submit a custom name and keep using the plant while the name is marked as pending review.
+2. If the plant isn't on the list, they submit a custom name and keep using the plant while the name is marked as pending review. If an administrator rejects the name, they're asked to choose a listed species or submit a corrected one.
 3. They fill in the cultivar, nickname, growth stage, traits such as node count and variegation, where and when it was acquired, and optionally what they paid and what it's worth.
 4. They upload up to 10 photos.
-5. Over time, they record watering, repotting, feeding, and similar events in the plant's care log.
-6. When ready, they mark the plant as available for sale from its record.
+5. Over time, they record watering, repotting, feeding, and similar events in the plant's care log, and can edit or delete entries.
+6. When ready, they mark the plant as available for sale from its record. They can keep editing it while it's listed.
+7. They can delete a plant, which empties its greenhouse slot, disconnects its sensor, and closes any active listing. Deleting is unavailable while a sale of the plant is waiting for the buyer to confirm or decline.
 
 **UI overview**
-- Collection view listing the collector's plants, with basic collection statistics.
+- Collection view listing the collector's plants, with the total number of plants and the number of different genera.
 - Plant record showing identity, traits, photos, acquisition details, prices, notes, and the care log.
 - Species picker with the option to submit a custom name, shown as pending until reviewed.
+- A Report option on photos of public plants.
 
 ---
 
@@ -55,7 +56,7 @@ Each collector has a personal 3D greenhouse with 12 fixed shelf slots where they
 3. They rotate placed plants or remove them, without affecting the collection record.
 4. They select a plant to see its photos, details, and live readings if a sensor is attached.
 5. They return later and find the layout as they left it.
-6. They share a read-only view of their greenhouse with others.
+6. They share a read-only view of their greenhouse with others through a permanent link.
 
 **UI overview**
 - A 3D glass-walled greenhouse with wooden shelves and 12 slots.
@@ -136,7 +137,7 @@ The marketplace is where collectors discover and list rare plants for sale. Each
 **UI overview**
 - Discover page with a row of featured listings and public greenhouses at the top.
 - Search with filters for genus, growth stage, price, and shipping.
-- Listing page with photos, description, traits, price, the seller, where it ships from, and where it ships to.
+- Listing page with photos, description, traits, price, the seller, where it ships from, and where it ships to, and a Report option on its photos.
 - Listing form with a reminder about protected or restricted plants.
 - Wishlist, where sold listings stay marked as sold until removed.
 
@@ -193,7 +194,7 @@ Administrators use one admin screen to moderate reported content, suspend accoun
 1. The administrator opens the admin screen.
 2. They work through reported listings, profiles, photos, and chats, including profiles reported with the Report option on public profiles, and remove content that breaks the community rules.
 3. They suspend accounts where needed. A suspended collector can still sign in and view their own content, but cannot change anything, list plants, or chat, and their profile and listings are hidden from others.
-4. They manage the species list and approve custom plant names or merge them with existing species.
+4. They manage the species list and approve, merge, or reject custom plant names.
 5. They choose the featured listings and greenhouses shown on the Discover page.
 
 **UI overview**
