@@ -1,0 +1,17 @@
+// Shared code is bundled by Vite for the browser and run directly by Node (type stripping) on the
+// backend, so it sticks to what both allow: erasable TypeScript syntax, no DOM or Node APIs, and
+// relative imports that spell out their `.ts` extension.
+{
+  "extends": "@tsconfig/node24/tsconfig.json",
+  "include": ["src/**/*", "eslint.config.ts"],
+  "compilerOptions": {
+    "lib": ["es2024"],
+    "types": [],
+
+    "noEmit": true,
+    "allowImportingTsExtensions": true,
+    "erasableSyntaxOnly": true,
+    "verbatimModuleSyntax": true,
+    "noUncheckedIndexedAccess": true
+  }
+}

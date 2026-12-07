@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { useRoute } from 'vue-router'
+import { Show, SignInButton, SignUpButton } from '@clerk/vue'
 import { Menu } from '@lucide/vue'
 import BrandMark from '@/components/layout/BrandMark.vue'
 import UserMenu from '@/components/layout/UserMenu.vue'
@@ -22,7 +23,9 @@ const mobileOpen = ref(false)
 
 <template>
   <header class="sticky top-0 z-40 bg-forest-900 text-ivory">
-    <div class="mx-auto flex h-16 w-full max-w-[1440px] items-center gap-4 px-4 sm:px-6 lg:px-10">
+    <div
+      class="mx-auto flex h-16 w-full max-w-[1440px] items-center gap-2 px-3 sm:gap-4 sm:px-6 lg:px-10"
+    >
       <!-- Mobile menu (below md) -->
       <Sheet v-model:open="mobileOpen">
         <SheetTrigger as-child>
@@ -72,10 +75,10 @@ const mobileOpen = ref(false)
         </SheetContent>
       </Sheet>
 
-      <BrandMark />
+      <BrandMark mark-only-when-narrow />
 
       <!-- Desktop nav -->
-      <nav aria-label="Main" class="ml-6 hidden md:block">
+      <nav aria-label="Main" class="ml-2 hidden md:block lg:ml-6">
         <ul class="flex items-center gap-1">
           <li v-for="item in mainNav" :key="item.to">
             <RouterLink
@@ -83,7 +86,7 @@ const mobileOpen = ref(false)
               :aria-current="isNavItemActive(item, route.path) ? 'page' : undefined"
               :class="
                 cn(
-                  'flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition-colors',
+                  'flex items-center gap-2 rounded-lg px-2 py-2 text-sm font-medium whitespace-nowrap transition-colors lg:px-3',
                   isNavItemActive(item, route.path)
                     ? 'bg-forest-700 text-ivory'
                     : 'text-ivory/80 hover:bg-ivory/10 hover:text-ivory',
@@ -103,7 +106,19 @@ const mobileOpen = ref(false)
       </nav>
 
       <div class="ml-auto flex items-center gap-2">
-        <UserMenu />
+        <Show when="signed-out">
+          <SignInButton>
+            <Button variant="ghost" class="text-ivory hover:bg-ivory/10 hover:text-ivory">
+              Sign in
+            </Button>
+          </SignInButton>
+          <SignUpButton>
+            <Button class="bg-ivory text-forest-900 hover:bg-ivory/90">Sign up</Button>
+          </SignUpButton>
+        </Show>
+        <Show when="signed-in">
+          <UserMenu />
+        </Show>
       </div>
     </div>
   </header>

@@ -1,0 +1,53 @@
+import { computed, shallowRef } from 'vue'
+import { defineStore } from 'pinia'
+import { useAuth } from '@clerk/vue'
+import { until } from '@vueuse/core'
+import type { MeResponse } from '@leaf-node/shared'
+import { fetchMe } from '@/api/me'
+
+/** If Clerk hasn't loaded by then (blocked, or offline), treat the visitor as signed out. */
+const CLERK_LOAD_TIMEOUT_MS = 10_000
+
+/** The signed-in collector's profile, loaded from the backend's "who am I" endpoint. */
+export const useProfileStore = defineStore('profile', () => {
+  const { isLoaded, userId } = useAuth()
+
+  // The latest answer from the backend, and the Clerk user it was fetched for.
+  const latest = shallowRef<{ userId: string; me: MeResponse } | null>(null)
+
+  /** The answer for whoever is signed in now; null until it has been fetched. */
+  const me = computed(() =>
+    latest.value && latest.value.userId === userId.value ? latest.value.me : null,
+  )
+  const profile = computed(() => (me.value?.status === 'ready' ? me.value.profile : null))
+
+  async function whenClerkLoaded() {
+    await until(isLoaded).toBe(true, { timeout: CLERK_LOAD_TIMEOUT_MS })
+  }
+
+  /** Asks the backend again. Answers "signed-out" without a request when nobody is signed in. */
+  async function refresh(): Promise<MeResponse> {
+    await whenClerkLoaded()
+    const currentUserId = userId.value
+    if (!currentUserId) return { status: 'signed-out' }
+    const answer = await fetchMe()
+    if (answer.status === 'signed-out') {
+      // Clerk has a session that the backend rejected. Sending the collector to sign in would
+      // bounce them straight back, because Clerk's sign-in redirects anyone already signed in.
+      throw new Error(
+        'The backend rejected the Clerk session. Check that FRONTEND_ORIGIN in apps/backend/.env matches the origin of this page.',
+      )
+    }
+    latest.value = { userId: currentUserId, me: answer }
+    return answer
+  }
+
+  /** Like `refresh`, but once the profile exists it is reused rather than fetched again. */
+  async function load(): Promise<MeResponse> {
+    await whenClerkLoaded()
+    if (me.value?.status === 'ready') return me.value
+    return refresh()
+  }
+
+  return { me, profile, refresh, load }
+})

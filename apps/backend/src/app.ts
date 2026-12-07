@@ -1,0 +1,41 @@
+import express, { type ErrorRequestHandler } from 'express'
+import { clerkMiddleware } from '@clerk/express'
+import type { Database } from './db/client.ts'
+import { meRouter } from './routes/me.ts'
+import { clerkWebhookRouter } from './routes/webhooks.ts'
+
+export interface AppOptions {
+  db: Database
+  /** Origins whose Clerk session tokens are accepted: the frontend. */
+  authorizedParties: string[]
+  /** The Signing Secret of the webhook endpoint in the Clerk Dashboard. */
+  webhookSigningSecret: string
+}
+
+const handleErrors: ErrorRequestHandler = (error, _req, res, next) => {
+  if (res.headersSent) return next(error)
+  console.error(error)
+  res.status(500).json({ error: 'Internal server error' })
+}
+
+export function createApp({ db, authorizedParties, webhookSigningSecret }: AppOptions) {
+  const app = express()
+  app.disable('x-powered-by')
+
+  // Works out on every request whether a collector is signed in, and who. It doesn't block
+  // anything by itself: each route reads the result with getAuth(req).
+  app.use(clerkMiddleware({ authorizedParties }))
+
+  app.get('/api/health', (_req, res) => {
+    res.json({ ok: true })
+  })
+  app.use('/api/webhooks', clerkWebhookRouter({ db, signingSecret: webhookSigningSecret }))
+  app.use('/api', meRouter({ db }))
+
+  app.use((_req, res) => {
+    res.status(404).json({ error: 'Not found' })
+  })
+  app.use(handleErrors)
+
+  return app
+}
