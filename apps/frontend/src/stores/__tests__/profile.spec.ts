@@ -1,15 +1,22 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ref } from 'vue'
 import { createPinia, setActivePinia } from 'pinia'
-import type { ChooseUsernameResponse, MeResponse, Profile } from '@leaf-node/shared'
+import type {
+  ChooseUsernameResponse,
+  MeResponse,
+  Profile,
+  ProfileUpdateResponse,
+} from '@leaf-node/shared'
 import { useProfileStore } from '../profile'
 
-const { fetchMe, postUsername } = vi.hoisted(() => ({
+const { fetchMe, postUsername, patchProfile } = vi.hoisted(() => ({
   fetchMe: vi.fn<() => Promise<MeResponse>>(),
   postUsername: vi.fn<() => Promise<ChooseUsernameResponse>>(),
+  patchProfile: vi.fn<() => Promise<ProfileUpdateResponse>>(),
 }))
 vi.mock('@/api/me', () => ({ fetchMe }))
 vi.mock('@/api/username', () => ({ postUsername }))
+vi.mock('@/api/profile', () => ({ patchProfile }))
 
 // Clerk's auth state, as useAuth() exposes it.
 const isLoaded = ref(true)
@@ -21,6 +28,9 @@ const profile: Profile = {
   id: '7d0c3f5e-2b1a-4c8e-9f6d-3a2b1c0d9e8f',
   username: 'FernQueen',
   temperatureUnit: 'celsius',
+  name: null,
+  bio: null,
+  avatarId: null,
   createdAt: '2026-12-06T12:00:00.000Z',
   updatedAt: '2026-12-06T12:00:00.000Z',
 }
@@ -35,6 +45,7 @@ beforeEach(() => {
   setActivePinia(createPinia())
   fetchMe.mockReset()
   postUsername.mockReset()
+  patchProfile.mockReset()
   isLoaded.value = true
   userId.value = 'user_1'
 })
@@ -147,5 +158,45 @@ describe('useProfileStore', () => {
       store.chooseUsername({ username: 'FernQueen', temperatureUnit: 'celsius' }),
     ).resolves.toEqual({ status: 'unavailable' })
     expect(store.username).toBeNull()
+  })
+
+  it('shows the name, or the username until there is one', async () => {
+    fetchMe.mockResolvedValue(ready)
+    const store = useProfileStore()
+    await store.load()
+    expect(store.displayName).toBe('FernQueen')
+
+    patchProfile.mockResolvedValue({ status: 'saved', profile: { ...profile, name: 'Mara' } })
+    await store.updateProfile({ name: 'Mara' })
+    expect(store.displayName).toBe('Mara')
+  })
+
+  it('keeps the saved profile after an update, so the account menu updates straight away', async () => {
+    fetchMe.mockResolvedValue(ready)
+    const updated: Profile = { ...profile, name: 'Mara', bio: 'Hoyas', avatarId: 'orchid-bloom' }
+    patchProfile.mockResolvedValue({ status: 'saved', profile: updated })
+    const store = useProfileStore()
+    await store.load()
+
+    await store.updateProfile({ name: 'Mara', bio: 'Hoyas', avatarId: 'orchid-bloom' })
+
+    expect(store.profile).toEqual(updated)
+    expect(store.avatarId).toBe('orchid-bloom')
+    expect(store.bio).toBe('Hoyas')
+    expect(fetchMe).toHaveBeenCalledTimes(1)
+  })
+
+  it('keeps the profile unchanged when an update is refused', async () => {
+    fetchMe.mockResolvedValue(ready)
+    patchProfile.mockResolvedValue({
+      status: 'invalid',
+      errors: { formErrors: [], fieldErrors: { name: ['Names can have at most 50 characters.'] } },
+    })
+    const store = useProfileStore()
+    await store.load()
+
+    await store.updateProfile({ name: 'n'.repeat(51) })
+
+    expect(store.profile).toEqual(profile)
   })
 })

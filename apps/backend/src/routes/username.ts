@@ -1,5 +1,4 @@
-import express, { Router, type Request, type Response } from 'express'
-import { getAuth } from '@clerk/express'
+import express, { Router, type Response } from 'express'
 import {
   chooseUsernameRequestSchema,
   chooseUsernameResponseSchema,
@@ -9,30 +8,8 @@ import {
   type UsernameAvailability,
 } from '@leaf-node/shared'
 import type { Database } from '../db/client.ts'
-import {
-  chooseUsername,
-  findProfileByClerkUserId,
-  isUsernameAvailable,
-  toProfileResponse,
-} from '../profiles.ts'
-
-/**
- * The signed-in collector's profile, or null once it has answered the request: 401 "signed-out"
- * without a session, 409 "profile-pending" before Clerk's sign-up webhook has created the profile.
- */
-async function requireProfile(db: Database, req: Request, res: Response) {
-  const { isAuthenticated, userId } = getAuth(req)
-  if (!isAuthenticated) {
-    res.status(401).json({ status: 'signed-out' })
-    return null
-  }
-  const profile = await findProfileByClerkUserId(db, userId)
-  if (!profile) {
-    res.status(409).json({ status: 'profile-pending' })
-    return null
-  }
-  return { clerkUserId: userId, profile }
-}
+import { chooseUsername, isUsernameAvailable, toProfileResponse } from '../profiles.ts'
+import { requireProfile } from './requireProfile.ts'
 
 /**
  * Choosing a username, for the signed-in collector:

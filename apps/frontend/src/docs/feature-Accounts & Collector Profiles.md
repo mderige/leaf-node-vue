@@ -92,6 +92,9 @@ Technical details gathered for this feature. Everything here is in the specifica
 
 **Authentication and identity**
 - **Clerk** handles sign-up, sign-in, sign-out and sessions only.
+- **Usernames are turned off in Clerk.** In the Clerk Dashboard, username is not enabled as a sign-up or sign-in option. Collectors sign in with their email, and the username exists only in our database, as their public name on Leaf Node.
+  - Clerk can't enforce Leaf Node's username rules: the 3-character minimum, reserved names, and retired names of deleted accounts.
+  - Keeping one copy means the username can't drift out of step between Clerk and our database.
 - Collector profiles (username, name, avatar, bio, privacy settings, temperature unit) live in **our own PostgreSQL database**, linked to each collector's Clerk user ID. They are kept out of Clerk so that public profiles and seller details on listings can be read and searched quickly.
 - Profiles are created only by Clerk's **sign-up webhook**. The backend verifies the webhook before trusting it.
   - If the webhook is delayed or fails, the profile isn't created until it arrives. A signed-in collector without a profile waits until then; the app does not create the profile any other way.
@@ -127,8 +130,15 @@ Technical details gathered for this feature. Everything here is in the specifica
   - Suspended accounts and accounts being deleted are left out of every public query.
 - The admin role is stored on our own profile record, not in Clerk, so all permission checks live in one place.
 
+**Profile fields**
+- **Name:** optional, up to 50 characters, trimmed. When it's empty, the app shows the username wherever a display name would appear.
+- **Bio:** optional, up to 160 characters, trimmed, plain text only, with no links or formatting.
+- Profile updates use a shared Zod schema that doesn't accept a username, so the update can't be used to change it.
+
 **Avatars**
 - Avatars are a fixed set of preset botanical images shipped with the app. The profile stores which preset was chosen; there is no avatar upload.
+- There are **12 original botanical avatars**, drawn as simple SVGs in the app's palette (forest greens, ivory, a touch of amber). Each has a stable id and an accessible label, such as "Monstera leaf", kept in a shared list.
+- Until a collector picks one, a neutral default avatar is shown: a simple sprout on forest green, separate from the 12 presets.
 
 **Account deletion and cleanup**
 - Deletion is all-or-nothing: the profile and all its data are removed in one database transaction. If anything fails, nothing is removed and the collector can try again.
@@ -173,7 +183,7 @@ Some parts of this feature show content owned by later features: public plants, 
 
 - [x] Step 1 — Sign up, sign in and profile creation
 - [x] Step 2 — Choose a username
-- [ ] Step 3 — Edit profile and settings
+- [x] Step 3 — Edit profile and settings
 - [ ] Step 4 — Public profile and privacy rules
 - [ ] Step 5 — Reporting, admin review and suspension
 - [ ] Step 6 — Account deletion
@@ -213,17 +223,17 @@ Some parts of this feature show content owned by later features: public plants, 
 
 ### Step 3 — Edit profile and settings
 
-**Status:** Not started
+**Status:** Completed
 
 **Goal:** collectors can manage their own profile and preferences.
 
 **Checklist**
-- [ ] A settings page with sections for:
-  - [ ] name and bio;
-  - [ ] avatar, chosen from the preset botanical avatars;
-  - [ ] temperature unit (°F or °C).
-- [ ] The username shown in settings, but not editable.
-- [ ] Tests for this step written and passing.
+- [x] A settings page with sections for:
+  - [x] name and bio;
+  - [x] avatar, chosen from the preset botanical avatars;
+  - [x] temperature unit (°F or °C).
+- [x] The username shown in settings, but not editable.
+- [x] Tests for this step written and passing.
 
 **Done when:** a collector can edit their name, bio, avatar and unit, and see the changes after a refresh. Their username is shown but can't be changed.
 

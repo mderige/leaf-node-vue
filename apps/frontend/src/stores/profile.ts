@@ -2,8 +2,16 @@ import { computed, shallowRef } from 'vue'
 import { defineStore } from 'pinia'
 import { useAuth } from '@clerk/vue'
 import { until } from '@vueuse/core'
-import type { ChooseUsernameRequest, ChooseUsernameResponse, MeResponse } from '@leaf-node/shared'
+import {
+  displayName as displayNameOf,
+  type ChooseUsernameRequest,
+  type ChooseUsernameResponse,
+  type MeResponse,
+  type ProfileUpdate,
+  type ProfileUpdateResponse,
+} from '@leaf-node/shared'
 import { fetchMe } from '@/api/me'
+import { patchProfile } from '@/api/profile'
 import { postUsername } from '@/api/username'
 
 /** If Clerk hasn't loaded by then (blocked, or offline), treat the visitor as signed out. */
@@ -24,6 +32,12 @@ export const useProfileStore = defineStore('profile', () => {
   /** Null while signed out, before the profile exists, and until the collector chooses one. */
   const username = computed(() => profile.value?.username ?? null)
   const temperatureUnit = computed(() => profile.value?.temperatureUnit ?? null)
+  const name = computed(() => profile.value?.name ?? null)
+  const bio = computed(() => profile.value?.bio ?? null)
+  /** The chosen preset avatar; null shows the default avatar. */
+  const avatarId = computed(() => profile.value?.avatarId ?? null)
+  /** The name to show for the collector: their name, or their username until they set one. */
+  const displayName = computed(() => (profile.value ? displayNameOf(profile.value) : null))
 
   async function whenClerkLoaded() {
     await until(isLoaded).toBe(true, { timeout: CLERK_LOAD_TIMEOUT_MS })
@@ -69,5 +83,31 @@ export const useProfileStore = defineStore('profile', () => {
     return answer
   }
 
-  return { me, profile, username, temperatureUnit, refresh, load, chooseUsername }
+  /**
+   * Saves changes to the collector's own profile, and keeps the profile the server returns, so
+   * everything showing it (such as the account menu) updates straight away.
+   */
+  async function updateProfile(update: ProfileUpdate): Promise<ProfileUpdateResponse> {
+    const currentUserId = userId.value
+    const answer = await patchProfile(update)
+    if (answer.status === 'saved' && currentUserId) {
+      latest.value = { userId: currentUserId, me: { status: 'ready', profile: answer.profile } }
+    }
+    return answer
+  }
+
+  return {
+    me,
+    profile,
+    username,
+    temperatureUnit,
+    name,
+    bio,
+    avatarId,
+    displayName,
+    refresh,
+    load,
+    chooseUsername,
+    updateProfile,
+  }
 })

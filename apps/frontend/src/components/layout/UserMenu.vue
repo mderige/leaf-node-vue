@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import { useUser } from '@clerk/vue'
 import { Heart, LogOut, Settings, User, Users } from '@lucide/vue'
-import UserAvatar from '@/components/common/UserAvatar.vue'
+import CollectorAvatar from '@/components/common/CollectorAvatar.vue'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -20,8 +20,8 @@ const profileStore = useProfileStore()
 const signOut = useSignOut()
 
 const email = computed(() => user.value?.primaryEmailAddress?.emailAddress ?? '')
-const displayName = computed(() => user.value?.fullName || profileStore.username || email.value)
-// The collector's @username, or their email address until it has loaded.
+// The collector's name, falling back to their username; their email until the profile loads.
+const displayName = computed(() => profileStore.displayName || email.value)
 const secondaryLine = computed(() =>
   profileStore.username ? `@${profileStore.username}` : email.value,
 )
@@ -41,7 +41,7 @@ const links = [
       class="rounded-full focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-amber"
       aria-label="Open account menu"
     >
-      <UserAvatar :name="displayName" size="sm" tone="dark" class="size-9" />
+      <CollectorAvatar :avatar-id="profileStore.avatarId" size="sm" class="size-9 ring-2 ring-ivory/30" />
     </DropdownMenuTrigger>
     <DropdownMenuContent align="end" class="w-56">
       <DropdownMenuLabel class="flex flex-col gap-0.5 py-2">
