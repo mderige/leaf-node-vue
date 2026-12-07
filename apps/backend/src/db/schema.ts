@@ -1,14 +1,14 @@
 import { sql, type SQL } from 'drizzle-orm'
 import { pgEnum, pgTable, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core'
-import { TEMPERATURE_UNITS } from '@leaf-node/shared'
+import { TEMPERATURE_UNITS, type AvatarId } from '@leaf-node/shared'
 
 export const temperatureUnit = pgEnum('temperature_unit', TEMPERATURE_UNITS)
 
 /**
  * One row per collector, linked to their Clerk user. Rows are created only by Clerk's
  * `user.created` webhook, without a username: the collector chooses it, with their temperature
- * unit, on the "Choose your username" screen. Name, bio, avatar, the other preferences, status and
- * role are added by later migrations.
+ * unit, on the "Choose your username" screen; name, bio and avatar are set later in settings.
+ * Status and role are added by later migrations.
  */
 export const profiles = pgTable(
   'profiles',
@@ -23,6 +23,16 @@ export const profiles = pgTable(
     ),
     /** Null until chosen, together with the username. */
     temperatureUnit: temperatureUnit('temperature_unit'),
+    /** Optional; when it's null the app shows the username instead. */
+    name: text('name'),
+    /** Optional plain text. */
+    bio: text('bio'),
+    /**
+     * Which preset avatar the collector chose (an id from the shared AVATAR_PRESETS), or null for
+     * the default. Checked by the API rather than the database, so adding a preset needs no
+     * migration.
+     */
+    avatarId: text('avatar_id').$type<AvatarId>(),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp('updated_at', { withTimezone: true })
       .notNull()

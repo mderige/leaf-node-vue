@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { computed } from 'vue'
 import { ArrowRight, Droplets, LayoutGrid, Sun, Thermometer, Wind } from '@lucide/vue'
 import ChartPlaceholder from '@/components/common/ChartPlaceholder.vue'
 import HealthBadge from '@/components/common/HealthBadge.vue'
@@ -8,13 +9,25 @@ import ReadingTile from '@/components/greenhouse/ReadingTile.vue'
 import { Button } from '@/components/ui/button'
 import { Separator } from '@/components/ui/separator'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { displayTemperature, TEMPERATURE_SYMBOLS } from '@/lib/temperatureUnit'
+import { useProfileStore } from '@/stores/profile'
 
-const readings = [
-  { label: 'Soil moisture', value: '42', unit: '%', icon: Droplets, status: 'healthy', hint: 'Target 35–60%' },
-  { label: 'Temperature', value: '74', unit: '°F', icon: Thermometer, status: 'healthy', hint: 'Target 68–82°F' },
-  { label: 'Humidity', value: '58', unit: '%', icon: Wind, status: 'at-risk', hint: 'Target 60–80%' },
-  { label: 'Light', value: '12.4k', unit: 'lux', icon: Sun, status: 'healthy', hint: 'Target 10k–20k lux' },
-] as const
+const profileStore = useProfileStore()
+
+// Sample readings. Temperatures are kept in Celsius and shown in the collector's chosen unit.
+const temperature = { celsius: 23.3, targetCelsius: [20, 28] as const }
+
+const readings = computed(() => {
+  const unit = profileStore.temperatureUnit ?? 'celsius'
+  const symbol = TEMPERATURE_SYMBOLS[unit]
+  const [low, high] = temperature.targetCelsius.map((celsius) => displayTemperature(celsius, unit))
+  return [
+    { label: 'Soil moisture', value: '42', unit: '%', icon: Droplets, status: 'healthy', hint: 'Target 35–60%' },
+    { label: 'Temperature', value: String(displayTemperature(temperature.celsius, unit)), unit: symbol, icon: Thermometer, status: 'healthy', hint: `Target ${low}–${high}${symbol}` },
+    { label: 'Humidity', value: '58', unit: '%', icon: Wind, status: 'at-risk', hint: 'Target 60–80%' },
+    { label: 'Light', value: '12.4k', unit: 'lux', icon: Sun, status: 'healthy', hint: 'Target 10k–20k lux' },
+  ] as const
+})
 </script>
 
 <template>

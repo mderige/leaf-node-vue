@@ -1,8 +1,9 @@
-import { and, eq, isNull } from 'drizzle-orm'
+import { and, eq, isNotNull, isNull } from 'drizzle-orm'
 import {
   isReservedUsername,
   usernameKey,
   type Profile,
+  type ProfileChanges,
   type TemperatureUnit,
 } from '@leaf-node/shared'
 import type { Database } from './db/client.ts'
@@ -105,12 +106,33 @@ function violatesUniqueIndex(error: unknown, name: string): boolean {
   return false
 }
 
+/**
+ * Applies a collector's changes to their own profile, and returns the updated row. Only a profile
+ * with a username can be updated, and the changes can only hold the fields the shared schema
+ * allows, which never include the username. Returns undefined if no such profile exists.
+ */
+export async function updateProfile(
+  db: Database,
+  profileId: string,
+  changes: ProfileChanges,
+): Promise<ProfileRow | undefined> {
+  const [updated] = await db
+    .update(profiles)
+    .set(changes)
+    .where(and(eq(profiles.id, profileId), isNotNull(profiles.username)))
+    .returning()
+  return updated
+}
+
 /** The profile as the API returns it. The Clerk user ID stays on the server. */
 export function toProfileResponse(row: ProfileRow): Profile {
   return {
     id: row.id,
     username: row.username,
     temperatureUnit: row.temperatureUnit,
+    name: row.name,
+    bio: row.bio,
+    avatarId: row.avatarId,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
   }

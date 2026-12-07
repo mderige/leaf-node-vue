@@ -9,6 +9,9 @@ const profile: Profile = {
   id: '7d0c3f5e-2b1a-4c8e-9f6d-3a2b1c0d9e8f',
   username: 'FernQueen',
   temperatureUnit: 'celsius',
+  name: null,
+  bio: null,
+  avatarId: null,
   createdAt: '2026-12-06T12:00:00.000Z',
   updatedAt: '2026-12-06T12:00:00.000Z',
 }

@@ -53,3 +53,27 @@ export const chooseUsernameResponseSchema = z.discriminatedUnion('status', [
 ])
 
 export type ChooseUsernameResponse = z.infer<typeof chooseUsernameResponseSchema>
+
+/**
+ * The answer from `PATCH /api/me/profile`, which updates the signed-in collector's own profile:
+ * - `saved`: the changes are saved; returns the updated profile.
+ * - `invalid`: nothing was saved (HTTP 400). `fieldErrors` explains each field that's wrong, and
+ *   `formErrors` anything else, such as a field that can't be changed.
+ * - `username-required`: the collector hasn't chosen a username yet (HTTP 409).
+ * - `signed-out` (HTTP 401) and `profile-pending` (HTTP 409), as for `GET /api/me`.
+ */
+export const profileUpdateResponseSchema = z.discriminatedUnion('status', [
+  z.object({ status: z.literal('saved'), profile: profileSchema }),
+  z.object({
+    status: z.literal('invalid'),
+    errors: z.object({
+      formErrors: z.array(z.string()),
+      fieldErrors: z.record(z.string(), z.array(z.string()).optional()),
+    }),
+  }),
+  z.object({ status: z.literal('username-required') }),
+  signedOut,
+  profilePending,
+])
+
+export type ProfileUpdateResponse = z.infer<typeof profileUpdateResponseSchema>

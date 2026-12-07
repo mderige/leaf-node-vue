@@ -1,0 +1,23 @@
+import { describe, expect, it } from 'vitest'
+import { AVATAR_PRESETS } from '@leaf-node/shared'
+import { AVATAR_FILE_IDS, avatarUrl, DEFAULT_AVATAR_URL } from '../avatars'
+
+describe('avatar pictures', () => {
+  it('has exactly one picture for each preset, plus the default', () => {
+    expect([...AVATAR_FILE_IDS].sort()).toEqual(
+      [...AVATAR_PRESETS.map((preset) => preset.id), 'default'].sort(),
+    )
+  })
+
+  it('gives each preset its own picture, different from the default', () => {
+    const urls = AVATAR_PRESETS.map((preset) => avatarUrl(preset.id))
+
+    expect(new Set(urls).size).toBe(AVATAR_PRESETS.length)
+    expect(urls).not.toContain(DEFAULT_AVATAR_URL)
+  })
+
+  it('falls back to the default picture without a preset', () => {
+    expect(DEFAULT_AVATAR_URL).not.toBe('')
+    expect(avatarUrl(null)).toBe(DEFAULT_AVATAR_URL)
+  })
+})
