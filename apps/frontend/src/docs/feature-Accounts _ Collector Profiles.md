@@ -73,13 +73,16 @@ This feature is the foundation for the rest of the app, since collections, green
   - chat messages.
 - In any chat the deleted collector took part in, the other person sees a note that the user has left.
 - The deleted collector's username is retired permanently and can never be chosen again by anyone.
+- The deleted collector disappears from every followed list.
+- Open reports about the deleted collector are closed and marked "account deleted" in the administrators' queue.
 
 ### Reporting and moderation
 
 - Every public profile has a Report option. Anyone viewing the profile can use it to report the profile with a short reason, and the report goes to the administrators' reports queue.
 - Reports about the same profile are grouped into one item in the queue, showing how many reports it has and each reason given.
+- Each person can report a given profile once, and can send up to 10 reports a day in total.
 - Administrators can review reported profiles and remove profile content that breaks the community rules.
-- Administrators can suspend accounts that break the community rules.
+- Administrators can suspend accounts that break the community rules. A suspension lasts until an administrator lifts it.
 - A suspended collector can still sign in and view their own content, but cannot change anything, create or edit listings, or chat.
 - While an account is suspended, its profile and listings are hidden from everyone else.
 - Administrators cannot change a collector's private records except to resolve a reported issue or a support request.
@@ -112,14 +115,17 @@ Technical details gathered for this feature. Everything here is in the specifica
 
 **Temperature unit**
 - The default comes from the browser's locale when the profile is first set up: Fahrenheit for US locales, Celsius otherwise.
-- Temperatures are stored in one standard unit and converted to the collector's chosen unit only for display.
+- Across the entire app, temperatures are stored in one standard unit, **°F**, and converted to the collector's chosen unit only for display. A collector's starting display unit still follows their browser's region.
 
 **Reports**
 - Each profile report is saved with its reason. The admin queue groups reports by profile and shows the count.
+- A collector can report a given profile once and send up to 10 reports a day. Visitors who aren't signed in are limited by their connection (IP address) instead.
+- Suspensions have no end date; an administrator lifts them.
 
 **Account deletion**
 - The pending-sale check runs when the collector confirms deletion.
 - Once deletion starts, no new sale can begin for that account.
+- The deletion removes follows of the account and closes open reports about it, marking them "account deleted", in the same all-or-nothing operation.
 
 **Account setup and status**
 - Clerk's sign-up webhook creates the profile without a username. Choosing a username is a required first step: the app sends the collector to a "Choose your username" screen until they have one.
@@ -172,6 +178,51 @@ Technical details gathered for this feature. Everything here is in the specifica
 
 **Deployment**
 - The frontend is hosted on **AWS Amplify**, and the backend on a **container host** such as Render, Fly.io or ECS.
+
+## Not included
+
+Extras that are easy to add while building this feature but are **not** wanted. Don't build them unless the requirements above change.
+
+**Sign-in and security**
+- Social sign-in buttons, magic links or passkeys.
+- Two-factor authentication setup, or a "signed-in devices" page.
+- CAPTCHA on sign-up, or an age check.
+
+**Usernames and settings**
+- Any way to change a username, including for admins.
+- Avatar uploads or cropping.
+- Dark mode, language or time zone settings, notification preferences, or units other than °F/°C.
+
+**Public profile**
+- Follower or following counts, a "joined" date, or plant and listing counts.
+- Profile view counts.
+- Verified-seller badges, collector levels or reviews.
+- Cover or banner images, social links, location or pronouns.
+- Share buttons, QR codes or custom link previews for profiles.
+- A searchable directory of collectors, or "collectors like this one".
+- Followers-only profiles, approving followers, or hiding a profile from search.
+- Visibility settings for individual profile fields.
+
+**Reporting, admin and suspension**
+- Report categories instead of a free-text reason.
+- Telling the reporter the outcome, or an appeals process.
+- Automatically hiding a profile after a number of reports.
+- Admin notes, an audit log screen, bulk actions or an analytics dashboard.
+- "View as this user" for admins.
+- Timed suspensions that lift on their own.
+- Emails to suspended collectors.
+- Blocking other collectors.
+
+**Account deletion**
+- A grace period, an undo, or "deactivate" as an alternative to deleting.
+- A data export before deleting.
+- A confirmation email or a "why are you leaving?" survey.
+- Typing the username to confirm, instead of the agreed confirmation step.
+
+**General**
+- A welcome tour or "getting started" checklist.
+- Analytics tracking, feature flags or a translation setup.
+- A cookie consent banner, or full legal pages instead of the placeholders.
 
 ## Implementation Steps
 
@@ -260,10 +311,10 @@ Some parts of this feature show content owned by later features: public plants, 
 **Goal:** profiles can be reported, and administrators can act on reports.
 
 **Checklist**
-- [ ] The Report option on every public profile, with a short reason, open to anyone viewing it.
+- [ ] The Report option on every public profile, with a short reason, open to anyone viewing it, limited to once per profile and 10 reports a day per person.
 - [ ] The reports table, and the admin role stored on our profile record.
 - [ ] The admin reports queue, grouping reports by profile with a count and each reason.
-- [ ] Admin actions: remove profile content, suspend and unsuspend accounts.
+- [ ] Admin actions: remove profile content, suspend accounts until an admin lifts the suspension, and unsuspend them.
 - [ ] The account status (active or suspended), with one shared check that blocks changes by suspended collectors and hides their profile and listings from everyone else.
 - [ ] Tests for this step written and passing.
 
@@ -280,6 +331,7 @@ Some parts of this feature show content owned by later features: public plants, 
 - [ ] The pending-sale check when the collector confirms, built as a hook that finds nothing until the Listing Chat & Sales feature exists.
 - [ ] The "deleting" account status, which stops new sales from starting.
 - [ ] The deleted collector's username added to the retired list in the same operation.
+- [ ] Follows of the account removed, and open reports about it closed and marked "account deleted", in the same operation.
 - [ ] Removing the profile, plants, greenhouse, listings, history and chat messages in one all-or-nothing operation, with the "user has left" note in chats once chats exist.
 - [ ] A background job that then deletes the Clerk user and the collector's images in S3, retrying if either fails.
 - [ ] Tests for this step written and passing.

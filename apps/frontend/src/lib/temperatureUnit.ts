@@ -24,9 +24,9 @@ export const TEMPERATURE_SYMBOLS: Record<TemperatureUnit, string> = {
 }
 
 /**
- * A temperature for display. Temperatures are stored in Celsius everywhere and only converted
- * here, rounded to whole degrees, in the collector's chosen unit.
+ * A temperature for display. Temperatures are stored in °F everywhere and only converted here,
+ * rounded to whole degrees, in the collector's chosen unit.
  */
-export function displayTemperature(celsius: number, unit: TemperatureUnit): number {
-  return Math.round(unit === 'fahrenheit' ? (celsius * 9) / 5 + 32 : celsius)
+export function displayTemperature(fahrenheit: number, unit: TemperatureUnit): number {
+  return Math.round(unit === 'celsius' ? ((fahrenheit - 32) * 5) / 9 : fahrenheit)
 }

@@ -1,37 +1,88 @@
 <script setup lang="ts">
-import { Plus } from '@lucide/vue'
+import { onMounted, ref } from 'vue'
+import { ChevronRight, CircleAlert, Plus, Sprout } from '@lucide/vue'
+import { plantDisplayName } from '@leaf-node/shared'
+import EmptyState from '@/components/common/EmptyState.vue'
 import PageHeader from '@/components/common/PageHeader.vue'
-import StatTile from '@/components/common/StatTile.vue'
-import PlantCard from '@/components/plants/PlantCard.vue'
 import { Button } from '@/components/ui/button'
-import { plants } from '@/data/placeholder'
+import { useCollectionStore } from '@/stores/collection'
 
-const stats = [
-  { label: 'Plants', value: 24, hint: 'Across 11 genera' },
-  { label: 'Healthy', value: 19, hint: 'Readings in range' },
-  { label: 'Need attention', value: 2, hint: 'Check soil moisture' },
-  { label: 'Listed for sale', value: 3, hint: '2 open requests' },
-]
+const collection = useCollectionStore()
+
+// A list already in the store shows straight away while it's fetched again.
+const status = ref<'loading' | 'loaded' | 'failed'>(collection.plants ? 'loaded' : 'loading')
+
+async function load() {
+  if (!collection.plants) status.value = 'loading'
+  try {
+    await collection.loadPlants()
+    status.value = 'loaded'
+  } catch (error) {
+    console.error(error)
+    if (!collection.plants) status.value = 'failed'
+  }
+}
+
+onMounted(load)
 </script>
 
 <template>
   <PageHeader title="My Collection" subtitle="Every plant you’ve grown, traded or brought home.">
     <template #actions>
-      <Button>
-        <Plus aria-hidden="true" />
-        Add plant
+      <Button as-child>
+        <RouterLink :to="{ name: 'plant-new' }">
+          <Plus aria-hidden="true" />
+          Add plant
+        </RouterLink>
       </Button>
     </template>
   </PageHeader>
 
-  <section aria-label="Collection stats" class="mb-10 grid grid-cols-2 gap-4 lg:grid-cols-4">
-    <StatTile v-for="stat in stats" :key="stat.label" v-bind="stat" />
-  </section>
+  <p v-if="status === 'loading'" role="status" class="text-sm text-muted-foreground">
+    Loading your plants…
+  </p>
 
-  <section aria-labelledby="plants-heading">
+  <div
+    v-else-if="status === 'failed'"
+    role="alert"
+    class="flex flex-wrap items-center gap-3 text-sm text-destructive"
+  >
+    <CircleAlert class="size-4 shrink-0" aria-hidden="true" />
+    We couldn’t load your plants.
+    <Button variant="outline" size="sm" class="bg-card" @click="load">Try again</Button>
+  </div>
+
+  <EmptyState
+    v-else-if="!collection.plants?.length"
+    :icon="Sprout"
+    title="No plants yet"
+    description="Add your first plant to start keeping its record. Your collection is private."
+  >
+    <Button as-child>
+      <RouterLink :to="{ name: 'plant-new' }">
+        <Plus aria-hidden="true" />
+        Add plant
+      </RouterLink>
+    </Button>
+  </EmptyState>
+
+  <section v-else aria-labelledby="plants-heading">
     <h2 id="plants-heading" class="sr-only">Plants</h2>
-    <div class="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-      <PlantCard v-for="plant in plants" :key="plant.id" :plant="plant" />
-    </div>
+    <ul class="max-w-3xl divide-y overflow-hidden rounded-xl border bg-card">
+      <li v-for="plant in collection.plants" :key="plant.id">
+        <RouterLink
+          :to="{ name: 'plant', params: { id: plant.id } }"
+          class="flex items-center justify-between gap-4 px-5 py-4 transition-colors hover:bg-muted focus-visible:bg-muted focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-amber"
+        >
+          <span class="min-w-0">
+            <span class="block truncate font-medium text-ink">{{ plantDisplayName(plant) }}</span>
+            <span class="block truncate text-sm text-muted-foreground">
+              <span class="italic">{{ plant.species.botanicalName }}</span>
+            </span>
+          </span>
+          <ChevronRight class="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+        </RouterLink>
+      </li>
+    </ul>
   </section>
 </template>

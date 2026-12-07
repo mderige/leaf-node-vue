@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { avatarIdSchema } from './avatars.ts'
+import { optionalLine, optionalParagraphs } from './text.ts'
 import { temperatureUnitSchema } from './username.ts'
 
 export const NAME_MAX_LENGTH = 50
@@ -28,36 +29,14 @@ export function displayName(profile: Pick<Profile, 'name' | 'username'>): string
   return profile.name ?? profile.username ?? ''
 }
 
-// Control characters, such as tabs and line breaks.
-const CONTROL_CHARACTER = /\p{Cc}/u
-const CONTROL_CHARACTER_EXCEPT_LINE_BREAK = /[^\P{Cc}\n]/u
-
-/**
- * An optional piece of plain text: trimmed, at most `max` characters, and saved as null when it's
- * empty, so clearing the field clears the value. Lengths are counted as JavaScript strings count
- * them, the same way the settings page counts them.
- */
-function optionalText(max: number, tooLong: string) {
-  return z
-    .string()
-    .trim()
-    .max(max, { error: tooLong })
-    .transform((value) => (value === '' ? null : value))
-    .nullable()
-}
-
-export const nameSchema = optionalText(
-  NAME_MAX_LENGTH,
-  `Names can have at most ${NAME_MAX_LENGTH} characters.`,
-).refine((value) => value === null || !CONTROL_CHARACTER.test(value), {
-  error: 'Names must be a single line of text.',
+export const nameSchema = optionalLine(NAME_MAX_LENGTH, {
+  tooLong: `Names can have at most ${NAME_MAX_LENGTH} characters.`,
+  notOneLine: 'Names must be a single line of text.',
 })
 
-export const bioSchema = optionalText(
-  BIO_MAX_LENGTH,
-  `Bios can have at most ${BIO_MAX_LENGTH} characters.`,
-).refine((value) => value === null || !CONTROL_CHARACTER_EXCEPT_LINE_BREAK.test(value), {
-  error: 'Bios must be plain text.',
+export const bioSchema = optionalParagraphs(BIO_MAX_LENGTH, {
+  tooLong: `Bios can have at most ${BIO_MAX_LENGTH} characters.`,
+  notPlain: 'Bios must be plain text.',
 })
 
 /** The fields `PATCH /api/me/profile` can change. */

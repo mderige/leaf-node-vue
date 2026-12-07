@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { profileSchema } from './profile.ts'
+import { validationErrorsSchema } from './text.ts'
 import { usernameProblemSchema } from './username.ts'
 
 const signedOut = z.object({ status: z.literal('signed-out') })
@@ -66,10 +67,7 @@ export const profileUpdateResponseSchema = z.discriminatedUnion('status', [
   z.object({ status: z.literal('saved'), profile: profileSchema }),
   z.object({
     status: z.literal('invalid'),
-    errors: z.object({
-      formErrors: z.array(z.string()),
-      fieldErrors: z.record(z.string(), z.array(z.string()).optional()),
-    }),
+    errors: validationErrorsSchema,
   }),
   z.object({ status: z.literal('username-required') }),
   signedOut,
