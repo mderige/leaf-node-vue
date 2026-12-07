@@ -17,6 +17,9 @@
     "format": "prettier --write --experimental-cli src/"
   },
   "dependencies": {
+    "@clerk/ui": "^1.47.2",
+    "@clerk/vue": "^2.5.32",
+    "@leaf-node/shared": "*",
     "@lucide/vue": "^1.88.0",
     "@tailwindcss/vite": "^4.3.5",
     "@vueuse/core": "^15.1.0",

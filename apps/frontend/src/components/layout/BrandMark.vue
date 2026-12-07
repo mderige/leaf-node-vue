@@ -2,10 +2,19 @@
 import { Sprout } from '@lucide/vue'
 import { cn } from '@/lib/utils'
 
-withDefaults(defineProps<{ tone?: 'light' | 'dark'; to?: string }>(), {
-  tone: 'dark',
-  to: '/discover',
-})
+withDefaults(
+  defineProps<{
+    tone?: 'light' | 'dark'
+    to?: string
+    /** Below 360px wide, show only the mark. Screen readers still get the name. */
+    markOnlyWhenNarrow?: boolean
+  }>(),
+  {
+    tone: 'dark',
+    to: '/discover',
+    markOnlyWhenNarrow: false,
+  },
+)
 </script>
 
 <template>
@@ -13,7 +22,7 @@ withDefaults(defineProps<{ tone?: 'light' | 'dark'; to?: string }>(), {
     :to="to"
     :class="
       cn(
-        'inline-flex items-center gap-2 rounded-md font-heading text-xl font-semibold tracking-tight',
+        'inline-flex shrink-0 items-center gap-2 rounded-md font-heading text-xl font-semibold tracking-tight whitespace-nowrap',
         tone === 'dark' ? 'text-ivory' : 'text-ink',
       )
     "
@@ -28,6 +37,6 @@ withDefaults(defineProps<{ tone?: 'light' | 'dark'; to?: string }>(), {
     >
       <Sprout class="size-4.5" aria-hidden="true" />
     </span>
-    Leaf Node
+    <span :class="markOnlyWhenNarrow && 'max-[360px]:sr-only'">Leaf Node</span>
   </RouterLink>
 </template>

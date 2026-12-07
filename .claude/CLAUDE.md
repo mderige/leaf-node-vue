@@ -1,0 +1,69 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+# Development philosophy
+- Prefer simple solutions over clever ones.
+- Write code that is clear and self-explanatory.
+- Build with the long term in mind.
+
+# Stack
+- npm workspaces monorepo: `apps/frontend`, `apps/backend`, `packages/shared`
+- Frontend: Vue 3 + TypeScript + Vite, Vue Router, Pinia
+- Tailwind CSS v4 + shadcn-vue (reka-ui primitives), icons from `@lucide/vue`
+- Clerk for auth (`@clerk/vue`, themed with `@clerk/ui`; `@clerk/express` in the backend)
+- Backend: Node + TypeScript + Express 5, Zod, Drizzle ORM on PostgreSQL (`pg` driver) with versioned migrations
+- Vitest for unit tests: `@vue/test-utils` (jsdom) in the frontend, Supertest + PGlite (in-memory Postgres) in the backend. Playwright for e2e
+- oxlint + ESLint for linting, Prettier for formatting
+
+# Commands
+Run these from the repo root (Node `^22.18.0 || >=24.12.0`). `dev`, `build` and `preview` forward to the frontend; `type-check`, `lint`, `format` and `test:unit` run in every workspace that has the script.
+
+- `npm run dev`: Vite dev server on http://localhost:5173. Extra args go to Vite, e.g. `npm run dev -- --port 5174`. It proxies `/api` to the backend on port 3000.
+- `npm run dev:backend`: the API on http://localhost:3000 (`node --watch`), reading `apps/backend/.env`. It needs the database running: `docker compose up -d --wait` (Docker Desktop must be running), then `npm run db:migrate` the first time.
+- `npm run build`: frontend type-check and production build, run in parallel.
+- `npm run test:unit -- HealthBadge`: run test files whose path matches, in every workspace (workspaces without a match still pass). `npm run test:unit -- -t "renders healthy"` filters by test name.
+- `npm run test:e2e -w @leaf-node/frontend`: Playwright across Chromium, Firefox and WebKit. It reuses a dev server on 5173 or starts one, and runs headed unless `CI` is set. Run `npx playwright install` first.
+- `npm run format`: Prettier over each workspace's `src/` (no semicolons, single quotes, 100 columns). Some frontend files, like `router/index.ts`, aren't Prettier-clean, so to avoid unrelated diffs run `npx prettier --write <files>` on just the files you changed.
+- `npm run db:generate -- --name <change>`: write a migration for changes to `apps/backend/src/db/schema.ts`. `npm run db:migrate` applies pending migrations to `DATABASE_URL`. Migrations in `apps/backend/drizzle/` are generated: commit them, never edit them.
+- `npm install <pkg> -w @leaf-node/frontend` (or `@leaf-node/backend`, `@leaf-node/shared`): add a dependency to one workspace.
+- `npx shadcn-vue@latest add <name>` (from `apps/frontend`): add a shadcn-vue component.
+
+# Architecture
+Three workspaces: `apps/frontend` (the Vue app), `apps/backend` (the Express API) and `packages/shared` (Zod schemas and types used by both, such as the `GET /api/me` response). Workspace packages are used as TypeScript source (`exports` points at `src/index.ts`), so nothing needs building. Each app has its own gitignored env file, with a committed `.env.example`: `apps/frontend/.env.local` and `apps/backend/.env`.
+
+**Routing and layouts** (`src/router/index.ts`): pages are grouped under sibling parent routes that all sit at `/`, and the parent decides the layout: `AppLayout` (header, centered content, footer), `GreenhouseLayout` (header plus full-bleed stage, no footer), `AuthLayout` (centered card, no nav) or `AdminLayout` (own sidebar, under `/admin`). Put a new page in the group whose layout it needs. Views are lazy-loaded, `meta.title` becomes `document.title`, and the 404 catch-all renders inside `AppLayout`. The main nav is `mainNav` in `components/layout/navigation.ts`; each item's `matches` path prefixes decide when it shows as active.
+
+**Auth (Clerk)**: Clerk handles sign-up, sign-in, sign-out and sessions only. `main.ts` registers `clerkPlugin` and throws at startup if `VITE_CLERK_PUBLISHABLE_KEY` is missing. The key is in `apps/frontend/.env.local` (gitignored).
+- `/sign-in` and `/sign-up` are catch-all routes (`sign-in/:pathMatch(.*)*`) because Clerk's `<SignIn path="/sign-in">` and `<SignUp path="/sign-up">` route their own sub-steps. The router paths, those `path` props and the plugin's `signInUrl`/`signUpUrl` must match.
+- Clerk navigates through Vue Router (`routerPush`/`routerReplace`). Those callbacks must not return the navigation promise (`(to) => void router.push(to)`): Clerk's `setActive` awaits them before it publishes the new session, and the route guard waits for that session, so returning the promise deadlocks sign-in. `scrollBehavior` skips `#/…` hashes because Clerk keeps state in them.
+- The sign-in and sign-up headings come from `localization` in `main.ts`, not from the view files. Other Clerk styling goes in `appearance.elements` there, as Tailwind classes.
+- `@clerk/vue` v2 uses `<Show when="signed-in">` / `<Show when="signed-out">`, not `<SignedIn>`/`<SignedOut>`. `AppHeader` swaps the Sign in/Sign up buttons for `UserMenu`. Sign out through `useSignOut()`, which lands on Discover.
+- Run the Clerk CLI as `npx -y clerk@latest <command>` from `apps/frontend` or `apps/backend` (e.g. `doctor`, `env pull`). Don't install it globally or run `clerk init` again: the project is already linked to its Clerk app, through the git remote.
+
+**Profiles and route guards**: profiles live in our PostgreSQL, linked by Clerk user ID, and nothing goes in Clerk metadata. Only the `user.created` webhook creates them (`apps/backend/src/routes/webhooks.ts`): never add another way. Routes are private unless their `meta.public` is `true`, so mark new public pages. `router.beforeEach` loads the Pinia `profile` store (`stores/profile.ts`, which caches `GET /api/me` per Clerk user), and `decideAccess()` in `router/access.ts` decides: signed out goes to `sign-in` with a `redirect_url`, and signed in without a profile goes to `setting-up`, which polls until the webhook has run. Sign-up goes through `setting-up` too (`useAfterSignUpUrl`). Only follow a `redirect_url` through `continueTo()`, which drops other origins.
+
+**Backend** (`apps/backend`): `src/server.ts` validates the env with Zod (`src/env.ts`), connects Drizzle and starts `createApp()` (`src/app.ts`), which mounts `clerkMiddleware` (`authorizedParties: [FRONTEND_ORIGIN]`), the webhook router and `GET /api/me`. Read the session with `getAuth(req)`. The webhook route parses its body with `express.raw()`, because `verifyWebhook` checks the signature over the raw bytes: never put `express.json()` in front of it. Responses the frontend reads are parsed with the schemas from `@leaf-node/shared`. Node runs the TypeScript directly (type stripping, no build step), so relative imports need `.ts` extensions and only erasable syntax works: no enums, namespaces or parameter properties.
+
+**Styling**: Tailwind v4 is configured in CSS (`src/assets/main.css`; there is no `tailwind.config`). Raw brand tokens (`--forest-*`, `--ivory`, `--ink`, `--amber`, and the `--healthy`/`--at-risk`/`--attention`/`--offline` health colors) map onto shadcn's semantic variables (`--primary`, `--card`, …). `@theme inline` exposes both as utilities (`bg-forest-900`, `text-ink`, `bg-primary`). Clerk's UI uses the `@clerk/ui` shadcn theme, which reads the same variables, so palette changes restyle it too. The app is light-only: `dark:` applies only under a `.dark` ancestor.
+
+**Components**: `components/ui/` holds shadcn-vue primitives generated by the CLI (config in `apps/frontend/components.json`); regenerate or wrap them instead of rewriting them. `components/common/` holds props-only building blocks, `components/layout/` the app chrome, and `listings/`, `plants/`, `greenhouse/` the domain components. `cn()` from `@/lib/utils` re-exports the `cn` package, a clsx + tailwind-merge drop-in, so a class passed later overrides a conflicting one.
+
+**Data**: apart from accounts, the UI is a static scaffold. Views import sample data from `src/data/placeholder.ts`, typed by the view models in `src/types/`, which will move to `packages/shared`. Backend calls go through `src/api/`: `apiFetch()` adds the Clerk session token and calls the relative `/api/...` path, which the Vite dev server proxies to the backend.
+
+**TypeScript and tests**: `noUncheckedIndexedAccess` is on in every workspace, so indexed lookups are `T | undefined`. Unit tests are `*.spec.ts` files in a `__tests__/` folder next to the code they test. Frontend tests are type-checked through `tsconfig.vitest.json`, separately from app code, and e2e specs are in `apps/frontend/e2e/`. Backend tests run the Express app with Supertest against PGlite with the real migrations (`src/testing/database.ts`). `vi.mock('@clerk/express', () => import('../../testing/fakeClerk.ts'))` replaces Clerk's auth with an `x-test-clerk-user-id` header, and `src/testing/webhooks.ts` signs webhook payloads. Tests never call Clerk.
+
+# Conventions
+- Always use the Composition API with `<script setup>`. Never use the Options API.
+- Use `defineProps` with full type definitions — either the object form (type, required, validator) or the type-based generic syntax (`defineProps<T>()`). Never use string-only prop arrays.
+- Use `defineEmits` to declare all emitted events. Never emit undeclared events.
+- Use composables (`use*` functions) to extract reusable stateful logic. Never duplicate reactive logic across components.
+- Use Pinia for state management. Vuex is in maintenance mode and should not be used for new projects.
+- Fetch data through a dedicated API layer or composable. Never call `fetch` directly inside components.
+- Never store derived data in `ref` or `reactive`. Use `computed()` instead. Use `watch` only for side effects, never for deriving values.
+- Use `provide/inject` sparingly — only for deeply nested, rarely-changing data. Never use it as a general state manager.
+- Use Vue Router's named routes for navigation. Never hardcode paths in `router.push()` or `<RouterLink>`. Exception: Clerk's `path` prop and `signInUrl`/`signUpUrl` options take path strings.
+- Always use multi-word PascalCase component names (e.g. `TodoItem`, not `Item`) to avoid conflicts with HTML elements. Exception: the shadcn-vue primitives in `src/components/ui/` (`Button`, `Card`, …), which ESLint allows.
+- Never use `v-if` on the same element as `v-for`. Filter the list in a `computed()` property instead.
+
+

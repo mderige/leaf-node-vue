@@ -1,0 +1,16 @@
+// The backend has no build step: Node runs the TypeScript files directly (type stripping), so only
+// erasable syntax is allowed and relative imports spell out their `.ts` extension. `tsc` only
+// type-checks.
+{
+  "extends": "@tsconfig/node24/tsconfig.json",
+  "include": ["src/**/*", "*.config.ts"],
+  "compilerOptions": {
+    "noEmit": true,
+    "allowImportingTsExtensions": true,
+    "erasableSyntaxOnly": true,
+    "verbatimModuleSyntax": true,
+
+    // Extra safety for array and object lookups, as in the frontend.
+    "noUncheckedIndexedAccess": true
+  }
+}

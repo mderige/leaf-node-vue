@@ -1,0 +1,25 @@
+# Local PostgreSQL for development: `docker compose up -d --wait`, then `npm run db:migrate`.
+# The credentials match DATABASE_URL in apps/backend/.env.example. They only guard a local
+# database, which listens on localhost only. Data lives in the `postgres-data` volume:
+# `docker compose down -v` deletes it.
+services:
+  postgres:
+    # Same major version as PGlite, which the backend tests run on.
+    image: postgres:19-alpine
+    environment:
+      POSTGRES_USER: leaf_node
+      POSTGRES_PASSWORD: leaf_node
+      POSTGRES_DB: leaf_node
+    ports:
+      - '127.0.0.1:5432:5432'
+    volumes:
+      # Postgres 18+ images keep their data under /var/lib/postgresql/<major>/.
+      - postgres-data:/var/lib/postgresql
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U leaf_node -d leaf_node']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  postgres-data:
