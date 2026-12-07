@@ -18,7 +18,8 @@
     "test:unit": "npm run test:unit --workspaces --if-present -- --run --passWithNoTests",
     "db:generate": "npm run db:generate -w @leaf-node/backend --",
     "db:migrate": "npm run db:migrate -w @leaf-node/backend",
-    "db:seed": "npm run db:seed -w @leaf-node/backend"
+    "db:seed": "npm run db:seed -w @leaf-node/backend",
+    "jobs:run": "npm run jobs:run -w @leaf-node/backend --"
   },
   "engines": {
     "node": "^22.18.0 || >=24.12.0"

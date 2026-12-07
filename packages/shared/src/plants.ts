@@ -5,6 +5,7 @@ import {
   type Cultivar,
   type SpeciesSummary,
 } from './species.ts'
+import { coverPhotoSchema } from './photos.ts'
 import { optionalLine, optionalParagraphs, validationErrorsSchema } from './text.ts'
 
 // ---------------------------------------------------------------------------------------------
@@ -337,6 +338,8 @@ export const plantSchema = z.object({
   pricePaidCents: z.number().int().nullable(),
   estimatedValueCents: z.number().int().nullable(),
   notes: z.string().nullable(),
+  /** The first of the plant's photos, shown wherever the plant appears in a list. */
+  coverPhoto: coverPhotoSchema.nullable(),
   createdAt: z.iso.datetime(),
   updatedAt: z.iso.datetime(),
 })

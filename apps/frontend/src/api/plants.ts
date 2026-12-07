@@ -10,21 +10,10 @@ import {
   type PlantSaveResponse,
   type PlantUpdate,
 } from '@leaf-node/shared'
-import { apiFetch } from './client'
+import { apiFetch, check, jsonBody } from './client'
 
-function plantPath(plantId: string) {
+export function plantPath(plantId: string) {
   return `/plants/${encodeURIComponent(plantId)}`
-}
-
-/** Fails unless the status is OK or one of those that still carry a well-formed answer. */
-function check(response: Response, request: string, answered: number[] = []) {
-  if (!response.ok && !answered.includes(response.status)) {
-    throw new Error(`${request} failed with status ${response.status}`)
-  }
-}
-
-function jsonBody(method: string, body: unknown): RequestInit {
-  return { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }
 }
 
 /** The signed-in collector's plants, newest first. */

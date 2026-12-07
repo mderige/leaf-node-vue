@@ -1,26 +1,36 @@
 import { and, desc, eq } from 'drizzle-orm'
 import type { Plant, PlantChanges, PlantCreateValues } from '@leaf-node/shared'
 import type { Database } from './db/client.ts'
-import { cultivars, plants, species, type PlantRow } from './db/schema.ts'
+import { cultivars, plantPhotos, plants, species, type PlantRow } from './db/schema.ts'
+import { deletePhotoFilesOfPlants } from './photos.ts'
+import type { PhotoStorage } from './photoStorage/photoStorage.ts'
 import { speciesSummaryColumns } from './species.ts'
 
-/** A plant with its species and cultivar, which every plant response needs. */
+/**
+ * A plant with its species, cultivar and cover photo, which every plant response needs. The
+ * cover is the photo in position 0.
+ */
 function selectPlants(db: Database) {
   return db
     .select({
       plant: plants,
       species: speciesSummaryColumns,
       cultivar: { id: cultivars.id, name: cultivars.name },
+      cover: { id: plantPhotos.id, storageKey: plantPhotos.storageKey },
     })
     .from(plants)
     .innerJoin(species, eq(plants.speciesId, species.id))
     .leftJoin(cultivars, eq(plants.cultivarId, cultivars.id))
+    .leftJoin(plantPhotos, and(eq(plantPhotos.plantId, plants.id), eq(plantPhotos.position, 0)))
 }
 
 type PlantWithNames = Awaited<ReturnType<ReturnType<typeof selectPlants>['execute']>>[number]
 
 /** The plant as the API returns it to its owner. The owner's profile id stays on the server. */
-function toPlantResponse({ plant, species, cultivar }: PlantWithNames): Plant {
+function toPlantResponse(
+  { plant, species, cultivar, cover }: PlantWithNames,
+  storage: PhotoStorage,
+): Plant {
   return {
     id: plant.id,
     species,
@@ -35,6 +45,10 @@ function toPlantResponse({ plant, species, cultivar }: PlantWithNames): Plant {
     pricePaidCents: plant.pricePaidCents,
     estimatedValueCents: plant.estimatedValueCents,
     notes: plant.notes,
+    coverPhoto: cover && {
+      id: cover.id,
+      url: storage.viewLink({ ...cover, plantId: plant.id }),
+    },
     createdAt: plant.createdAt.toISOString(),
     updatedAt: plant.updatedAt.toISOString(),
   }
@@ -46,17 +60,25 @@ export async function findPlantRow(db: Database, plantId: string): Promise<Plant
   return row
 }
 
-export async function findPlant(db: Database, plantId: string): Promise<Plant | undefined> {
+export async function findPlant(
+  db: Database,
+  storage: PhotoStorage,
+  plantId: string,
+): Promise<Plant | undefined> {
   const [row] = await selectPlants(db).where(eq(plants.id, plantId)).limit(1)
-  return row && toPlantResponse(row)
+  return row && toPlantResponse(row, storage)
 }
 
 /** A collector's plants, newest first. */
-export async function listPlants(db: Database, profileId: string): Promise<Plant[]> {
+export async function listPlants(
+  db: Database,
+  storage: PhotoStorage,
+  profileId: string,
+): Promise<Plant[]> {
   const rows = await selectPlants(db)
     .where(eq(plants.profileId, profileId))
     .orderBy(desc(plants.createdAt), desc(plants.id))
-  return rows.map(toPlantResponse)
+  return rows.map((row) => toPlantResponse(row, storage))
 }
 
 /**
@@ -87,6 +109,7 @@ export async function findSpeciesProblems(
 /** Adds a plant to a collector's collection. The species and cultivar must have been checked. */
 export async function createPlant(
   db: Database,
+  storage: PhotoStorage,
   profileId: string,
   values: PlantCreateValues,
 ): Promise<Plant> {
@@ -94,7 +117,7 @@ export async function createPlant(
     .insert(plants)
     .values({ ...values, profileId })
     .returning({ id: plants.id })
-  const plant = created && (await findPlant(db, created.id))
+  const plant = created && (await findPlant(db, storage, created.id))
   if (!plant) throw new Error('The new plant could not be read back')
   return plant
 }
@@ -105,6 +128,7 @@ export async function createPlant(
  */
 export async function updatePlant(
   db: Database,
+  storage: PhotoStorage,
   plantId: string,
   changes: PlantChanges,
 ): Promise<Plant | undefined> {
@@ -113,14 +137,25 @@ export async function updatePlant(
     .set(changes)
     .where(eq(plants.id, plantId))
     .returning({ id: plants.id })
-  return updated.length > 0 ? findPlant(db, plantId) : undefined
+  return updated.length > 0 ? findPlant(db, storage, plantId) : undefined
 }
 
 /**
- * Deletes a plant, and returns whether it existed. Ownership must have been checked. A later step
- * adds the full deletion rules: photos, care log, greenhouse slot, sensor and listing.
+ * Deletes a plant with its photos and their files, all in one operation, and returns whether it
+ * existed. Ownership must have been checked. A later step adds the rest of the deletion rules:
+ * care log, greenhouse slot, sensor and listing.
  */
-export async function deletePlant(db: Database, plantId: string): Promise<boolean> {
-  const deleted = await db.delete(plants).where(eq(plants.id, plantId)).returning({ id: plants.id })
-  return deleted.length > 0
+export async function deletePlant(
+  db: Database,
+  storage: PhotoStorage,
+  plantId: string,
+): Promise<boolean> {
+  return db.transaction(async (tx) => {
+    await deletePhotoFilesOfPlants(tx, storage.within(tx), [plantId])
+    const deleted = await tx
+      .delete(plants)
+      .where(eq(plants.id, plantId))
+      .returning({ id: plants.id })
+    return deleted.length > 0
+  })
 }

@@ -11,6 +11,7 @@ import {
 import BackLink from '@/components/common/BackLink.vue'
 import EmptyState from '@/components/common/EmptyState.vue'
 import PageHeader from '@/components/common/PageHeader.vue'
+import PlantPhotos from '@/components/plants/PlantPhotos.vue'
 import {
   AlertDialog,
   AlertDialogCancel,
@@ -161,6 +162,10 @@ async function remove() {
         </AlertDialog>
       </template>
     </PageHeader>
+
+    <div class="mb-6 max-w-5xl">
+      <PlantPhotos :plant="plant" />
+    </div>
 
     <div class="grid max-w-5xl gap-6 lg:grid-cols-2">
       <Card v-for="section in sections" :key="section.title">

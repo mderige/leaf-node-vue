@@ -1,6 +1,7 @@
 import { sql, type SQL } from 'drizzle-orm'
 import {
   check,
+  customType,
   date,
   doublePrecision,
   foreignKey,
@@ -19,6 +20,9 @@ import {
   GROWTH_HABITS,
   GROWTH_STAGES,
   NODE_COUNT_MAX,
+  PHOTO_CONTENT_TYPES,
+  PHOTO_LIMIT_PER_PLANT,
+  PHOTO_MAX_BYTES,
   PRICE_MAX_CENTS,
   TEMPERATURE_UNITS,
   VARIEGATION_LEVELS,
@@ -214,3 +218,92 @@ export const plants = pgTable(
 )
 
 export type PlantRow = typeof plants.$inferSelect
+
+export const photoContentType = pgEnum('photo_content_type', PHOTO_CONTENT_TYPES)
+
+/**
+ * Binary data. node-postgres returns a Buffer and PGlite a Uint8Array; both come back as a Buffer
+ * over the same memory.
+ */
+const bytea = customType<{ data: Buffer; driverData: Uint8Array }>({
+  dataType: () => 'bytea',
+  fromDriver: (value) => Buffer.from(value.buffer, value.byteOffset, value.byteLength),
+})
+
+/**
+ * A plant's photos, in the collector's order: position 0 is the cover, and positions run 0, 1, 2…
+ * without gaps. A photo points at its file by storage key, never by web address, so the files can
+ * move to another store (S3 after v1) without changing these rows. Deleting the plant deletes
+ * these rows; its files are deleted through the photo storage in the same operation.
+ */
+export const plantPhotos = pgTable(
+  'plant_photos',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    plantId: uuid('plant_id')
+      .notNull()
+      .references(() => plants.id, { onDelete: 'cascade' }),
+    storageKey: text('storage_key').notNull().unique(),
+    position: smallint('position').notNull(),
+    sizeBytes: integer('size_bytes').notNull(),
+    contentType: photoContentType('content_type').notNull(),
+    ...timestamps,
+  },
+  (table) => [
+    index('plant_photos_plant_position_idx').on(table.plantId, table.position),
+    check(
+      'plant_photos_position_range',
+      sql`${table.position} between 0 and ${sql.raw(String(PHOTO_LIMIT_PER_PLANT - 1))}`,
+    ),
+    check(
+      'plant_photos_size_range',
+      sql`${table.sizeBytes} between 1 and ${sql.raw(String(PHOTO_MAX_BYTES))}`,
+    ),
+  ],
+)
+
+export type PlantPhotoRow = typeof plantPhotos.$inferSelect
+
+/**
+ * Upload addresses: one row per address handed to the browser, tied to one collector and one plant.
+ * An address takes one file (`uploaded_at` is set when it does) until `expires_at`, 15 minutes
+ * after it was issued. Confirming the upload attaches it to the plant and deletes this row, so
+ * every row here is an upload not (yet) attached. The daily cleanup job deletes rows, and their
+ * files, more than 24 hours old.
+ */
+export const photoUploads = pgTable(
+  'photo_uploads',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    profileId: uuid('profile_id')
+      .notNull()
+      .references(() => profiles.id, { onDelete: 'cascade' }),
+    plantId: uuid('plant_id')
+      .notNull()
+      .references(() => plants.id, { onDelete: 'cascade' }),
+    storageKey: text('storage_key').notNull().unique(),
+    contentType: photoContentType('content_type').notNull(),
+    sizeBytes: integer('size_bytes').notNull(),
+    expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+    uploadedAt: timestamp('uploaded_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    index('photo_uploads_plant_id_idx').on(table.plantId),
+    index('photo_uploads_created_at_idx').on(table.createdAt),
+  ],
+)
+
+export type PhotoUploadRow = typeof photoUploads.$inferSelect
+
+/**
+ * The photo files themselves, for v1's PostgreSQL photo storage (`src/photoStorage/postgres.ts`)
+ * and nothing else: no other table points here, so the table can be dropped once the files live
+ * in S3.
+ */
+export const photoFiles = pgTable('photo_files', {
+  storageKey: text('storage_key').primaryKey(),
+  contentType: photoContentType('content_type').notNull(),
+  bytes: bytea('bytes').notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+})

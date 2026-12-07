@@ -151,14 +151,32 @@ Technical details gathered for this feature. Everything here is in the specifica
 - Acquisition dates and care-log dates are stored as plain dates, with no time of day, so they never shift for collectors in different time zones.
 
 **Photos**
-- Photos are stored in **AWS S3** behind **Cloudflare**.
-- The browser uploads directly to S3 using short-lived upload links issued by the API. Only the file references are saved with the plant.
-- The limits of 10 photos per plant and 10 MB per photo are checked when the upload link is requested, and again when the photo is attached to the plant.
-- Upload links accept only JPEG, PNG, WebP and HEIC images.
-- After upload, a background job on the PostgreSQL job queue creates a thumbnail and a full-size WebP version, so the collection loads quickly on phones. The original is kept, so photos can be reprocessed later.
-- The same job removes location data and other camera details from every version, including the kept original, by saving a cleaned copy in place of the uploaded file.
-- A photo is shown only once it has been processed, so an uncleaned file is never served to anyone.
-- A daily cleanup job deletes uploads that were never attached to a plant and are more than 24 hours old.
+- **v1 stores photos in PostgreSQL**, behind a single swappable **photo storage** connection point. The rest of the app only asks it to save a file, give a link to view it, and delete it, so it can be replaced by AWS S3 later without changing anything else.
+- Uploads use the same steps S3 will use later:
+  1. The browser asks the API for an upload address.
+  2. It sends the file there.
+  3. It confirms the photo belongs to the plant.
+
+  In v1 the address points at our own API; after the move it will point at S3.
+- Plant photo records store a storage key, not a web address. The photo details (plant, order, size, type) live in one table, and the file data in a separate table that can be dropped after the move to S3.
+- Before upload, the browser:
+  - converts HEIC (iPhone) photos to JPEG, using a small browser library;
+  - re-saves every image, which removes location data and other camera details.
+- The API accepts only JPEG, PNG and WebP files. It checks the limits of 10 photos per plant and 10 MB per photo when the upload address is requested, and again when the photo is attached.
+- Photos are served through the API, which checks permission on every request: private photos only to their owner.
+- There's no resizing in v1; photos are shown as uploaded.
+- A daily cleanup job on the PostgreSQL job queue deletes uploads that were never attached to a plant and are more than 24 hours old.
+- Upload addresses are valid for 15 minutes, can be used once, and are tied to one collector and one plant.
+- The 10-photo limit counts attached photos plus upload addresses issued but not yet confirmed or expired, so several tabs can't together go over 10.
+- Browser re-save:
+  - JPEG and HEIC become JPEG at about 90% quality;
+  - PNG stays PNG, and WebP stays WebP;
+  - the original dimensions are kept, with the photo's rotation applied.
+- The 10 MB limit applies to the file after re-saving. Files over 30 MB are refused before processing, so the browser doesn't freeze.
+- The server checks each file's real contents (its signature bytes) as well as its declared type, and refuses mismatches.
+- Photos are served with private caching headers: the collector's own browser may cache them, shared caches never do.
+- The PostgreSQL-backed job queue is set up in a shared place in Step 2, so Accounts Step 6 can reuse it. The library is chosen during the build.
+- **Known v1 limitation:** the server trusts the browser to have removed location data. Server-side cleaning comes with the move to S3.
 - Photos keep an order set by the collector. The first is the cover. Reordering sends the new order in one request.
 - Reordering works by drag-and-drop, using a small library, and by "move earlier" and "move later" buttons, so it also works by keyboard and screen reader.
 - Photo reports are saved with their reason and grouped by photo in the admin reports queue, like profile reports.
@@ -187,8 +205,8 @@ Technical details gathered for this feature. Everything here is in the specifica
 - Featured plants' readings live in time-partitioned PostgreSQL tables with hourly and daily rollups (see Live Plant Telemetry). Deleting a plant deletes its readings history.
 
 **Deletion**
-- Account deletion removes all of a collector's plants in the same all-or-nothing operation. A background job then removes their plant photos from S3, as decided in Accounts.
-- A deleted plant's photos are removed from S3 too.
+- Account deletion removes all of a collector's plants in the same all-or-nothing operation. In v1 their photos are in the database, so they're removed in that same operation.
+- A deleted plant's photos are removed from photo storage too, in the same operation. From Step 2 onward, the simple plant delete already does this.
 - Deleting a plant is a single all-or-nothing operation.
 - Deleting a plant runs a pluggable "before plant deleted" list of steps that later features add to: emptying the greenhouse slot, disconnecting the sensor, closing the listing, and blocking deletion during a pending sale. The list is empty in this feature and tested with simulated steps.
 - Moving a plant to a buyer after a confirmed sale is a single all-or-nothing operation that creates the buyer's plant record, carrying species, cultivar, growth stage, node count and variegation, and removes the seller's. The Listing Chat & Sales feature triggers it.
@@ -198,7 +216,15 @@ Technical details gathered for this feature. Everything here is in the specifica
 - Pinia holds the collection list and the plant being viewed.
 
 **Demo content**
-- Demo collectors get sample plants from the starter species list.
+- Demo collectors get sample plants from the starter species list, with **real plant photos from free-to-use libraries** such as Unsplash, shipped with the app.
+- Every demo photo is checked to show the right plant, since rare cultivars are often mislabelled on stock sites. Claude suggests photo links for each species, and the project owner approves each one before it goes into the app. Demo plants are chosen from species with an approved photo.
+- Photographers are credited on an "About this demo" note, even though the licence doesn't require it.
+- Demo photos are stored like any other photo, through the photo storage layer.
+
+**Planned after v1**
+- Move photo storage to **AWS S3** behind **Cloudflare**, with the browser uploading directly to S3 using short-lived upload links.
+- Server-side processing: thumbnails and full-size WebP versions, HEIC conversion, and removing location data on the server.
+- The AWS setup this needs: buckets, CORS rules, lifecycle rules, access permissions and a budget alert.
 
 **Testing**
 - **Vitest** and **Vue Test Utils** for frontend logic and components.
@@ -306,16 +332,19 @@ Some parts of this feature connect to later features: the greenhouse, sensors, l
 **Goal:** collectors can add, view and remove photos of each plant.
 
 **Checklist**
-- [ ] Upload links from the API, accepting only JPEG, PNG, WebP and HEIC, and uploads straight from the browser to S3.
-- [ ] Limits of 10 photos per plant and 10 MB per photo, with clear messages when either is reached.
-- [ ] A background job that creates a thumbnail and full-size WebP for each photo, keeping the original, and removes location data and camera details from every version.
-- [ ] Photos shown only after processing.
-- [ ] A daily cleanup job for uploads never attached to a plant.
+- [ ] The photo storage connection point, with a PostgreSQL version for v1: photo details in one table, file data in another.
+- [ ] The upload steps S3 will use later: request an upload address from the API, send the file, confirm it belongs to the plant.
+- [ ] In the browser before upload: HEIC converted to JPEG, and every image re-saved to remove location data and camera details.
+- [ ] Limits of 10 photos per plant and 10 MB per photo, and JPEG, PNG and WebP only on the server, with clear messages when a limit is reached.
+- [ ] Photos served through the API, with permission checked on every request.
+- [ ] The PostgreSQL-backed job queue, set up where Accounts Step 6 can reuse it, and a daily cleanup job for uploads never attached to a plant.
 - [ ] A photo gallery on the plant record, reordered by drag-and-drop or "move earlier/later" buttons. The first photo is the cover, used in the collection.
-- [ ] Removing a photo, which also deletes it from S3.
+- [ ] Removing a photo, which also deletes its file from photo storage.
+- [ ] Deleting a plant also deletes its photos and their file data, in one operation.
+- [ ] Upload addresses valid for 15 minutes and single-use; unconfirmed uploads count toward the 10-photo limit; file contents checked against the declared type; photos served with private caching.
 - [ ] Tests for this step written and passing.
 
-**Done when:** a collector can upload up to 10 photos to a plant, reorder them to choose the cover, and remove any of them. An 11th photo, or one over 10 MB, is refused with a clear message. A test photo with GPS data has no location in any stored version.
+**Done when:** a collector can upload up to 10 photos to a plant, reorder them to choose the cover, and remove any of them. An 11th photo, or one over 10 MB, is refused with a clear message. A test photo with GPS data is stored without its location, and an iPhone HEIC photo uploads and displays.
 
 ### Step 3 — Care log
 
@@ -406,7 +435,8 @@ Some parts of this feature connect to later features: the greenhouse, sensors, l
 
 **Checklist**
 - [ ] A Playwright test of the full journey: add a plant with a custom name, upload photos, add care-log entries, make it public, check it on the public profile, approve the name as an admin, and delete the plant.
-- [ ] Sample plants for the demo collectors.
+- [ ] Sample plants for the demo collectors, using approved real photos from free-to-use libraries.
+- [ ] An "About this demo" note crediting the photographers.
 - [ ] Layouts that work well on phones and tablets.
 - [ ] An accessibility pass: keyboard use, labels, focus and contrast on every page in this feature.
 - [ ] Error states, such as a failed upload, a failed save, and an empty collection.
