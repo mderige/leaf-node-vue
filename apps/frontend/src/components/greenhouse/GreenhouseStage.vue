@@ -28,8 +28,13 @@ withDefaults(
       </div>
     </header>
 
+    <!-- The page's view of the greenhouse, such as the List view -->
+    <div v-if="$slots.default" class="flex-1 px-6 pb-6 lg:overflow-y-auto lg:px-8 lg:pb-8">
+      <slot />
+    </div>
+
     <!-- 3D scene placeholder: TresJS canvas mounts here later -->
-    <div class="flex flex-1 items-center justify-center px-6 pb-6">
+    <div v-else class="flex flex-1 items-center justify-center px-6 pb-6">
       <div
         class="flex aspect-[16/10] w-full max-w-3xl flex-col items-center justify-center gap-3 rounded-2xl border border-dashed border-ivory/25 text-center"
       >

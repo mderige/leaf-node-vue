@@ -1,91 +1,299 @@
 <script setup lang="ts">
-import { computed } from 'vue'
-import { ArrowRight, Droplets, LayoutGrid, Sun, Thermometer, Wind } from '@lucide/vue'
-import ChartPlaceholder from '@/components/common/ChartPlaceholder.vue'
-import HealthBadge from '@/components/common/HealthBadge.vue'
+import { computed, nextTick, onMounted, onUnmounted, ref, useTemplateRef } from 'vue'
+import { Check, CircleAlert, Info, LayoutGrid, LoaderCircle, Sprout, X } from '@lucide/vue'
+import { toGreenhousePlant, type Plant } from '@leaf-node/shared'
+import GreenhousePlantPanel from '@/components/greenhouse/GreenhousePlantPanel.vue'
+import GreenhousePlantPicker from '@/components/greenhouse/GreenhousePlantPicker.vue'
+import GreenhouseShelves from '@/components/greenhouse/GreenhouseShelves.vue'
 import GreenhouseStage from '@/components/greenhouse/GreenhouseStage.vue'
-import HealthLegend from '@/components/greenhouse/HealthLegend.vue'
-import ReadingTile from '@/components/greenhouse/ReadingTile.vue'
 import { Button } from '@/components/ui/button'
-import { Separator } from '@/components/ui/separator'
-import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { displayTemperature, TEMPERATURE_SYMBOLS } from '@/lib/temperatureUnit'
-import { useProfileStore } from '@/stores/profile'
+import { useUnsavedChangesWarning } from '@/composables/useUnsavedChangesWarning'
+import { useGreenhouseStore } from '@/stores/greenhouse'
 
-const profileStore = useProfileStore()
+const greenhouse = useGreenhouseStore()
 
-// Sample readings. Temperatures are kept in °F and shown in the collector's chosen unit.
-const temperature = { fahrenheit: 74, targetFahrenheit: [68, 82] as const }
+// ---------------------------------------------------------------------------------------------
+// Loading
+// ---------------------------------------------------------------------------------------------
 
-const readings = computed(() => {
-  const unit = profileStore.temperatureUnit ?? 'celsius'
-  const symbol = TEMPERATURE_SYMBOLS[unit]
-  const [low, high] = temperature.targetFahrenheit.map((fahrenheit) => displayTemperature(fahrenheit, unit))
-  return [
-    { label: 'Soil moisture', value: '42', unit: '%', icon: Droplets, status: 'healthy', hint: 'Target 35–60%' },
-    { label: 'Temperature', value: String(displayTemperature(temperature.fahrenheit, unit)), unit: symbol, icon: Thermometer, status: 'healthy', hint: `Target ${low}–${high}${symbol}` },
-    { label: 'Humidity', value: '58', unit: '%', icon: Wind, status: 'at-risk', hint: 'Target 60–80%' },
-    { label: 'Light', value: '12.4k', unit: 'lux', icon: Sun, status: 'healthy', hint: 'Target 10k–20k lux' },
-  ] as const
+// A greenhouse already in the store shows straight away while it's fetched again.
+const status = ref<'loading' | 'loaded' | 'failed'>(greenhouse.greenhouse ? 'loaded' : 'loading')
+
+async function load() {
+  if (!greenhouse.greenhouse) status.value = 'loading'
+  try {
+    await greenhouse.load()
+    status.value = 'loaded'
+  } catch (error) {
+    console.error(error)
+    if (!greenhouse.greenhouse) status.value = 'failed'
+  }
+}
+
+onMounted(load)
+
+const isEmpty = computed(() => !greenhouse.isEditing && greenhouse.slots.length === 0)
+
+const subtitle = computed(() =>
+  greenhouse.isEditing
+    ? 'Choose an empty shelf to place a plant, or remove one. Press Done to save.'
+    : 'Your plants on display. Select one to see its photos and details.',
+)
+
+// ---------------------------------------------------------------------------------------------
+// Messages and focus
+// ---------------------------------------------------------------------------------------------
+
+/** A message shown above the shelves until the next action. */
+const notice = ref<{ tone: 'info' | 'error'; text: string } | null>(null)
+/** What screen readers hear after an action whose result is only visual. */
+const announcement = ref('')
+
+const CONFLICT_MESSAGE =
+  'Your greenhouse was changed somewhere else. We’ve loaded the latest layout.'
+
+const shelves = useTemplateRef<HTMLElement>('shelves')
+const editButton = useTemplateRef<InstanceType<typeof Button>>('editButton')
+
+/** Moves focus to a slot's control: an empty slot's button, or a placed plant's button. */
+async function focusSlot(slotNumber: number) {
+  await nextTick()
+  const slot = shelves.value?.querySelector<HTMLElement>(`[data-slot-number="${slotNumber}"]`)
+  const control = slot?.matches('button') ? slot : slot?.querySelector<HTMLElement>('button')
+  control?.focus()
+}
+
+async function focusEditButton() {
+  await nextTick()
+  const element = editButton.value?.$el
+  if (element instanceof HTMLElement) element.focus()
+}
+
+// ---------------------------------------------------------------------------------------------
+// The selected plant's panel (outside Edit layout)
+// ---------------------------------------------------------------------------------------------
+
+const panelOpen = ref(false)
+const selectedSlotNumber = ref<number | null>(null)
+const selectedSlot = computed(() =>
+  selectedSlotNumber.value === null
+    ? undefined
+    : greenhouse.slotsByNumber.get(selectedSlotNumber.value),
+)
+
+function select(slotNumber: number) {
+  selectedSlotNumber.value = slotNumber
+  panelOpen.value = true
+}
+
+// ---------------------------------------------------------------------------------------------
+// Edit layout
+// ---------------------------------------------------------------------------------------------
+
+function startEditing() {
+  notice.value = null
+  panelOpen.value = false
+  greenhouse.startEditing()
+  void focusSlot(1)
+}
+
+const pickerOpen = ref(false)
+const pickerSlotNumber = ref<number | null>(null)
+
+function openPicker(slotNumber: number) {
+  pickerSlotNumber.value = slotNumber
+  pickerOpen.value = true
+}
+
+function choose(plant: Plant) {
+  const slotNumber = pickerSlotNumber.value
+  if (slotNumber === null) return
+  const from = greenhouse.slotOfPlant.get(plant.id)
+  const placed = toGreenhousePlant(plant)
+  if (greenhouse.place(slotNumber, placed)) {
+    announcement.value =
+      from === undefined
+        ? `Placed ${placed.displayName} on shelf ${slotNumber}.`
+        : `Moved ${placed.displayName} from shelf ${from} to shelf ${slotNumber}.`
+  }
+  pickerOpen.value = false
+}
+
+function remove(slotNumber: number) {
+  const removed = greenhouse.slotsByNumber.get(slotNumber)
+  greenhouse.remove(slotNumber)
+  if (removed) announcement.value = `Removed ${removed.plant.displayName} from shelf ${slotNumber}.`
+  void focusSlot(slotNumber)
+}
+
+function cancel() {
+  greenhouse.cancelEditing()
+  notice.value = null
+  announcement.value = 'Changes discarded.'
+  void focusEditButton()
+}
+
+async function done() {
+  notice.value = null
+  try {
+    const outcome = await greenhouse.save()
+    if (outcome === 'saved') {
+      announcement.value = 'Layout saved.'
+      void focusEditButton()
+    } else if (outcome === 'version-conflict') {
+      notice.value = { tone: 'info', text: CONFLICT_MESSAGE }
+      void focusEditButton()
+    } else if (outcome === 'suspended') {
+      notice.value = {
+        tone: 'error',
+        text: 'Your account is suspended, so changes to your greenhouse can’t be saved.',
+      }
+    } else {
+      notice.value = {
+        tone: 'error',
+        text: 'This layout couldn’t be saved. Cancel and try arranging it again.',
+      }
+    }
+  } catch (error) {
+    console.error(error)
+    notice.value = {
+      tone: 'error',
+      text: 'We couldn’t save your layout. Check your connection and press Done again.',
+    }
+  }
+}
+
+useUnsavedChangesWarning(() => greenhouse.hasUnsavedChanges, {
+  message: 'Your greenhouse layout has unsaved changes. Leave without saving them?',
 })
+
+// Leaving the page ends Edit layout; the warning above has already asked about unsaved changes.
+onUnmounted(() => greenhouse.cancelEditing())
 </script>
 
 <template>
-  <GreenhouseStage title="My Greenhouse" subtitle="Six featured plants reporting live from your sensors.">
-    <template #actions>
-      <Button variant="outline" class="border-ivory/25 bg-transparent text-ivory hover:bg-ivory/10 hover:text-ivory">
-        <LayoutGrid aria-hidden="true" />
-        Arrange plants
-      </Button>
+  <GreenhouseStage title="My Greenhouse" :subtitle="subtitle">
+    <template v-if="status === 'loaded'" #actions>
+      <div role="group" aria-label="Layout" class="flex flex-wrap gap-2">
+        <template v-if="greenhouse.isEditing">
+          <Button
+            variant="outline"
+            class="border-ivory/25 bg-transparent text-ivory hover:bg-ivory/10 hover:text-ivory"
+            :disabled="greenhouse.isSaving"
+            @click="cancel"
+          >
+            <X aria-hidden="true" />
+            Cancel
+          </Button>
+          <Button
+            class="bg-amber text-ink hover:bg-amber/90"
+            :aria-disabled="greenhouse.isSaving"
+            @click="!greenhouse.isSaving && done()"
+          >
+            <LoaderCircle
+              v-if="greenhouse.isSaving"
+              class="animate-spin motion-reduce:animate-none"
+              aria-hidden="true"
+            />
+            <Check v-else aria-hidden="true" />
+            {{ greenhouse.isSaving ? 'Saving…' : 'Done' }}
+          </Button>
+        </template>
+        <Button
+          v-else
+          ref="editButton"
+          variant="outline"
+          class="border-ivory/25 bg-transparent text-ivory hover:bg-ivory/10 hover:text-ivory"
+          @click="startEditing"
+        >
+          <LayoutGrid aria-hidden="true" />
+          Edit layout
+        </Button>
+      </div>
     </template>
-    <template #footer>
-      <HealthLegend tone="dark" />
+
+    <p class="sr-only" role="status" aria-live="polite">{{ announcement }}</p>
+
+    <p v-if="status === 'loading'" role="status" class="text-sm text-ivory/80">
+      Loading your greenhouse…
+    </p>
+
+    <div
+      v-else-if="status === 'failed'"
+      role="alert"
+      class="flex flex-wrap items-center gap-3 text-sm text-ivory"
+    >
+      <CircleAlert class="size-4 shrink-0 text-amber" aria-hidden="true" />
+      We couldn’t load your greenhouse.
+      <Button
+        variant="outline"
+        size="sm"
+        class="border-ivory/25 bg-transparent text-ivory hover:bg-ivory/10 hover:text-ivory"
+        @click="load"
+      >
+        Try again
+      </Button>
+    </div>
+
+    <template v-else>
+      <div
+        v-if="notice"
+        :role="notice.tone === 'error' ? 'alert' : 'status'"
+        class="mb-5 flex items-start gap-2 rounded-xl px-4 py-3 text-sm"
+        :class="notice.tone === 'error' ? 'bg-attention text-white' : 'bg-amber text-ink'"
+        data-testid="greenhouse-notice"
+      >
+        <CircleAlert
+          v-if="notice.tone === 'error'"
+          class="mt-0.5 size-4 shrink-0"
+          aria-hidden="true"
+        />
+        <Info v-else class="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+        {{ notice.text }}
+      </div>
+
+      <div
+        v-if="isEmpty"
+        class="mx-auto flex max-w-xl flex-col items-center gap-3 rounded-2xl border border-dashed border-ivory/25 px-6 py-16 text-center"
+        data-testid="greenhouse-empty"
+      >
+        <span class="flex size-12 items-center justify-center rounded-full bg-ivory/10 text-amber">
+          <Sprout class="size-6" aria-hidden="true" />
+        </span>
+        <h2 class="text-xl font-medium">Your greenhouse is empty</h2>
+        <p class="max-w-md text-sm text-ivory/80">
+          Place plants from your collection on its 12 shelves. Moving them here never changes their
+          records.
+        </p>
+        <Button class="mt-2 bg-amber text-ink hover:bg-amber/90" @click="startEditing">
+          Add your first plant
+        </Button>
+      </div>
+
+      <div v-else ref="shelves">
+        <GreenhouseShelves
+          :slots-by-number="greenhouse.slotsByNumber"
+          :editing="greenhouse.isEditing"
+          :selected-slot-number="panelOpen ? selectedSlotNumber : null"
+          @select="select"
+          @add="openPicker"
+          @remove="remove"
+        />
+      </div>
     </template>
   </GreenhouseStage>
 
-  <aside
-    aria-labelledby="selected-plant"
-    class="w-full shrink-0 overflow-y-auto border-l border-forest-900/20 bg-background lg:w-[400px]"
-  >
-    <div class="space-y-6 p-6">
-      <div class="space-y-2">
-        <p class="text-xs font-medium tracking-wide text-muted-foreground uppercase">Selected plant</p>
-        <h2 id="selected-plant" class="text-2xl font-medium text-ink">Anthurium crystallinum</h2>
-        <div class="flex flex-wrap items-center gap-x-4 gap-y-1">
-          <HealthBadge status="at-risk" />
-          <span class="text-sm text-muted-foreground">Last reading 2 min ago</span>
-        </div>
-      </div>
+  <GreenhousePlantPicker
+    v-model:open="pickerOpen"
+    :slot-number="pickerSlotNumber"
+    :placed-in="greenhouse.slotOfPlant"
+    @choose="choose"
+    @closed="pickerSlotNumber !== null && focusSlot(pickerSlotNumber)"
+  />
 
-      <section aria-labelledby="readings-heading">
-        <h3 id="readings-heading" class="sr-only">Live readings</h3>
-        <div class="grid grid-cols-2 gap-3">
-          <ReadingTile v-for="reading in readings" :key="reading.label" v-bind="reading" />
-        </div>
-      </section>
-
-      <Separator />
-
-      <section aria-labelledby="history-heading" class="space-y-3">
-        <div class="flex items-center justify-between gap-2">
-          <h3 id="history-heading" class="font-heading text-lg font-medium">History</h3>
-          <Tabs default-value="24h">
-            <TabsList aria-label="Time range">
-              <TabsTrigger value="24h">24h</TabsTrigger>
-              <TabsTrigger value="7d">7d</TabsTrigger>
-              <TabsTrigger value="30d">30d</TabsTrigger>
-            </TabsList>
-          </Tabs>
-        </div>
-        <ChartPlaceholder label="Sensor history chart" />
-      </section>
-
-      <Button variant="outline" class="w-full bg-card" as-child>
-        <RouterLink to="/collection/p-1">
-          Open plant record
-          <ArrowRight aria-hidden="true" />
-        </RouterLink>
-      </Button>
-    </div>
-  </aside>
+  <GreenhousePlantPanel
+    v-model:open="panelOpen"
+    :plant="selectedSlot?.plant ?? null"
+    :slot-number="selectedSlotNumber"
+  />
 </template>

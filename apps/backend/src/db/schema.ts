@@ -1,5 +1,6 @@
 import { sql, type SQL } from 'drizzle-orm'
 import {
+  boolean,
   check,
   customType,
   date,
@@ -9,6 +10,7 @@ import {
   integer,
   pgEnum,
   pgTable,
+  primaryKey,
   smallint,
   text,
   timestamp,
@@ -17,6 +19,7 @@ import {
   uuid,
 } from 'drizzle-orm/pg-core'
 import {
+  GREENHOUSE_SLOT_COUNT,
   GROWTH_HABITS,
   GROWTH_STAGES,
   NODE_COUNT_MAX,
@@ -24,6 +27,7 @@ import {
   PHOTO_LIMIT_PER_PLANT,
   PHOTO_MAX_BYTES,
   PRICE_MAX_CENTS,
+  ROTATION_STEP_COUNT,
   TEMPERATURE_UNITS,
   VARIEGATION_LEVELS,
   type AvatarId,
@@ -307,3 +311,61 @@ export const photoFiles = pgTable('photo_files', {
   bytes: bytea('bytes').notNull(),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 })
+
+/**
+ * Each collector's greenhouse: exactly one per profile, created the first time the collector opens
+ * or changes it (so the sign-up webhook doesn't need to). `layout_version` goes up by one with
+ * every saved layout, so a save from an out-of-date tab can be refused. `is_public` is used from
+ * the public greenhouse step on.
+ */
+export const greenhouses = pgTable(
+  'greenhouses',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    profileId: uuid('profile_id')
+      .notNull()
+      .unique()
+      .references(() => profiles.id, { onDelete: 'cascade' }),
+    isPublic: boolean('is_public').notNull().default(false),
+    layoutVersion: integer('layout_version').notNull().default(0),
+    ...timestamps,
+  },
+  (table) => [check('greenhouses_layout_version_min', sql`${table.layoutVersion} >= 0`)],
+)
+
+export type GreenhouseRow = typeof greenhouses.$inferSelect
+
+/**
+ * The occupied shelf slots of each greenhouse: which plant is in which slot (1–12) and which way
+ * it faces (rotation steps 0–7, 45° apart). Empty slots have no row. A slot holds one plant and a
+ * plant is in at most one slot. Deleting the plant empties its slot; deleting the greenhouse
+ * deletes its slots.
+ */
+export const greenhouseSlots = pgTable(
+  'greenhouse_slots',
+  {
+    greenhouseId: uuid('greenhouse_id')
+      .notNull()
+      .references(() => greenhouses.id, { onDelete: 'cascade' }),
+    slotNumber: smallint('slot_number').notNull(),
+    plantId: uuid('plant_id')
+      .notNull()
+      .unique()
+      .references(() => plants.id, { onDelete: 'cascade' }),
+    rotationStep: smallint('rotation_step').notNull().default(0),
+  },
+  (table) => [
+    primaryKey({ columns: [table.greenhouseId, table.slotNumber] }),
+    // The API checks these first, with the shared layout schema; the database backs them up.
+    check(
+      'greenhouse_slots_slot_number_range',
+      sql`${table.slotNumber} between 1 and ${sql.raw(String(GREENHOUSE_SLOT_COUNT))}`,
+    ),
+    check(
+      'greenhouse_slots_rotation_step_range',
+      sql`${table.rotationStep} between 0 and ${sql.raw(String(ROTATION_STEP_COUNT - 1))}`,
+    ),
+  ],
+)
+
+export type GreenhouseSlotRow = typeof greenhouseSlots.$inferSelect

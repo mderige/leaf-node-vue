@@ -43,6 +43,13 @@
       "when": 1796654847803,
       "tag": "0005_add_plant_photos",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796688099680,
+      "tag": "0006_add_greenhouses",
+      "breakpoints": true
     }
   ]
 }
