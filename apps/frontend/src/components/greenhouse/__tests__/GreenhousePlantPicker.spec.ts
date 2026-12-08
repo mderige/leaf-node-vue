@@ -67,10 +67,10 @@ afterEach(() => {
 enableAutoUnmount(afterEach)
 
 describe('GreenhousePlantPicker', () => {
-  it('lists the whole collection for the chosen shelf', async () => {
+  it('lists the whole collection for the chosen spot', async () => {
     await openPicker()
 
-    expect(document.body.textContent).toContain('Choose a plant for shelf 5')
+    expect(document.body.textContent).toContain('Choose a plant for top shelf, spot 5')
     expect(options().map((option) => option.querySelector('.font-medium')?.textContent)).toEqual([
       'Big Mon',
       "Blushing philodendron 'Pink Princess'",
@@ -79,11 +79,16 @@ describe('GreenhousePlantPicker', () => {
     expect(store.loadPlants).toHaveBeenCalledOnce()
   })
 
-  it('labels plants already on a shelf, saying choosing them moves them', async () => {
-    await openPicker(new Map([[pinkPrincess.id, 4]]))
+  it('labels plants already on the shelf with their spot, saying choosing them moves them', async () => {
+    await openPicker(
+      new Map([
+        [pinkPrincess.id, 4],
+        [bigMon.id, 10],
+      ]),
+    )
 
-    expect(optionFor(pinkPrincess).textContent).toContain('On shelf 4 – will move here')
-    expect(optionFor(bigMon).querySelector('[data-placed-note]')).toBeNull()
+    expect(optionFor(pinkPrincess).textContent).toContain('On top shelf, spot 4 – will move here')
+    expect(optionFor(bigMon).textContent).toContain('On bottom shelf, spot 4 – will move here')
     expect(optionFor(plainMonstera).querySelector('[data-placed-note]')).toBeNull()
   })
 

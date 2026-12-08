@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { Plus, Sprout, X } from '@lucide/vue'
-import type { GreenhouseSlot } from '@leaf-node/shared'
+import { slotPlace, type GreenhouseSlot } from '@leaf-node/shared'
 import PlantPhotoImage from '@/components/plants/PlantPhotoImage.vue'
 import { coverAltText } from '@/lib/photoAltText'
-import { slotLabel } from '@/lib/greenhouseLabels'
+import { slotLabel, slotNameInSentence } from '@/lib/greenhouseLabels'
 
 /**
  * One shelf slot in the List view. Outside Edit layout, a placed plant is a button that opens its
@@ -31,6 +31,8 @@ const emit = defineEmits<{
 
 const plant = computed(() => props.placed?.plant ?? null)
 const label = computed(() => slotLabel(props.slotNumber, plant.value))
+/** The spot along its tier; the tier's heading names the shelf. */
+const spotCaption = computed(() => `Spot ${slotPlace(props.slotNumber)?.spot ?? props.slotNumber}`)
 </script>
 
 <template>
@@ -57,7 +59,7 @@ const label = computed(() => slotLabel(props.slotNumber, plant.value))
       <Sprout class="size-8" stroke-width="1.5" aria-hidden="true" />
     </span>
     <span class="flex flex-1 flex-col gap-0.5 px-2.5 py-2">
-      <span class="text-xs text-muted-foreground">Shelf {{ slotNumber }}</span>
+      <span class="text-xs text-muted-foreground">{{ spotCaption }}</span>
       <span class="line-clamp-2 text-sm leading-snug font-medium">{{ plant.displayName }}</span>
     </span>
 
@@ -68,13 +70,13 @@ const label = computed(() => slotLabel(props.slotNumber, plant.value))
       :aria-label="label"
       :aria-pressed="selected"
       class="absolute inset-0 rounded-xl focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-amber"
-      data-greenhouse-slot
+      data-keeps-plant-panel
       @click="emit('select', slotNumber)"
     />
     <button
       v-else
       type="button"
-      :aria-label="`Remove ${plant.displayName} from shelf ${slotNumber}`"
+      :aria-label="`Remove ${plant.displayName} from ${slotNameInSentence(slotNumber)}`"
       class="absolute top-1.5 right-1.5 inline-flex items-center gap-1 rounded-full bg-forest-900/80 px-2 py-1 text-xs font-medium text-ivory backdrop-blur-sm transition-colors hover:bg-attention focus-visible:outline-3 focus-visible:outline-offset-1 focus-visible:outline-amber"
       @click="emit('remove', slotNumber)"
     >
@@ -90,14 +92,14 @@ const label = computed(() => slotLabel(props.slotNumber, plant.value))
     :aria-label="`${label}. Add a plant`"
     class="flex h-full min-h-40 w-full flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-amber/60 p-2 text-center text-amber transition-colors hover:border-amber hover:bg-ivory/5 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-amber"
     :data-slot-number="slotNumber"
-    data-greenhouse-slot
+    data-keeps-plant-panel
     @click="emit('add', slotNumber)"
   >
     <span class="flex size-9 items-center justify-center rounded-full bg-amber/15">
       <Plus class="size-5" aria-hidden="true" />
     </span>
     <span class="text-sm font-medium">Add a plant</span>
-    <span class="text-xs text-ivory/70">Shelf {{ slotNumber }}</span>
+    <span class="text-xs text-ivory/70">{{ spotCaption }}</span>
   </button>
 
   <!-- An empty slot, outside Edit layout -->
@@ -108,7 +110,7 @@ const label = computed(() => slotLabel(props.slotNumber, plant.value))
     class="flex h-full min-h-40 flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-ivory/25 p-2 text-center text-ivory/70"
     :data-slot-number="slotNumber"
   >
-    <span class="text-xs">Shelf {{ slotNumber }}</span>
+    <span class="text-xs">{{ spotCaption }}</span>
     <span class="text-sm">Empty</span>
   </div>
 </template>

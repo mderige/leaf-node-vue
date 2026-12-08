@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import {
-  GREENHOUSE_SHELVES,
+  GREENHOUSE_SHELF,
   GREENHOUSE_SLOT_COUNT,
   GREENHOUSE_SLOTS,
   greenhouseLayoutSaveSchema,
   greenhouseLayoutSchema,
+  slotName,
+  slotPlace,
   toGreenhousePlant,
 } from '../greenhouse.ts'
 import type { Plant } from '../plants.ts'
@@ -23,37 +25,30 @@ function messagesFor(value: unknown) {
 }
 
 describe('the slot map', () => {
-  it('has 12 slots: left unit 1–6 and right unit 7–12, each with an upper and a lower tier', () => {
+  it('has 12 slots on one shelf: top tier 1–6 and bottom tier 7–12', () => {
     expect(GREENHOUSE_SLOT_COUNT).toBe(12)
-    expect(GREENHOUSE_SHELVES).toEqual([
-      {
-        unit: 'left',
-        tiers: [
-          { tier: 'upper', slotNumbers: [1, 2, 3] },
-          { tier: 'lower', slotNumbers: [4, 5, 6] },
-        ],
-      },
-      {
-        unit: 'right',
-        tiers: [
-          { tier: 'upper', slotNumbers: [7, 8, 9] },
-          { tier: 'lower', slotNumbers: [10, 11, 12] },
-        ],
-      },
+    expect(GREENHOUSE_SHELF).toEqual([
+      { tier: 'top', slotNumbers: [1, 2, 3, 4, 5, 6] },
+      { tier: 'bottom', slotNumbers: [7, 8, 9, 10, 11, 12] },
     ])
   })
 
-  it('lists every slot once, in number order, with its place on the shelves', () => {
+  it('lists every slot once, in number order, with its spot counted left to right', () => {
     expect(GREENHOUSE_SLOTS.map((slot) => slot.slotNumber)).toEqual([
       1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12,
     ])
-    expect(GREENHOUSE_SLOTS[4]).toEqual({ slotNumber: 5, unit: 'left', tier: 'lower', position: 2 })
-    expect(GREENHOUSE_SLOTS[8]).toEqual({
-      slotNumber: 9,
-      unit: 'right',
-      tier: 'upper',
-      position: 3,
-    })
+    expect(GREENHOUSE_SLOTS[0]).toEqual({ slotNumber: 1, tier: 'top', spot: 1 })
+    expect(GREENHOUSE_SLOTS[5]).toEqual({ slotNumber: 6, tier: 'top', spot: 6 })
+    expect(GREENHOUSE_SLOTS[6]).toEqual({ slotNumber: 7, tier: 'bottom', spot: 1 })
+    expect(slotPlace(12)).toEqual({ slotNumber: 12, tier: 'bottom', spot: 6 })
+    expect(slotPlace(13)).toBeUndefined()
+  })
+
+  it('names each slot by its tier and spot', () => {
+    expect(slotName(1)).toBe('Top shelf, spot 1')
+    expect(slotName(4)).toBe('Top shelf, spot 4')
+    expect(slotName(7)).toBe('Bottom shelf, spot 1')
+    expect(slotName(12)).toBe('Bottom shelf, spot 6')
   })
 })
 
@@ -65,19 +60,21 @@ describe('greenhouseLayoutSchema', () => {
   })
 
   it('refuses two plants in the same slot', () => {
-    expect(messagesFor([entry(3, 1), entry(3, 2)])).toEqual(['Shelf 3 can hold only one plant.'])
+    expect(messagesFor([entry(3, 1), entry(3, 2)])).toEqual([
+      'Top shelf, spot 3 can hold only one plant.',
+    ])
   })
 
   it('refuses the same plant in two slots', () => {
     expect(messagesFor([entry(1, 7), entry(2, 7)])).toEqual([
-      'A plant can be on only one shelf at a time.',
+      'A plant can be in only one spot at a time.',
     ])
   })
 
   it('refuses slots outside 1–12', () => {
-    expect(messagesFor([entry(0)])).toEqual(['Shelf numbers run from 1 to 12.'])
-    expect(messagesFor([entry(13)])).toEqual(['Shelf numbers run from 1 to 12.'])
-    expect(messagesFor([entry(2.5, 2)])).toEqual(['Shelf numbers run from 1 to 12.'])
+    expect(messagesFor([entry(0)])).toEqual(['Slot numbers run from 1 to 12.'])
+    expect(messagesFor([entry(13)])).toEqual(['Slot numbers run from 1 to 12.'])
+    expect(messagesFor([entry(2.5, 2)])).toEqual(['Slot numbers run from 1 to 12.'])
   })
 
   it('refuses rotation steps outside 0–7', () => {

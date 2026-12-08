@@ -55,49 +55,44 @@ function controls(wrapper: Shelves) {
 enableAutoUnmount(afterEach)
 
 describe('GreenhouseShelves', () => {
-  it('lays the slots out as two shelving units of two tiers of three', () => {
+  it('lays the slots out as one shelf: a top and a bottom row of 6, in slot order', () => {
     const wrapper = mountShelves(false)
 
-    const units = wrapper.findAll('section')
-    expect(units.map((unit) => unit.find('h2').text())).toEqual([
-      'Left shelving unit',
-      'Right shelving unit',
+    expect(wrapper.findAll('h2').map((heading) => heading.text())).toEqual([
+      'Top shelf',
+      'Bottom shelf',
     ])
-    const tiers = wrapper.findAll('ul')
-    expect(tiers.map((tier) => tier.attributes('aria-label'))).toEqual([
-      'Left shelving unit, Upper tier',
-      'Left shelving unit, Lower tier',
-      'Right shelving unit, Upper tier',
-      'Right shelving unit, Lower tier',
-    ])
+    const rows = wrapper.findAll('ul')
+    expect(rows.map((row) => row.attributes('data-tier'))).toEqual(['top', 'bottom'])
     expect(
-      tiers.map((tier) =>
-        tier.findAll('[data-slot-number]').map((slot) => slot.attributes('data-slot-number')),
+      rows.map((row) =>
+        row.findAll('[data-slot-number]').map((slot) => slot.attributes('data-slot-number')),
       ),
     ).toEqual([
-      ['1', '2', '3'],
-      ['4', '5', '6'],
-      ['7', '8', '9'],
-      ['10', '11', '12'],
+      ['1', '2', '3', '4', '5', '6'],
+      ['7', '8', '9', '10', '11', '12'],
     ])
+    // Each card shows its spot along the row.
+    expect(wrapper.get('[data-slot-number="2"]').text()).toContain('Spot 2')
+    expect(wrapper.get('[data-slot-number="11"]').text()).toContain('Spot 5')
   })
 
-  it('names every slot by its shelf and plant, or as empty', () => {
+  it('names every slot by its shelf, spot and plant, or as empty', () => {
     const wrapper = mountShelves(false)
 
     expect(slotNames(wrapper)).toEqual([
-      [1, 'Shelf 1, empty'],
-      [2, "Shelf 2, Monstera 'Thai Constellation'"],
-      [3, 'Shelf 3, empty'],
-      [4, 'Shelf 4, empty'],
-      [5, 'Shelf 5, empty'],
-      [6, 'Shelf 6, empty'],
-      [7, 'Shelf 7, empty'],
-      [8, 'Shelf 8, empty'],
-      [9, 'Shelf 9, empty'],
-      [10, 'Shelf 10, empty'],
-      [11, 'Shelf 11, Pothos'],
-      [12, 'Shelf 12, empty'],
+      [1, 'Top shelf, spot 1, empty'],
+      [2, "Top shelf, spot 2, Monstera 'Thai Constellation'"],
+      [3, 'Top shelf, spot 3, empty'],
+      [4, 'Top shelf, spot 4, empty'],
+      [5, 'Top shelf, spot 5, empty'],
+      [6, 'Top shelf, spot 6, empty'],
+      [7, 'Bottom shelf, spot 1, empty'],
+      [8, 'Bottom shelf, spot 2, empty'],
+      [9, 'Bottom shelf, spot 3, empty'],
+      [10, 'Bottom shelf, spot 4, empty'],
+      [11, 'Bottom shelf, spot 5, Pothos'],
+      [12, 'Bottom shelf, spot 6, empty'],
     ])
   })
 
@@ -105,14 +100,14 @@ describe('GreenhouseShelves', () => {
     const wrapper = mountShelves(false, 11)
 
     expect(controls(wrapper)).toEqual([
-      "Shelf 2, Monstera 'Thai Constellation'",
-      'Shelf 11, Pothos',
+      "Top shelf, spot 2, Monstera 'Thai Constellation'",
+      'Bottom shelf, spot 5, Pothos',
     ])
-    const pothosButton = wrapper.get('button[aria-label="Shelf 11, Pothos"]')
+    const pothosButton = wrapper.get('button[aria-label="Bottom shelf, spot 5, Pothos"]')
     expect(pothosButton.attributes('aria-pressed')).toBe('true')
 
     await wrapper
-      .get(`button[aria-label="Shelf 2, Monstera 'Thai Constellation'"]`)
+      .get(`button[aria-label="Top shelf, spot 2, Monstera 'Thai Constellation'"]`)
       .trigger('click')
     expect(wrapper.emitted('select')).toEqual([[2]])
   })
@@ -121,24 +116,26 @@ describe('GreenhouseShelves', () => {
     const wrapper = mountShelves(true)
 
     expect(controls(wrapper)).toEqual([
-      'Shelf 1, empty. Add a plant',
-      "Remove Monstera 'Thai Constellation' from shelf 2",
-      'Shelf 3, empty. Add a plant',
-      'Shelf 4, empty. Add a plant',
-      'Shelf 5, empty. Add a plant',
-      'Shelf 6, empty. Add a plant',
-      'Shelf 7, empty. Add a plant',
-      'Shelf 8, empty. Add a plant',
-      'Shelf 9, empty. Add a plant',
-      'Shelf 10, empty. Add a plant',
-      'Remove Pothos from shelf 11',
-      'Shelf 12, empty. Add a plant',
+      'Top shelf, spot 1, empty. Add a plant',
+      "Remove Monstera 'Thai Constellation' from top shelf, spot 2",
+      'Top shelf, spot 3, empty. Add a plant',
+      'Top shelf, spot 4, empty. Add a plant',
+      'Top shelf, spot 5, empty. Add a plant',
+      'Top shelf, spot 6, empty. Add a plant',
+      'Bottom shelf, spot 1, empty. Add a plant',
+      'Bottom shelf, spot 2, empty. Add a plant',
+      'Bottom shelf, spot 3, empty. Add a plant',
+      'Bottom shelf, spot 4, empty. Add a plant',
+      'Remove Pothos from bottom shelf, spot 5',
+      'Bottom shelf, spot 6, empty. Add a plant',
     ])
-    // A placed plant's group still says which shelf and plant it is.
-    expect(slotNames(wrapper)[1]).toEqual([2, "Shelf 2, Monstera 'Thai Constellation'"])
+    // A placed plant's group still says where it is and which plant it is.
+    expect(slotNames(wrapper)[1]).toEqual([2, "Top shelf, spot 2, Monstera 'Thai Constellation'"])
 
-    await wrapper.get('button[aria-label="Shelf 4, empty. Add a plant"]').trigger('click')
-    await wrapper.get('button[aria-label="Remove Pothos from shelf 11"]').trigger('click')
+    await wrapper.get('button[aria-label="Top shelf, spot 4, empty. Add a plant"]').trigger('click')
+    await wrapper
+      .get('button[aria-label="Remove Pothos from bottom shelf, spot 5"]')
+      .trigger('click')
     expect(wrapper.emitted('add')).toEqual([[4]])
     expect(wrapper.emitted('remove')).toEqual([[11]])
   })

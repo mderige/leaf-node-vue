@@ -71,7 +71,8 @@ const details = computed(() => {
 /** Keeps the panel open when the collector selects another slot: it switches instead. */
 function keepOpenForSlots(event: Event) {
   const target = event.target
-  if (target instanceof Element && target.closest('[data-greenhouse-slot]')) event.preventDefault()
+  if (target instanceof Element && target.closest('[data-keeps-plant-panel]'))
+    event.preventDefault()
 }
 </script>
 
