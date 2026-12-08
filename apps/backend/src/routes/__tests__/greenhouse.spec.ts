@@ -33,6 +33,7 @@ const app = createApp(options)
 
 const profileIds = { fern: '', moss: '' }
 let monsteraId = ''
+const speciesIds = { upright: '', trailing: '' }
 
 beforeAll(async () => {
   await seedSpecies(db, [
@@ -49,8 +50,38 @@ beforeAll(async () => {
       },
       cultivars: [],
     },
+    {
+      genus: 'Dracaena',
+      speciesName: 'trifasciata',
+      commonName: 'Snake plant',
+      growthHabit: 'upright',
+      care: {
+        soilMoisturePct: [10, 40],
+        airTemperatureF: [60, 85],
+        humidityPct: [30, 60],
+        dailyLightMol: [3, 15],
+      },
+      cultivars: [],
+    },
+    {
+      genus: 'Epipremnum',
+      speciesName: 'aureum',
+      commonName: 'Pothos',
+      growthHabit: 'trailing',
+      care: {
+        soilMoisturePct: [30, 60],
+        airTemperatureF: [60, 85],
+        humidityPct: [40, 70],
+        dailyLightMol: [3, 12],
+      },
+      cultivars: [],
+    },
   ])
-  monsteraId = (await db.select().from(species))[0]!.id
+  const seeded = await db.select().from(species)
+  const idOf = (genus: string) => seeded.find((row) => row.genus === genus)!.id
+  monsteraId = idOf('Monstera')
+  speciesIds.upright = idOf('Dracaena')
+  speciesIds.trailing = idOf('Epipremnum')
 })
 
 beforeEach(async () => {
@@ -170,10 +201,34 @@ describe('GET /api/greenhouse', () => {
             cultivar: null,
             growthStage: 'mature',
             coverPhotoUrl: `/api/plants/${plant!.id}/photos/${cover!.id}/file`,
+            modelKey: 'climbing',
           },
         },
       ],
     })
+  })
+
+  it("gives each placed plant the model for its species' growth habit", async () => {
+    const [snake, pothos] = await addPlants('fern', 'Snake', 'Pothos')
+    await db.update(plants).set({ speciesId: speciesIds.upright }).where(eq(plants.id, snake!.id))
+    await db.update(plants).set({ speciesId: speciesIds.trailing }).where(eq(plants.id, pothos!.id))
+    await save({ version: 0, slots: [place(1, snake!), place(7, pothos!)] })
+
+    const response = await get()
+
+    expect(
+      response.body.slots.map((slot: { plant: { displayName: string; modelKey: string } }) => [
+        slot.plant.displayName,
+        slot.plant.modelKey,
+      ]),
+    ).toEqual([
+      ['Snake', 'upright'],
+      ['Pothos', 'trailing'],
+    ])
+    // A species with no growth habit gets the default sprout, but the database requires a habit,
+    // so that's covered by modelKeyForSpecies's own tests in the shared package. Custom species
+    // names pending review (Personal Collection Step 6) get the default too: test that here when
+    // they exist.
   })
 
   it('needs a signed-in collector', async () => {

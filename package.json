@@ -5,12 +5,14 @@
   "type": "module",
   "workspaces": [
     "apps/*",
-    "packages/*"
+    "packages/*",
+    "tools/*"
   ],
   "scripts": {
     "dev": "npm run dev -w @leaf-node/frontend --",
     "dev:backend": "npm run dev -w @leaf-node/backend",
     "build": "npm run build -w @leaf-node/frontend",
+    "models:prepare": "npm run models:prepare -w @leaf-node/model-tools",
     "preview": "npm run preview -w @leaf-node/frontend --",
     "type-check": "npm run type-check --workspaces --if-present",
     "lint": "npm run lint --workspaces --if-present",

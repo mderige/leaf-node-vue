@@ -1,0 +1,44 @@
+{
+  "upright": {
+    "height": 2.2436,
+    "hang": 0,
+    "width": 1.2073,
+    "depth": 0.9745,
+    "potWidth": 1
+  },
+  "trailing": {
+    "height": 1.5074,
+    "hang": 0.5466,
+    "width": 1.623,
+    "depth": 1.3696,
+    "potWidth": 0.9904
+  },
+  "climbing": {
+    "height": 2.0125,
+    "hang": 0,
+    "width": 0.9904,
+    "depth": 1.1099,
+    "potWidth": 0.9904
+  },
+  "rosette": {
+    "height": 0.6114,
+    "hang": 0,
+    "width": 0.5527,
+    "depth": 0.5527,
+    "potWidth": 0.5
+  },
+  "clumping": {
+    "height": 1.3213,
+    "hang": 0,
+    "width": 0.5,
+    "depth": 0.5554,
+    "potWidth": 0.5
+  },
+  "default": {
+    "height": 0.705,
+    "hang": 0,
+    "width": 0.5,
+    "depth": 0.4872,
+    "potWidth": 0.5
+  }
+}

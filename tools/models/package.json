@@ -1,0 +1,38 @@
+{
+  "name": "@leaf-node/model-tools",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Prepares the greenhouse's 3D plant models from the source files in assets/models-source",
+  "type": "module",
+  "scripts": {
+    "models:prepare": "node prepare-models.ts",
+    "test:unit": "vitest",
+    "type-check": "tsc",
+    "lint": "run-s \"lint:*\"",
+    "lint:oxlint": "oxlint . --fix",
+    "lint:eslint": "eslint . --fix --cache",
+    "format": "prettier --write --experimental-cli ."
+  },
+  "dependencies": {
+    "@leaf-node/shared": "*"
+  },
+  "devDependencies": {
+    "@gltf-transform/core": "^4.5.1",
+    "@gltf-transform/extensions": "^4.5.1",
+    "@gltf-transform/functions": "^4.5.1",
+    "@tsconfig/node24": "^24.0.6",
+    "@types/node": "^24.19.4",
+    "@vitest/eslint-plugin": "^1.6.28",
+    "eslint": "^10.16.0",
+    "eslint-config-prettier": "^10.1.9",
+    "eslint-plugin-oxlint": "~1.82.0",
+    "jiti": "^2.7.0",
+    "meshoptimizer": "^1.1.1",
+    "npm-run-all2": "^9.1.0",
+    "oxlint": "~1.82.0",
+    "prettier": "3.9.6",
+    "typescript": "~6.0.0",
+    "typescript-eslint": "^8.75.0",
+    "vitest": "^4.1.12"
+  }
+}

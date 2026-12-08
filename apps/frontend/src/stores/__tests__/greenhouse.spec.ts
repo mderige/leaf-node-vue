@@ -28,6 +28,7 @@ function greenhousePlant(n: number, displayName: string): GreenhousePlant {
     cultivar: null,
     growthStage: null,
     coverPhotoUrl: null,
+    modelKey: 'climbing',
   }
 }
 const fern = greenhousePlant(1, 'Fern')

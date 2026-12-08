@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { computed, nextTick, onUnmounted, useTemplateRef, watch } from 'vue'
+import { computed, nextTick, onUnmounted, shallowReactive, useTemplateRef, watch } from 'vue'
 import { useTres } from '@tresjs/core'
 import { OrbitControls } from '@tresjs/cientos'
 import { usePreferredReducedMotion } from '@vueuse/core'
-import type { GreenhouseSlot } from '@leaf-node/shared'
+import type { GreenhouseSlot, ModelKey } from '@leaf-node/shared'
 import {
   CAMERA_FOV,
   CAMERA_LIMITS,
@@ -12,14 +12,20 @@ import {
   cameraViewForKey,
   DEFAULT_CAMERA_VIEW,
 } from '@/lib/greenhouse3d/camera'
+import { modelKeysInLayout } from '@/lib/greenhouse3d/modelFiles'
 import GreenhouseRoom from './GreenhouseRoom.vue'
-import PlaceholderPlant from './PlaceholderPlant.vue'
+import { createModelLibrary, type LoadedModel } from './modelLibrary'
 import { createSceneAssets } from './sceneAssets'
+import ShelfPlant from './ShelfPlant.vue'
 
 /**
  * Everything inside the 3D canvas: the camera and its controls, the lights, the sunroom and the
  * placed plants. It renders only when something changes (on-demand), so it redraws after each
- * change to the layout, the selection or the camera.
+ * change to the layout, the selection or the camera, and when a plant model finishes loading.
+ *
+ * The room shows straight away, with a placeholder pot for each plant. Only the models the layout
+ * uses are downloaded, each once, and each plant swaps its placeholder for its model as it
+ * arrives. A model that fails to load is reported, and its plants keep their placeholders.
  */
 const props = defineProps<{
   slots: readonly GreenhouseSlot[]
@@ -36,7 +42,11 @@ const emit = defineEmits<{
 }>()
 
 const assets = createSceneAssets()
-onUnmounted(() => assets.dispose())
+const library = createModelLibrary()
+onUnmounted(() => {
+  assets.dispose()
+  library.dispose()
+})
 
 /** The parts of the orbit controls the keyboard uses. */
 interface OrbitControlsInstance {
@@ -47,6 +57,26 @@ interface OrbitControlsInstance {
 }
 
 const { invalidate, camera } = useTres()
+
+/** The models loaded so far. */
+const models = shallowReactive(new Map<ModelKey, LoadedModel>())
+
+watch(
+  () => modelKeysInLayout(props.slots),
+  (keys) => {
+    for (const key of keys) {
+      library.load(key).then(
+        (model) => {
+          models.set(key, model)
+          nextTick(invalidate)
+        },
+        // Already reported by the library: the plants keep their placeholders.
+        () => {},
+      )
+    }
+  },
+  { immediate: true },
+)
 const controls = useTemplateRef<{ instance: OrbitControlsInstance | null }>('controls')
 
 // With reduced motion on, the camera stops the moment the pointer does: no damping glide.
@@ -109,11 +139,13 @@ watch(
 
   <GreenhouseRoom :assets="assets" />
 
-  <PlaceholderPlant
+  <ShelfPlant
     v-for="placed in slots"
     :key="placed.plant.id"
     :assets="assets"
+    :library="library"
     :placed="placed"
+    :model="models.get(placed.plant.modelKey) ?? null"
     :highlighted="
       placed.slotNumber === selectedSlotNumber || placed.slotNumber === focusedSlotNumber
     "

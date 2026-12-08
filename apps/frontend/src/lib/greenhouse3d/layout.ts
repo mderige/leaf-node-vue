@@ -59,7 +59,17 @@ export const SHELF_CENTRE_Z = SHELF.backZ + SHELF.depth / 2
 export const SHELF_FRONT_Z = SHELF.backZ + SHELF.depth
 
 /** The space for each slot along a tier, between the side panels. */
-const SLOT_SPACING = (SHELF.width - 2 * SHELF.sideThickness) / SLOTS_PER_TIER
+export const SLOT_SPACING = (SHELF.width - 2 * SHELF.sideThickness) / SLOTS_PER_TIER
+
+/**
+ * The clear height above each tier's board: the bottom tier's runs up to the underside of the
+ * top board, and the top tier has nothing above it but the ceiling. The bottom tier is the
+ * tighter one, so it limits how tall a plant can be.
+ */
+export const TIER_CLEAR_HEIGHT = {
+  bottom: SHELF.tierHeights.top - SHELF.boardThickness - SHELF.tierHeights.bottom,
+  top: ROOM.ceilingHeight - SHELF.tierHeights.top,
+} as const
 
 /**
  * Where each slot's plant stands: on the top of its board, in the middle of the board's depth.

@@ -14,6 +14,7 @@ const thai: GreenhousePlant = {
   cultivar: { id: '00000000-0000-4000-8000-0000000000c1', name: 'Thai Constellation' },
   growthStage: 'juvenile',
   coverPhotoUrl: '/api/plants/1/photos/1/file',
+  modelKey: 'climbing',
 }
 const pothos: GreenhousePlant = {
   ...thai,
@@ -21,6 +22,7 @@ const pothos: GreenhousePlant = {
   displayName: 'Pothos',
   cultivar: null,
   coverPhotoUrl: null,
+  modelKey: 'climbing',
 }
 
 const placed: GreenhouseSlot[] = [

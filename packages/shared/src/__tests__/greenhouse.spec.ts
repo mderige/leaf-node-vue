@@ -9,6 +9,7 @@ import {
   slotPlace,
   toGreenhousePlant,
 } from '../greenhouse.ts'
+import { modelKeyForSpecies } from '../greenhouseModels.ts'
 import type { Plant } from '../plants.ts'
 
 /** A plant id ending in the given number, such as plantId(3). */
@@ -130,7 +131,27 @@ describe('toGreenhousePlant', () => {
       cultivar: plant.cultivar,
       growthStage: 'juvenile',
       coverPhotoUrl: '/api/photos/cover',
+      modelKey: 'climbing',
     })
     expect(toGreenhousePlant({ ...plant, coverPhoto: null }).coverPhotoUrl).toBeNull()
   })
+})
+
+describe('modelKeyForSpecies', () => {
+  it.each([
+    ['upright', 'upright'],
+    ['trailing', 'trailing'],
+    ['climbing', 'climbing'],
+    ['rosette', 'rosette'],
+    ['clumping', 'clumping'],
+  ] as const)('gives the %s habit the %s model', (growthHabit, modelKey) => {
+    expect(modelKeyForSpecies({ growthHabit })).toBe(modelKey)
+  })
+
+  it('gives a species with no growth habit the default sprout', () => {
+    expect(modelKeyForSpecies({ growthHabit: null })).toBe('default')
+  })
+
+  // Custom species names don't exist yet (Personal Collection Step 6). When they do, add a test
+  // that a species whose custom name is pending review gets the default sprout, whatever its habit.
 })
