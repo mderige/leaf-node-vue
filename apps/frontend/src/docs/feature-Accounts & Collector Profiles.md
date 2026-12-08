@@ -148,7 +148,7 @@ Technical details gathered for this feature. Everything here is in the specifica
 
 **Account deletion and cleanup**
 - Deletion is all-or-nothing: the profile and all its data are removed in one database transaction. If anything fails, nothing is removed and the collector can try again.
-- Once the deletion has been saved in the database, a background job deletes the collector's Clerk user, so they can no longer sign in, and removes their plant photos from S3. It retries if either fails.
+- Once the deletion has been saved in the database, a background job deletes the collector's Clerk user, so they can no longer sign in, retrying if it fails. In v1 plant photos are stored in the database, so they're removed in the deletion itself. After v1, when photos move to S3, the same background job will remove them from S3.
 - Background jobs run from a job queue stored in PostgreSQL, so there's no extra service to host. They run on the same container host as the API.
 
 **Clerk limits** (from Clerk's documentation, checked November 2026)
@@ -170,7 +170,7 @@ Technical details gathered for this feature. Everything here is in the specifica
 - Pages for this feature in the app layout scaffold: sign-in, sign-up (with links to the terms and privacy pages), settings, the public profile at a link based on the username, and the placeholder terms and privacy pages.
 
 **Files**
-- Images are stored in **AWS S3** behind **Cloudflare**. Photos upload directly from the browser using short-lived upload links issued by the API, and only the file references are saved.
+- In v1, plant photos are stored in **PostgreSQL** behind a swappable photo storage connection point (see Personal Collection). They move to **AWS S3** behind **Cloudflare** after v1.
 
 **Operations and testing**
 - **Sentry** for error monitoring on the frontend and backend, and **GitHub Actions** to run tests and deploy.
@@ -333,7 +333,7 @@ Some parts of this feature show content owned by later features: public plants, 
 - [ ] The deleted collector's username added to the retired list in the same operation.
 - [ ] Follows of the account removed, and open reports about it closed and marked "account deleted", in the same operation.
 - [ ] Removing the profile, plants, greenhouse, listings, history and chat messages in one all-or-nothing operation, with the "user has left" note in chats once chats exist.
-- [ ] A background job that then deletes the Clerk user and the collector's images in S3, retrying if either fails.
+- [ ] A background job that then deletes the Clerk user, retrying if it fails. Photos are in the database in v1, so they're removed in the deletion itself.
 - [ ] Tests for this step written and passing.
 
 **Done when:** a collector with no pending sale can delete their account, can no longer sign in, their profile shows not found, and no one can choose their username again. A test with a simulated pending sale shows deletion is refused with the explanation.

@@ -13,55 +13,52 @@ export const GREENHOUSE_SLOT_COUNT = 12
 /** A placed plant faces one of 8 directions, 45° apart: rotation steps 0 to 7. */
 export const ROTATION_STEP_COUNT = 8
 
-export type ShelvingUnit = 'left' | 'right'
-export type ShelfTier = 'upper' | 'lower'
+export type ShelfTier = 'top' | 'bottom'
+
+/** Each tier of the shelf holds 6 slots. */
+export const SLOTS_PER_TIER = 6
 
 /**
- * Where the slots are: two shelving units either side of the central aisle, each with an upper and
- * a lower tier of 3 slots. The List view lays its cards out from this, and the 3D view (a later
- * step) places its shelves from it.
+ * Where the slots are: one wooden shelf with a top and a bottom tier of 6, each numbered left to
+ * right as seen from the room. The List view lays its cards out from this, and the 3D view places
+ * its plants from it.
  */
-export const GREENHOUSE_SHELVES: readonly {
-  unit: ShelvingUnit
-  tiers: readonly { tier: ShelfTier; slotNumbers: readonly number[] }[]
-}[] = [
-  {
-    unit: 'left',
-    tiers: [
-      { tier: 'upper', slotNumbers: [1, 2, 3] },
-      { tier: 'lower', slotNumbers: [4, 5, 6] },
-    ],
-  },
-  {
-    unit: 'right',
-    tiers: [
-      { tier: 'upper', slotNumbers: [7, 8, 9] },
-      { tier: 'lower', slotNumbers: [10, 11, 12] },
-    ],
-  },
+export const GREENHOUSE_SHELF: readonly { tier: ShelfTier; slotNumbers: readonly number[] }[] = [
+  { tier: 'top', slotNumbers: [1, 2, 3, 4, 5, 6] },
+  { tier: 'bottom', slotNumbers: [7, 8, 9, 10, 11, 12] },
 ]
 
-/** Each slot's place on the shelves; `position` counts 1 to 3 along its tier. */
+/** Each slot's place on the shelf; `spot` counts 1 to 6 along its tier, left to right. */
 export interface GreenhouseSlotPlace {
   slotNumber: number
-  unit: ShelvingUnit
   tier: ShelfTier
-  position: number
+  spot: number
 }
 
 /** The 12 slots in number order, with where each one is. */
-export const GREENHOUSE_SLOTS: readonly GreenhouseSlotPlace[] = GREENHOUSE_SHELVES.flatMap(
-  ({ unit, tiers }) =>
-    tiers.flatMap(({ tier, slotNumbers }) =>
-      slotNumbers.map((slotNumber, index) => ({ slotNumber, unit, tier, position: index + 1 })),
-    ),
+export const GREENHOUSE_SLOTS: readonly GreenhouseSlotPlace[] = GREENHOUSE_SHELF.flatMap(
+  ({ tier, slotNumbers }) =>
+    slotNumbers.map((slotNumber, index) => ({ slotNumber, tier, spot: index + 1 })),
 )
+
+/** Where a slot is on the shelf, or undefined for a number that isn't a slot. */
+export function slotPlace(slotNumber: number): GreenhouseSlotPlace | undefined {
+  return GREENHOUSE_SLOTS.find((place) => place.slotNumber === slotNumber)
+}
+
+export const TIER_NAMES: Record<ShelfTier, string> = { top: 'Top shelf', bottom: 'Bottom shelf' }
+
+/** What a slot is called, such as "Top shelf, spot 4" or "Bottom shelf, spot 1". */
+export function slotName(slotNumber: number): string {
+  const place = slotPlace(slotNumber)
+  return place ? `${TIER_NAMES[place.tier]}, spot ${place.spot}` : `Slot ${slotNumber}`
+}
 
 // ---------------------------------------------------------------------------------------------
 // The layout: which plant is in which slot, and which way it faces
 // ---------------------------------------------------------------------------------------------
 
-const SLOT_RANGE = `Shelf numbers run from 1 to ${GREENHOUSE_SLOT_COUNT}.`
+const SLOT_RANGE = `Slot numbers run from 1 to ${GREENHOUSE_SLOT_COUNT}.`
 export const slotNumberSchema = z
   .number({ error: SLOT_RANGE })
   .int({ error: SLOT_RANGE })
@@ -99,14 +96,14 @@ export const greenhouseLayoutSchema = z
       if (slots.has(entry.slotNumber)) {
         context.addIssue({
           code: 'custom',
-          message: `Shelf ${entry.slotNumber} can hold only one plant.`,
+          message: `${slotName(entry.slotNumber)} can hold only one plant.`,
           path: [index, 'slotNumber'],
         })
       }
       if (plants.has(entry.plantId)) {
         context.addIssue({
           code: 'custom',
-          message: 'A plant can be on only one shelf at a time.',
+          message: 'A plant can be in only one spot at a time.',
           path: [index, 'plantId'],
         })
       }

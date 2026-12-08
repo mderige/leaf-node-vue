@@ -12,6 +12,12 @@ import {
   type Plant,
 } from '@leaf-node/shared'
 import { samplePlant } from '@/__tests__/plantFixtures'
+import {
+  FALLBACK_NOTICE,
+  readRememberedView,
+  rememberView,
+  type GreenhouseViewMode,
+} from '@/lib/greenhouse3d/view'
 import GreenhouseView from '../GreenhouseView.vue'
 
 // The real greenhouse and collection stores, with the API calls behind them faked.
@@ -38,6 +44,33 @@ vi.mock('@/api/photos', () => ({
   deletePhoto: vi.fn<() => Promise<never>>(),
   putPhotoOrder: vi.fn<() => Promise<never>>(),
 }))
+// Whether this device can draw WebGL, the 3D scene faked (jsdom can't draw it), and the problem
+// reports it sends.
+const device = vi.hoisted(() => ({ webgl: true, sceneFails: false }))
+vi.mock('@/lib/greenhouse3d/view', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/greenhouse3d/view')>()),
+  canCreateWebGLContext: () => device.webgl,
+}))
+vi.mock('@/components/greenhouse/scene/GreenhouseScene.vue', async () => {
+  const { defineComponent, h, onMounted } = await import('vue')
+  const FakeScene = defineComponent({
+    name: 'FakeGreenhouseScene',
+    props: {
+      slots: { type: Array, required: true },
+      selectedSlotNumber: { type: Number, default: null },
+      focusedSlotNumber: { type: Number, default: null },
+      cameraKey: { type: Object, default: null },
+    },
+    emits: ['ready', 'select', 'clear', 'failed'],
+    setup(_, { emit }) {
+      onMounted(() => (device.sceneFails ? emit('failed', 'context-lost') : emit('ready')))
+      return () => h('div', { 'data-testid': 'fake-scene' })
+    },
+  })
+  return { __esModule: true, default: FakeScene }
+})
+const reportProblem = vi.hoisted(() => vi.fn<(message: string, details: unknown) => void>())
+vi.mock('@/lib/monitoring', () => ({ reportProblem }))
 vi.mock('@clerk/vue', () => ({
   useAuth: () => ({ userId: ref('user_1') }),
   getToken: async () => null,
@@ -46,7 +79,7 @@ vi.mock('@clerk/vue', () => ({
 const fern = samplePlant({ id: '00000000-0000-4000-8000-000000000001', nickname: 'Fern' })
 const pothos = samplePlant({ id: '00000000-0000-4000-8000-000000000002', nickname: 'Pothos' })
 
-/** Fern on shelf 1, turned 2 steps. */
+/** Fern on the top shelf, spot 1, turned 2 steps. */
 const withFern: Greenhouse = {
   isPublic: false,
   version: 3,
@@ -54,7 +87,18 @@ const withFern: Greenhouse = {
 }
 const empty: Greenhouse = { isPublic: false, version: 0, slots: [] }
 
-async function openGreenhouse(greenhouse: Greenhouse) {
+/**
+ * Opens the page on a greenhouse. Unless `remembered` says otherwise it opens in the List view, as
+ * if the collector had chosen it last time.
+ */
+async function openGreenhouse(
+  greenhouse: Greenhouse,
+  {
+    remembered = 'list',
+    query = {},
+  }: { remembered?: GreenhouseViewMode | null; query?: Record<string, string> } = {},
+) {
+  if (remembered) rememberView(remembered)
   api.fetchGreenhouse.mockResolvedValue(greenhouse)
   const Blank = { render: () => null }
   const router = createRouter({
@@ -66,7 +110,7 @@ async function openGreenhouse(greenhouse: Greenhouse) {
       { path: '/collection/:id', name: 'plant', component: Blank },
     ],
   })
-  await router.push({ name: 'greenhouse' })
+  await router.push({ name: 'greenhouse', query })
   const App = { template: '<RouterView />' }
   const wrapper = mount(App, {
     global: { plugins: [router, createPinia()] },
@@ -96,6 +140,13 @@ function placedPlants(wrapper: Page) {
     .filter((slot) => slot.find('.line-clamp-2').exists())
     .map((slot) => [Number(slot.attributes('data-slot-number')), slot.get('.line-clamp-2').text()])
 }
+function scene(wrapper: Page) {
+  return wrapper.findComponent({ name: 'FakeGreenhouseScene' })
+}
+function plantPanel() {
+  return document.querySelector('[data-slot="sheet-content"]')
+}
+
 /** Chooses a plant in the picker, which is rendered in a portal on the page. */
 async function chooseInPicker(plant: Plant) {
   await flushPromises()
@@ -109,6 +160,10 @@ beforeEach(() => {
   for (const mock of Object.values(api)) mock.mockReset()
   api.fetchPlants.mockResolvedValue([fern, pothos])
   api.fetchPhotos.mockResolvedValue([])
+  reportProblem.mockReset()
+  device.webgl = true
+  device.sceneFails = false
+  localStorage.clear()
 })
 afterEach(() => {
   vi.restoreAllMocks()
@@ -136,15 +191,15 @@ describe('GreenhouseView', () => {
     expect(wrapper.find('[data-testid="greenhouse-empty"]').exists()).toBe(false)
     expect(hasButton(wrapper, 'Done')).toBe(true)
     expect(hasButton(wrapper, 'Cancel')).toBe(true)
-    expect(hasButton(wrapper, 'Shelf 1, empty. Add a plant')).toBe(true)
+    expect(hasButton(wrapper, 'Top shelf, spot 1, empty. Add a plant')).toBe(true)
   })
 
   it('Cancel throws the changes away and puts the saved layout back', async () => {
     const { wrapper } = await openGreenhouse(withFern)
     await buttonNamed(wrapper, 'Edit layout').trigger('click')
 
-    await buttonNamed(wrapper, 'Remove Fern from shelf 1').trigger('click')
-    await buttonNamed(wrapper, 'Shelf 5, empty. Add a plant').trigger('click')
+    await buttonNamed(wrapper, 'Remove Fern from top shelf, spot 1').trigger('click')
+    await buttonNamed(wrapper, 'Top shelf, spot 5, empty. Add a plant').trigger('click')
     await chooseInPicker(pothos)
     expect(placedPlants(wrapper)).toEqual([[5, 'Pothos']])
 
@@ -165,10 +220,10 @@ describe('GreenhouseView', () => {
     api.putGreenhouseLayout.mockResolvedValue({ status: 'saved', greenhouse: saved })
     await buttonNamed(wrapper, 'Edit layout').trigger('click')
 
-    await buttonNamed(wrapper, 'Shelf 9, empty. Add a plant').trigger('click')
+    await buttonNamed(wrapper, 'Bottom shelf, spot 3, empty. Add a plant').trigger('click')
     await flushPromises()
     expect(document.querySelector(`[data-plant-id="${fern.id}"]`)?.textContent).toContain(
-      'On shelf 1 – will move here',
+      'On top shelf, spot 1 – will move here',
     )
     await chooseInPicker(fern)
     await buttonNamed(wrapper, 'Done').trigger('click')
@@ -191,7 +246,7 @@ describe('GreenhouseView', () => {
     }
     api.putGreenhouseLayout.mockResolvedValue({ status: 'version-conflict', greenhouse: latest })
     await buttonNamed(wrapper, 'Edit layout').trigger('click')
-    await buttonNamed(wrapper, 'Remove Fern from shelf 1').trigger('click')
+    await buttonNamed(wrapper, 'Remove Fern from top shelf, spot 1').trigger('click')
 
     await buttonNamed(wrapper, 'Done').trigger('click')
     await flushPromises()
@@ -207,7 +262,7 @@ describe('GreenhouseView', () => {
     const { wrapper, router } = await openGreenhouse(withFern)
     const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false)
     await buttonNamed(wrapper, 'Edit layout').trigger('click')
-    await buttonNamed(wrapper, 'Remove Fern from shelf 1').trigger('click')
+    await buttonNamed(wrapper, 'Remove Fern from top shelf, spot 1').trigger('click')
 
     await router.push({ name: 'collection' })
     expect(confirm).toHaveBeenCalledOnce()
@@ -232,13 +287,154 @@ describe('GreenhouseView', () => {
   it("opens a placed plant's panel with its details and a link to its record", async () => {
     const { wrapper } = await openGreenhouse(withFern)
 
-    await buttonNamed(wrapper, 'Shelf 1, Fern').trigger('click')
+    await buttonNamed(wrapper, 'Top shelf, spot 1, Fern').trigger('click')
     await flushPromises()
 
-    const panel = document.querySelector('[data-slot="sheet-content"]')
+    const panel = plantPanel()
     expect(panel?.querySelector('h2')?.textContent).toBe('Fern')
     expect(panel?.textContent).toContain('No live data')
     expect(panel?.querySelector('a')?.getAttribute('href')).toBe(`/collection/${fern.id}`)
     expect(api.fetchPhotos).toHaveBeenCalledWith(fern.id)
+  })
+
+  describe('3D view', () => {
+    it('opens in 3D when the device can draw it, with the loading note gone once ready', async () => {
+      const { wrapper } = await openGreenhouse(withFern, { remembered: null })
+
+      expect(wrapper.get('[data-testid="greenhouse-3d-region"]').attributes('aria-label')).toBe(
+        '3D greenhouse. Use arrow keys to look around, plus and minus to move closer or back, Tab to move between plants.',
+      )
+      expect(scene(wrapper).exists()).toBe(true)
+      expect(wrapper.text()).not.toContain('Loading the 3D greenhouse')
+      expect(placedPlants(wrapper)).toEqual([]) // No List view
+      expect(buttonNamed(wrapper, '3D').attributes('aria-pressed')).toBe('true')
+    })
+
+    it('switches between 3D and List and remembers the choice', async () => {
+      const first = await openGreenhouse(withFern, { remembered: null })
+
+      await buttonNamed(first.wrapper, 'List').trigger('click')
+      await flushPromises()
+      expect(scene(first.wrapper).exists()).toBe(false)
+      expect(placedPlants(first.wrapper)).toEqual([[1, 'Fern']])
+      expect(readRememberedView()).toBe('list')
+      first.wrapper.unmount()
+
+      const second = await openGreenhouse(withFern, { remembered: null })
+      expect(scene(second.wrapper).exists()).toBe(false)
+      expect(buttonNamed(second.wrapper, 'List').attributes('aria-pressed')).toBe('true')
+
+      await buttonNamed(second.wrapper, '3D').trigger('click')
+      await flushPromises()
+      expect(scene(second.wrapper).exists()).toBe(true)
+      expect(readRememberedView()).toBe('3d')
+    })
+
+    it('opens in the List view when the address asks for it', async () => {
+      const { wrapper } = await openGreenhouse(withFern, {
+        remembered: '3d',
+        query: { view: 'list' },
+      })
+
+      expect(scene(wrapper).exists()).toBe(false)
+      expect(placedPlants(wrapper)).toEqual([[1, 'Fern']])
+      expect(wrapper.find('[data-testid="greenhouse-view-notice"]').exists()).toBe(false)
+    })
+
+    it('shows the List view and says why when the device has no WebGL', async () => {
+      device.webgl = false
+      const { wrapper } = await openGreenhouse(withFern, { remembered: '3d' })
+
+      expect(scene(wrapper).exists()).toBe(false)
+      expect(placedPlants(wrapper)).toEqual([[1, 'Fern']])
+      expect(wrapper.get('[data-testid="greenhouse-view-notice"]').text()).toBe(FALLBACK_NOTICE)
+      expect(buttonNamed(wrapper, '3D').attributes('aria-disabled')).toBe('true')
+      expect(reportProblem).toHaveBeenCalledWith(
+        expect.any(String),
+        expect.objectContaining({ tags: expect.objectContaining({ reason: 'no-webgl' }) }),
+      )
+
+      await buttonNamed(wrapper, '3D').trigger('click')
+      await flushPromises()
+      expect(scene(wrapper).exists()).toBe(false)
+    })
+
+    it('falls back to the List view and says why when the scene fails', async () => {
+      device.sceneFails = true
+      const { wrapper } = await openGreenhouse(withFern, { remembered: null })
+
+      expect(scene(wrapper).exists()).toBe(false)
+      expect(placedPlants(wrapper)).toEqual([[1, 'Fern']])
+      expect(wrapper.get('[data-testid="greenhouse-view-notice"]').text()).toBe(FALLBACK_NOTICE)
+      expect(reportProblem).toHaveBeenCalledWith(
+        expect.any(String),
+        expect.objectContaining({ tags: expect.objectContaining({ reason: 'context-lost' }) }),
+      )
+      // A fallback isn't the collector's choice, so it isn't remembered.
+      expect(readRememberedView()).toBeNull()
+    })
+
+    it("opens a plant's panel from its hidden button, and Escape closes it", async () => {
+      const { wrapper } = await openGreenhouse(withFern, { remembered: null })
+      const plantButton = wrapper.get('ul[aria-label="Plants on the shelves"] button')
+      expect(plantButton.text()).toBe('Top shelf, spot 1, Fern')
+
+      await plantButton.trigger('focus')
+      expect(scene(wrapper).props('focusedSlotNumber')).toBe(1)
+
+      await plantButton.trigger('click')
+      await flushPromises()
+      expect(plantPanel()?.querySelector('h2')?.textContent).toBe('Fern')
+      expect(plantButton.attributes('aria-pressed')).toBe('true')
+      expect(scene(wrapper).props('selectedSlotNumber')).toBe(1)
+
+      await wrapper
+        .get('[data-testid="greenhouse-3d-region"]')
+        .trigger('keydown', { key: 'Escape' })
+      await flushPromises()
+      expect(plantPanel()).toBeNull()
+      expect(scene(wrapper).props('selectedSlotNumber')).toBeNull()
+    })
+
+    it('names the hidden plant buttons by shelf and spot, in slot order', async () => {
+      const withTwo: Greenhouse = {
+        ...withFern,
+        slots: [
+          { slotNumber: 10, rotationStep: 0, plant: toGreenhousePlant(pothos) },
+          ...withFern.slots,
+        ],
+      }
+      const { wrapper } = await openGreenhouse(withTwo, { remembered: null })
+
+      expect(
+        wrapper
+          .findAll('ul[aria-label="Plants on the shelves"] button')
+          .map((button) => button.text()),
+      ).toEqual(['Top shelf, spot 1, Fern', 'Bottom shelf, spot 4, Pothos'])
+    })
+
+    it('arranges in the List view from Edit layout, then returns to 3D', async () => {
+      const { wrapper } = await openGreenhouse(withFern, { remembered: null })
+
+      await buttonNamed(wrapper, 'Edit layout').trigger('click')
+      await flushPromises()
+      expect(scene(wrapper).exists()).toBe(false)
+      expect(hasButton(wrapper, 'Remove Fern from top shelf, spot 1')).toBe(true)
+      expect(hasButton(wrapper, 'Done')).toBe(true)
+
+      await buttonNamed(wrapper, 'Cancel').trigger('click')
+      await flushPromises()
+      expect(scene(wrapper).exists()).toBe(true)
+      expect(readRememberedView()).toBeNull()
+    })
+
+    it('shows the empty shelves with the prompt over them', async () => {
+      const { wrapper } = await openGreenhouse(empty, { remembered: null })
+
+      expect(scene(wrapper).exists()).toBe(true)
+      expect(wrapper.get('[data-testid="greenhouse-empty"]').text()).toContain(
+        'Your greenhouse is empty',
+      )
+    })
   })
 })

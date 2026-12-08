@@ -69,4 +69,9 @@ Three workspaces: `apps/frontend` (the Vue app), `apps/backend` (the Express API
 - Always use multi-word PascalCase component names (e.g. `TodoItem`, not `Item`) to avoid conflicts with HTML elements. Exception: the shadcn-vue primitives in `src/components/ui/` (`Button`, `Card`, …), which ESLint allows.
 - Never use `v-if` on the same element as `v-for`. Filter the list in a `computed()` property instead.
 
+# Verification
+After making all changes, always run the following checks and fix any issues before considering work complete:
 
+1. **Lint**: `npm run lint` (oxlint, then ESLint; both run with `--fix`, so they rewrite files)
+2. **Type check**: `npm run type-check` (`vue-tsc --build`. Plain `vue-tsc --noEmit` checks nothing here, because `tsconfig.json` only holds project references)
+3. **Tests**: `npm run test:unit` (Vitest)

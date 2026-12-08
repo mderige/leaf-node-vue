@@ -12,7 +12,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
-import { alreadyPlacedLabel } from '@/lib/greenhouseLabels'
+import { alreadyPlacedLabel, slotNameInSentence } from '@/lib/greenhouseLabels'
 import { coverAltText } from '@/lib/photoAltText'
 import { matchesPlantSearch } from '@/lib/plantSearch'
 import { useCollectionStore } from '@/stores/collection'
@@ -65,6 +65,12 @@ watch(
   { immediate: true },
 )
 
+const title = computed(() =>
+  props.slotNumber === null
+    ? 'Choose a plant'
+    : `Choose a plant for ${slotNameInSentence(props.slotNumber)}`,
+)
+
 const plants = computed(() => collection.plants ?? [])
 /** The plants matching the search, each with its name and, if it's on a shelf, a note saying so. */
 const options = computed(() =>
@@ -97,11 +103,9 @@ function onCloseAutoFocus(event: Event) {
       @close-auto-focus="onCloseAutoFocus"
     >
       <DialogHeader>
-        <DialogTitle class="font-heading text-xl"
-          >Choose a plant for shelf {{ props.slotNumber }}</DialogTitle
-        >
+        <DialogTitle class="font-heading text-xl">{{ title }}</DialogTitle>
         <DialogDescription>
-          Pick any plant from your collection. A plant already on a shelf moves here.
+          Pick any plant from your collection. A plant already on the shelf moves here.
         </DialogDescription>
       </DialogHeader>
 

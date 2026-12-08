@@ -225,15 +225,15 @@ describe('PUT /api/greenhouse/layout', () => {
       [
         'a repeated slot',
         ([a, b]) => ({ slots: [place(1, { id: a! }), place(1, { id: b! })] }),
-        'Shelf 1 can hold only one plant.',
+        'Top shelf, spot 1 can hold only one plant.',
       ],
       [
         'a repeated plant',
         ([a]) => ({ slots: [place(1, { id: a! }), place(2, { id: a! })] }),
-        'A plant can be on only one shelf at a time.',
+        'A plant can be in only one spot at a time.',
       ],
-      ['slot 0', ([a]) => ({ slots: [place(0, { id: a! })] }), 'Shelf numbers run from 1 to 12.'],
-      ['slot 13', ([a]) => ({ slots: [place(13, { id: a! })] }), 'Shelf numbers run from 1 to 12.'],
+      ['slot 0', ([a]) => ({ slots: [place(0, { id: a! })] }), 'Slot numbers run from 1 to 12.'],
+      ['slot 13', ([a]) => ({ slots: [place(13, { id: a! })] }), 'Slot numbers run from 1 to 12.'],
       [
         'rotation step 8',
         ([a]) => ({ slots: [place(1, { id: a! }, 8)] }),

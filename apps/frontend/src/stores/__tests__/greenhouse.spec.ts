@@ -34,7 +34,7 @@ const fern = greenhousePlant(1, 'Fern')
 const pothos = greenhousePlant(2, 'Pothos')
 const hoya = greenhousePlant(3, 'Hoya')
 
-/** Fern on shelf 1 turned 3 steps, Pothos on shelf 8 facing front. */
+/** Fern on the top shelf, spot 1, turned 3 steps; Pothos on the bottom shelf, spot 2, facing the room. */
 const savedGreenhouse: Greenhouse = {
   isPublic: false,
   version: 4,
