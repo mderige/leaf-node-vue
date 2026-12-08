@@ -21,6 +21,8 @@
   --ink: #1d2a22;
   --moss: #5c6a60;
   --amber: #e9c46a;
+  /* Greenhouse shelving */
+  --wood: #8a6a4b;
 
   --healthy: #3e9b5f;
   --at-risk: #d69a2d;
@@ -76,6 +78,7 @@
   --color-ivory: var(--ivory);
   --color-ink: var(--ink);
   --color-amber: var(--amber);
+  --color-wood: var(--wood);
   --color-healthy: var(--healthy);
   --color-at-risk: var(--at-risk);
   --color-attention: var(--attention);

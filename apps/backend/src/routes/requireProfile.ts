@@ -1,5 +1,6 @@
 import type { Request, Response } from 'express'
 import { getAuth } from '@clerk/express'
+import { isSuspended } from '../accountStatus.ts'
 import type { Database } from '../db/client.ts'
 import { findProfileByClerkUserId } from '../profiles.ts'
 
@@ -30,6 +31,21 @@ export async function requireCollector(db: Database, req: Request, res: Response
   if (!signedIn) return null
   if (signedIn.profile.username === null) {
     res.status(409).json({ status: 'username-required' })
+    return null
+  }
+  return signedIn
+}
+
+/**
+ * Like `requireCollector`, for routes that change something: answers 403 "suspended" to a
+ * suspended collector, who can still read their own content but not change it. The rule itself
+ * is the shared account-status check, `isSuspended`.
+ */
+export async function requireActiveCollector(db: Database, req: Request, res: Response) {
+  const signedIn = await requireCollector(db, req, res)
+  if (!signedIn) return null
+  if (isSuspended(signedIn.profile)) {
+    res.status(403).json({ status: 'suspended' })
     return null
   }
   return signedIn

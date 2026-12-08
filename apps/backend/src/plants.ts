@@ -1,4 +1,4 @@
-import { and, desc, eq } from 'drizzle-orm'
+import { and, desc, eq, inArray } from 'drizzle-orm'
 import type { Plant, PlantChanges, PlantCreateValues } from '@leaf-node/shared'
 import type { Database } from './db/client.ts'
 import { cultivars, plantPhotos, plants, species, type PlantRow } from './db/schema.ts'
@@ -78,6 +78,20 @@ export async function listPlants(
   const rows = await selectPlants(db)
     .where(eq(plants.profileId, profileId))
     .orderBy(desc(plants.createdAt), desc(plants.id))
+  return rows.map((row) => toPlantResponse(row, storage))
+}
+
+/**
+ * The plants with these ids, whoever owns them, in no particular order. Ids that don't exist are
+ * left out. Callers decide who may see them (see `permissions.ts`).
+ */
+export async function listPlantsByIds(
+  db: Database,
+  storage: PhotoStorage,
+  plantIds: readonly string[],
+): Promise<Plant[]> {
+  if (plantIds.length === 0) return []
+  const rows = await selectPlants(db).where(inArray(plants.id, [...plantIds]))
   return rows.map((row) => toPlantResponse(row, storage))
 }
 
