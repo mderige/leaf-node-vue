@@ -356,7 +356,7 @@ The greenhouse pages are private routes, so they're already protected by the sig
 - [x] The source models downloaded from Poly Pizza into a source folder, with any that couldn't be fetched listed for the project owner to download by hand.
 - [x] The model preparation script, re-runnable, that takes the Isa Lousberg models, recolours all leaves to a shared palette of 3–4 greens and each model's own pot terracotta, strips unused data and compresses them as `.glb` files with Meshopt, leaving geometry otherwise unchanged.
 - [x] The Climbing model, built by the script: the pack's pothos vines wound up a simple moss pole, in a pot from the pack.
-- [ ] The six models, imported through Vite with content-hashed file names: Upright, Trailing, Climbing, Rosette, Clumping and the default sprout, together under 1.5 MB, enforced by a CI check.
+- [x] The six models, imported through Vite with content-hashed file names: Upright, Trailing, Climbing, Rosette, Clumping and the default sprout, together under 1.5 MB, enforced by a CI check.
 - [x] The server sending each plant's model key, worked out from its growth habit, and the default key for a plant whose custom species name is pending review. If custom names (Personal Collection Step 6) don't exist yet, this falls back to the default only when a species has no growth habit.
 - [x] Each model scaled by growth stage: Cutting smallest, then Rooted cutting, Juvenile and Mature, with Juvenile size when no stage is set. The whole model scales, pot included. One Mature size fits both tiers, with any board above the top tier removed or raised if it gets in the way.
 - [x] Subtle variation for plants sharing a model: a slightly different palette green and a few percent of size, fixed by plant ID.
