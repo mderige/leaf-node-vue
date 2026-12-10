@@ -1,4 +1,10 @@
-import type { Plant, SpeciesSummary } from '@leaf-node/shared'
+import type {
+  GreenhousePlant,
+  GreenhouseSlot,
+  ModelKey,
+  Plant,
+  SpeciesSummary,
+} from '@leaf-node/shared'
 
 /** Sample species and plants for tests, shaped as the API returns them. */
 
@@ -40,5 +46,27 @@ export function samplePlant(fields: Partial<Plant> = {}): Plant {
     createdAt: '2026-03-14T10:00:00.000Z',
     updatedAt: '2026-03-14T10:00:00.000Z',
     ...fields,
+  }
+}
+
+/** A placed plant using the given model, in slot `n`, with an id ending in `n`. */
+export function sampleGreenhouseSlot(
+  n: number,
+  modelKey: ModelKey,
+  fields: Partial<GreenhousePlant> = {},
+): GreenhouseSlot {
+  return {
+    slotNumber: n,
+    rotationStep: 0,
+    plant: {
+      id: `00000000-0000-4000-8000-${n.toString().padStart(12, '0')}`,
+      displayName: `Plant ${n}`,
+      species: monstera,
+      cultivar: null,
+      growthStage: null,
+      coverPhotoUrl: null,
+      modelKey,
+      ...fields,
+    },
   }
 }

@@ -6,6 +6,8 @@ The core product features of Leaf Node, taken from the specification and listed 
 
 ## 1. Accounts & Collector Profiles
 
+**Linear:** [Accounts & Collector Profiles](https://linear.app/leaf-node/project/accounts-and-collector-profiles-58f3127e2e89) — the source of truth; this file mirrors it.
+
 **Description**
 Collectors create an account, choose a unique username, and keep a simple public profile. They control what is public, which units temperatures show in, and can delete their account.
 
@@ -24,6 +26,8 @@ Collectors create an account, choose a unique username, and keep a simple public
 ---
 
 ## 2. Personal Collection
+
+**Linear:** [Personal Collection](https://linear.app/leaf-node/project/personal-collection-8932cf686fa6) — the source of truth; this file mirrors it.
 
 **Description**
 Collectors keep a record of every individual plant they own, with its identity, traits, photos, and a care log. Basic statistics summarize the collection.
@@ -47,6 +51,8 @@ Collectors keep a record of every individual plant they own, with its identity, 
 
 ## 3. Virtual Greenhouse
 
+**Linear:** [Virtual Greenhouse](https://linear.app/leaf-node/project/virtual-greenhouse-5714379d8564) — the source of truth; this file mirrors it.
+
 **Description**
 Each collector has a personal 3D greenhouse with 12 fixed shelf slots where they display plants from their collection. The layout is saved and can be shared as a read-only view.
 
@@ -68,6 +74,8 @@ Each collector has a personal 3D greenhouse with 12 fixed shelf slots where they
 
 ## 4. Sensor Setup & Care Ranges
 
+**Linear:** [Sensor Setup & Care Ranges](https://linear.app/leaf-node/project/sensor-setup-and-care-ranges-b965fb756c6a) — the source of truth; this file mirrors it.
+
 **Description**
 Collectors connect a sensor (simulated in v1) to a featured plant through a short guided setup and set a healthy range for each reading. The ranges decide whether each reading counts as healthy, at risk, or needing attention.
 
@@ -86,6 +94,8 @@ Collectors connect a sensor (simulated in v1) to a featured plant through a shor
 ---
 
 ## 5. Live Plant Telemetry (Featured Plants)
+
+**Linear:** [Live Plant Telemetry](https://linear.app/leaf-node/project/live-plant-telemetry-9a6a9558ed8c) — the source of truth; this file mirrors it.
 
 **Description**
 This is Leaf Node's signature feature: up to 6 featured plants show live soil moisture, temperature, humidity, and light readings directly in the 3D greenhouse. Each shows one health badge, so the collector can see at a glance which plants need attention.
@@ -107,6 +117,8 @@ This is Leaf Node's signature feature: up to 6 featured plants show live soil mo
 
 ## 6. Care History & Insights
 
+**Linear:** [Care History & Insights](https://linear.app/leaf-node/project/care-history-and-insights-890285477688) — the source of truth; this file mirrors it.
+
 **Description**
 Leaf Node keeps a history of each featured plant's readings and shows it as simple charts over days, weeks, and months. Care-log events are marked on the charts so collectors can see their effect.
 
@@ -123,6 +135,8 @@ Leaf Node keeps a history of each featured plant's readings and shows it as simp
 ---
 
 ## 7. Marketplace & Listings
+
+**Linear:** [Marketplace & Listings](https://linear.app/leaf-node/project/marketplace-and-listings-0df05c9a5f68) — the source of truth; this file mirrors it.
 
 **Description**
 The marketplace is where collectors discover and list rare plants for sale. Each listing is one specimen from the seller's collection, priced in US dollars.
@@ -144,6 +158,8 @@ The marketplace is where collectors discover and list rare plants for sale. Each
 ---
 
 ## 8. Listing Chat & Sales
+
+**Linear:** [Listing Chat & Sales](https://linear.app/leaf-node/project/listing-chat-and-sales-55c6376c87f2) — the source of truth; this file mirrors it.
 
 **Description**
 Buyers express interest in a listing and chat with the seller inside the app, without sharing email addresses. The seller marks the plant sold and the buyer confirms receipt before ownership moves.
@@ -169,6 +185,8 @@ Buyers express interest in a listing and chat with the seller inside the app, wi
 
 ## 9. Community & Public Greenhouses
 
+**Linear:** [Community & Public Greenhouses](https://linear.app/leaf-node/project/community-and-public-greenhouses-33f8bfaff543) — the source of truth; this file mirrors it.
+
 **Description**
 Collectors browse each other's public profiles and public greenhouses and follow collectors they like. Public greenhouses show plants only, never live sensor information.
 
@@ -187,6 +205,8 @@ Collectors browse each other's public profiles and public greenhouses and follow
 
 ## 10. Administration
 
+**Linear:** [Administration](https://linear.app/leaf-node/project/administration-4c4e63a10cab) — the source of truth; this file mirrors it.
+
 **Description**
 Administrators use one admin screen to moderate reported content, suspend accounts, manage the species list, and choose featured content.
 
@@ -203,6 +223,8 @@ Administrators use one admin screen to moderate reported content, suspend accoun
 ---
 
 ## 11. Demo Content
+
+**Linear:** [Demo Content](https://linear.app/leaf-node/project/demo-content-96e43a38292d) — the source of truth; this file mirrors it.
 
 **Description**
 Leaf Node is set up with sample collectors, listings, plants, and public greenhouses. The marketplace and community pages look realistic from the first visit.

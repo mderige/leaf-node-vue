@@ -5,7 +5,7 @@ import { Show, SignInButton, SignUpButton } from '@clerk/vue'
 import { Menu } from '@lucide/vue'
 import BrandMark from '@/components/layout/BrandMark.vue'
 import UserMenu from '@/components/layout/UserMenu.vue'
-import { isNavItemActive, mainNav } from '@/components/layout/navigation'
+import { isNavItemActive, mainNav, type MainNavItem } from '@/components/layout/navigation'
 import { Button } from '@/components/ui/button'
 import {
   Sheet,
@@ -15,10 +15,16 @@ import {
   SheetTitle,
   SheetTrigger,
 } from '@/components/ui/sheet'
+import { useGreenhousePrefetch } from '@/composables/useGreenhousePrefetch'
 import { cn } from '@/lib/utils'
 
 const route = useRoute()
 const mobileOpen = ref(false)
+
+const { prefetch } = useGreenhousePrefetch()
+function prefetchFor(item: MainNavItem, event: Event) {
+  if (item.prefetchesGreenhouse) prefetch(event)
+}
 </script>
 
 <template>
@@ -59,6 +65,8 @@ const mobileOpen = ref(false)
                     )
                   "
                   @click="mobileOpen = false"
+                  @pointerenter="prefetchFor(item, $event)"
+                  @focus="prefetchFor(item, $event)"
                 >
                   <component :is="item.icon" class="size-4" aria-hidden="true" />
                   {{ item.label }}
@@ -92,6 +100,8 @@ const mobileOpen = ref(false)
                     : 'text-ivory/80 hover:bg-ivory/10 hover:text-ivory',
                 )
               "
+              @pointerenter="prefetchFor(item, $event)"
+              @focus="prefetchFor(item, $event)"
             >
               {{ item.label }}
               <span

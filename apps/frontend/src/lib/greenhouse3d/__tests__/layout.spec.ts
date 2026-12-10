@@ -107,6 +107,7 @@ describe('plantButtonsInSlotOrder', () => {
     cultivar: null,
     growthStage: null,
     coverPhotoUrl: null,
+    modelKey: 'climbing',
   })
 
   it('lists the placed plants in slot order, labelled by shelf, spot and name', () => {

@@ -9,12 +9,20 @@ export interface MainNavItem {
   matches: string[]
   /** Placeholder count until the inbox is wired up. */
   badge?: number
+  /** Hovering over or focusing the link prefetches the 3D greenhouse. */
+  prefetchesGreenhouse?: boolean
 }
 
 export const mainNav: MainNavItem[] = [
   { label: 'Discover', to: '/discover', icon: Compass, matches: ['/discover', '/listings'] },
   { label: 'My Collection', to: '/collection', icon: Sprout, matches: ['/collection'] },
-  { label: 'My Greenhouse', to: '/greenhouse', icon: Warehouse, matches: ['/greenhouse'] },
+  {
+    label: 'My Greenhouse',
+    to: '/greenhouse',
+    icon: Warehouse,
+    matches: ['/greenhouse'],
+    prefetchesGreenhouse: true,
+  },
   { label: 'Inbox', to: '/inbox', icon: Inbox, matches: ['/inbox'], badge: 3 },
 ]
 

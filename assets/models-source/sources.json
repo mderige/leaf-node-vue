@@ -1,0 +1,64 @@
+{
+  "pack": {
+    "title": "House Plants set",
+    "creator": "Isa Lousberg",
+    "link": "https://poly.pizza/bundle/House-Plants-set-Kpj32c7VmF",
+    "licence": "CC0"
+  },
+  "models": [
+    {
+      "file": "sansevieria-plant.glb",
+      "title": "Sansevieria Plant",
+      "page": "https://poly.pizza/m/pdSNJNVbO9",
+      "download": "https://static.poly.pizza/1fd88db7-44ba-422d-8fd4-29b2d1f53594.glb"
+    },
+    {
+      "file": "pothos-plant-medium.glb",
+      "title": "Pothos Plant Medium",
+      "page": "https://poly.pizza/m/7gVHXckx8I",
+      "download": "https://static.poly.pizza/0a165074-66d3-4f7e-8ad5-31266c2ff6d0.glb"
+    },
+    {
+      "file": "pothos-vine-large.glb",
+      "title": "Pothos Vine Large",
+      "page": "https://poly.pizza/m/HG1d091bLo",
+      "download": "https://static.poly.pizza/ace4fb5a-50c3-47c8-a2d1-a8e5cb010e4a.glb"
+    },
+    {
+      "file": "pothos-vine-medium-d.glb",
+      "title": "Pothos Vine Medium D",
+      "page": "https://poly.pizza/m/KQ6QpSHn4F",
+      "download": "https://static.poly.pizza/bed234e7-e3ae-4ed2-92a1-43c6f476786d.glb"
+    },
+    {
+      "file": "pothos-vine-small.glb",
+      "title": "Pothos Vine Small",
+      "page": "https://poly.pizza/m/r7OrBbIPSk",
+      "download": "https://static.poly.pizza/7725211d-732a-494e-907d-f4eb73a6f578.glb"
+    },
+    {
+      "file": "pot-b-medium.glb",
+      "title": "Pot B Medium",
+      "page": "https://poly.pizza/m/FOLz9Hmr0q",
+      "download": "https://static.poly.pizza/5e543128-00b9-41ff-a711-3bc2ed0a923f.glb"
+    },
+    {
+      "file": "succulent.glb",
+      "title": "Succulent",
+      "page": "https://poly.pizza/m/3Wh5uc4bdL",
+      "download": "https://static.poly.pizza/126c44fb-44b0-49a1-9dc1-e4ce220b8da0.glb"
+    },
+    {
+      "file": "zz-plant.glb",
+      "title": "ZZ Plant",
+      "page": "https://poly.pizza/m/AhEloSUxKH",
+      "download": "https://static.poly.pizza/7aa38bdd-fa5e-4b90-87fd-f4a920f67b37.glb"
+    },
+    {
+      "file": "pot-c-small.glb",
+      "title": "Pot C Small",
+      "page": "https://poly.pizza/m/PGYbKOPCkz",
+      "download": "https://static.poly.pizza/05684565-6d09-464a-868c-eb0533339f25.glb"
+    }
+  ]
+}

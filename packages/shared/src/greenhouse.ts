@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { growthStageSchema, plantDisplayName, type Plant } from './plants.ts'
+import { modelKeyForSpecies, modelKeySchema } from './greenhouseModels.ts'
 import { cultivarSchema, speciesSummarySchema } from './species.ts'
 import { validationErrorsSchema } from './text.ts'
 
@@ -142,6 +143,8 @@ export const greenhousePlantSchema = z.object({
   cultivar: cultivarSchema.nullable(),
   growthStage: growthStageSchema.nullable(),
   coverPhotoUrl: z.string().min(1).nullable(),
+  /** Which plant model the greenhouse shows, worked out on the server from the species. */
+  modelKey: modelKeySchema,
 })
 export type GreenhousePlant = z.infer<typeof greenhousePlantSchema>
 
@@ -189,5 +192,6 @@ export function toGreenhousePlant(plant: Plant): GreenhousePlant {
     cultivar: plant.cultivar,
     growthStage: plant.growthStage,
     coverPhotoUrl: plant.coverPhoto?.url ?? null,
+    modelKey: modelKeyForSpecies(plant.species),
   }
 }

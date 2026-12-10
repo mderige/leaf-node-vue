@@ -1,5 +1,7 @@
 # Virtual Greenhouse
 
+**Linear:** [Virtual Greenhouse](https://linear.app/leaf-node/project/virtual-greenhouse-5714379d8564) — the source of truth; this file mirrors it.
+
 ## Summary
 
 Every collector has a personal 3D greenhouse where they display plants from their collection. It's set inside a cozy house sunroom, with one wooden shelf of two tiers holding 12 fixed slots. Collectors place, rotate and remove plants without changing their collection records, and the layout is saved, so it looks the same on every visit.
@@ -43,7 +45,7 @@ The greenhouse is both a showcase and a monitoring view. Selecting a plant shows
 ### How plants appear
 
 - Plants appear as one of a small set of generic potted-plant models, chosen by the plant's growth habit. There is no unique model for every species or cultivar.
-- Every plant sits in the same standard terracotta pot.
+- Every plant sits in a terracotta pot: each model keeps its own pot shape from the model pack, recoloured terracotta. The pot grows with the plant's growth stage.
 - A plant's size reflects its growth stage: the same model is shown smallest as a Cutting, then larger as a Rooted cutting, Juvenile and Mature plant. A plant with no growth stage set is shown at Juvenile size.
 - A plant whose custom species name is still pending review appears as a neutral default model. Once the name is approved or merged, it switches to the matching model.
 
@@ -197,18 +199,23 @@ Technical details gathered for this feature, from the specification, earlier fea
   - Trailing: Pothos
   - Rosette: Succulent
   - Clumping: ZZ plant
-  - Climbing: borrowed from the free CC0 "Interior Plants and Pots" pack by SereinArt (Monstera), or an upright model with a moss pole, whichever matches the style better
+  - Climbing: the pack's pothos vines wound up a simple moss pole made in code, so it matches the style of the other models
   - Default (pending custom names): a plain pot with a small sprout
-- Every plant sits in **one standard terracotta pot**, replacing the packs' own pots.
-- **Size by growth stage:** each model is scaled by growth stage, smallest for a Cutting, then Rooted cutting, Juvenile and Mature. Plants with no growth stage use Juvenile size.
+- **Pots:** each model keeps **its own pot from the pack, recoloured terracotta**, so pot shapes vary a little from plant to plant. The default sprout and the Climbing model use pots from the same pack.
+- **Size by growth stage:** each model is scaled by growth stage, smallest for a Cutting, then Rooted cutting, Juvenile and Mature. Plants with no growth stage use Juvenile size. The whole model scales, pot included, so a Cutting sits in a small pot. **There's one Mature size for both tiers**, set so the tallest model, pot included, fits the tighter tier's space, so a plant never changes size when moved. The other stages scale down from there. Each model's Mature size is also capped so its spread stays within 0.5 m and its pot within 0.28 m wide. Smaller plant types, such as the succulent and the sprout, therefore stay below the full Mature height instead of getting oversized pots. If the shelf has a board above the top tier that would get in the way, it's removed or raised so plants have room.
 - A plant whose custom species name is pending review uses the default model, then switches once the name is approved or merged.
-- A one-off, re-runnable script prepares the models: recolouring them to the app's palette, swapping in the terracotta pot, stripping unused data and compressing them as `.glb` files. The target is under about 1.5 MB for all models together.
-- **In v1, model files ship with the frontend** as static files, served by AWS Amplify's built-in CDN. They can move to S3 behind Cloudflare after v1.
-- Each model file loads once and is reused for every plant that shares it.
-- CC0 needs no credit, but the model creators are credited on the "About this demo" page alongside the photographers.
+- A one-off, re-runnable script prepares the models: recolouring all leaves to a **shared palette of 3–4 greens** from the app's palette, so the shelf looks like one cohesive set; recolouring each model's own pot terracotta; building the Climbing model (pothos vines wound up a moss pole); stripping unused data; and compressing them as `.glb` files with **Meshopt** (small files, fast to decode, tiny decoder). Geometry is otherwise **left as the artist made it**: no merging, quantizing or simplifying. The budget is under **1.5 MB** for all six files together, enforced by a CI check.
+- **Sourcing:** Claude Code tries to download the chosen models from Poly Pizza into a source folder. Any it can't fetch, it lists, and the project owner downloads those by hand. The source files are kept in the repo so the script can be re-run.
+- **Subtle variation:** plants that share a model each get a small, fixed tweak worked out from the plant's ID: a slightly different shade from the palette and a few percent of size. The same plant always looks the same, but a shelf of plants with one habit doesn't look like clones.
+- **In v1, model files ship with the frontend**, served by AWS Amplify's built-in CDN. They're imported through Vite so their file names carry a **content hash** (for example `trailing.3f9a1c.glb`), letting browsers and the CDN cache them indefinitely while still picking up re-prepared models straight away. They can move to S3 behind Cloudflare after v1.
+- Each model file loads once and is reused for every plant that shares it. Plants sharing a model reuse **one copy of its geometry and the shared palette materials, each as its own object**. There's no GPU instancing, since 12 plants don't need it and separate objects keep selection, rotation and variation simple.
+- Plants use the **same material type as the room** (MeshStandardMaterial), so everything lights consistently.
+- **Custom models later:** the app only needs the six model files (Upright, Trailing, Climbing, Rosette, Clumping, default). Custom models, made in Blender or generated in code, can replace them after v1 by swapping those files and re-running the preparation script.
+- CC0 needs no credit, but the model creators are credited on the "About this demo" page alongside the photographers. That page doesn't exist yet, so the credits are kept in a credits file next to the models, and the "About this demo" page reads them when it's built (see the Demo Content feature).
 
 **Loading**
 - The room appears first, then a simple placeholder pot shows in each occupied slot until its plant model has loaded.
+- Only the models used in the layout are downloaded. When the collector hovers over or focuses the Greenhouse link, the app quietly **prefetches** the 3D bundle, and the models their layout uses, so the greenhouse opens faster.
 
 **Camera and selection**
 - The camera stands **inside the sunroom, facing the shelf**. Collectors can turn a little left and right, tilt, and step closer or back, within limits, but never leave the room or go behind the shelf. It works with mouse and touch.
@@ -266,14 +273,14 @@ The greenhouse is built List view first: Step 1 delivers a working greenhouse as
 
 The greenhouse pages are private routes, so they're already protected by the sign-in and username guards from Accounts Steps 1–2. Featuring plants, sensors and live readings come with later features. Until then, the steps below build the connection points and show a "no live data" state.
 
-**Where things stand:** Step 1 (greenhouse layout and List view) is complete and merged. Step 2 was first built with the original design (a glass greenhouse with two shelving units, viewed from outside). A follow-up update is switching it to the cozy sunroom with one two-tier shelf; Step 2 is complete once that update is done.
+**Where things stand:** Step 1 (greenhouse layout and List view) is complete and merged. Step 2 (3D greenhouse scene) is complete, including the follow-up update that switched it from the original glass greenhouse to the cozy sunroom with one two-tier shelf. Step 3 (plant models) is in review in PR #8.
 - Saving a layout goes through `requireActiveCollector`, which refuses suspended collectors with a 403. The check it uses, `isSuspended` in `apps/backend/src/accountStatus.ts`, is a placeholder that always returns false until Accounts Step 5 adds account status.
 - The greenhouse page has been checked in a browser while signed in: placing, moving, Done, refresh and Cancel all work.
 
 ### Progress
 
 - [x] Step 1 — Greenhouse layout and List view
-- [ ] Step 2 — 3D greenhouse scene (built with the original design; sunroom update in progress)
+- [x] Step 2 — 3D greenhouse scene
 - [ ] Step 3 — Plant models
 - [ ] Step 4 — Arranging plants in 3D
 - [ ] Step 5 — Public greenhouse and sharing
@@ -282,6 +289,8 @@ The greenhouse pages are private routes, so they're already protected by the sig
 ### Step 1 — Greenhouse layout and List view
 
 **Status:** Completed (merged)
+
+**Linear:** [LEA-17](https://linear.app/leaf-node/issue/LEA-17)
 
 **Goal:** a collector can arrange plants from their collection on 12 shelf slots, shown as cards, and the layout is saved.
 
@@ -311,48 +320,58 @@ The greenhouse pages are private routes, so they're already protected by the sig
 
 ### Step 2 — 3D greenhouse scene
 
-**Status:** In progress · first built with the original glass-greenhouse design; the sunroom update is pending
+**Status:** Completed
+
+**Linear:** [LEA-18](https://linear.app/leaf-node/issue/LEA-18)
 
 **Goal:** the collector's greenhouse appears as a 3D space they can look around, with the List view as a toggle and fallback.
 
 **Checklist**
-- [ ] TresJS and Three.js loaded only on greenhouse pages, as a separate bundle, confirmed in the production build.
-- [ ] The cozy sunroom built in code: wooden floor, warm walls and ceiling, a wall of big windows, a rug, and an armchair with a side table.
-- [ ] One wooden shelf with two tiers of 6 slots against a side wall, lit from the side by the windows, with the 12 slot positions as a fixed list.
-- [ ] The shared slot map and the Step 1 List view updated to the new arrangement: upper tier 1–6 and lower tier 7–12, left to right, shown as two rows of 6 cards.
-- [ ] The simple look: light window glass, soft shadow patches under pots, the shelf and the furniture, soft ambient light plus one warm sunlight.
-- [ ] Rendering only when something changes, with screen resolution capped at 2×.
-- [ ] The camera inside the sunroom facing the shelf, able to turn a little, tilt and step closer or back, but never leave the room or go behind the shelf, working with mouse and touch.
-- [ ] A simple placeholder pot in each occupied slot, until Step 3 adds the real models.
-- [ ] Clicking or tapping a plant highlights it and opens the side panel with its photos and details. On phones the panel is a bottom sheet. Selecting another plant switches the panel.
-- [ ] A "List view" toggle between the 3D view and the Step 1 card view.
-- [ ] Automatic switch to the card view if the browser can't show 3D, the 3D view fails to start, or graphics are lost mid-session, each reported to Sentry. `?view=list` forces the card view.
-- [ ] With reduced motion on, no camera glides, damping or idle movement.
-- [ ] Keyboard in 3D: arrow keys turn the camera, + and − zoom, Tab moves between placed plants, and Enter opens a plant's panel.
-- [ ] Tests for this step written and passing.
+- [x] TresJS and Three.js loaded only on greenhouse pages, as a separate bundle, confirmed in the production build.
+- [x] The cozy sunroom built in code: wooden floor, warm walls and ceiling, a wall of big windows, a rug, and an armchair with a side table.
+- [x] One wooden shelf with two tiers of 6 slots against a side wall, lit from the side by the windows, with the 12 slot positions as a fixed list.
+- [x] The shared slot map and the Step 1 List view updated to the new arrangement: upper tier 1–6 and lower tier 7–12, left to right, shown as two rows of 6 cards.
+- [x] The simple look: light window glass, soft shadow patches under pots, the shelf and the furniture, soft ambient light plus one warm sunlight.
+- [x] Rendering only when something changes, with screen resolution capped at 2×.
+- [x] The camera inside the sunroom facing the shelf, able to turn a little, tilt and step closer or back, but never leave the room or go behind the shelf, working with mouse and touch.
+- [x] A simple placeholder pot in each occupied slot, until Step 3 adds the real models.
+- [x] Clicking or tapping a plant highlights it and opens the side panel with its photos and details. On phones the panel is a bottom sheet. Selecting another plant switches the panel.
+- [x] A "List view" toggle between the 3D view and the Step 1 card view.
+- [x] Automatic switch to the card view if the browser can't show 3D, the 3D view fails to start, or graphics are lost mid-session, each reported to Sentry. `?view=list` forces the card view.
+- [x] With reduced motion on, no camera glides, damping or idle movement.
+- [x] Keyboard in 3D: arrow keys turn the camera, + and − zoom, Tab moves between placed plants, and Enter opens a plant's panel.
+- [x] Tests for this step written and passing.
 
 **Done when:** a collector opens `/greenhouse`, finds themselves in a cozy sunroom facing a two-tier shelf with their placed plants as pots, can look around and step closer or back by mouse, touch or keyboard, and can open any plant's panel. The List view shows the same two rows of 6. The marketplace and collection pages don't download any 3D code. A browser with 3D turned off shows the card view.
 
 ### Step 3 — Plant models
 
-**Status:** Not started · **Waits for Step 2**
+**Status:** In review (PR #8)
+
+**Linear:** [LEA-19](https://linear.app/leaf-node/issue/LEA-19)
 
 **Goal:** each plant appears as a recognisable potted-plant model that matches its growth habit and growth stage.
 
 **Checklist**
-- [ ] The model preparation script, re-runnable, that takes the Isa Lousberg models (and the SereinArt Monstera if used for Climbing), recolours them to the app's palette, swaps in the standard terracotta pot, strips unused data and compresses them as `.glb` files.
-- [ ] The six models in the frontend's static files: Upright, Trailing, Climbing, Rosette, Clumping and the default sprout, together under about 1.5 MB.
-- [ ] The server sending each plant's model key, worked out from its growth habit, and the default key for a plant whose custom species name is pending review. If custom names (Personal Collection Step 6) don't exist yet, this falls back to the default only when a species has no growth habit.
-- [ ] Each model scaled by growth stage: Cutting smallest, then Rooted cutting, Juvenile and Mature, with Juvenile size when no stage is set.
-- [ ] Progressive loading: the building first, placeholder pots in occupied slots, then models replacing them as they load, each file loaded once and reused.
-- [ ] The model creators added to the credits on the "About this demo" page, if it exists yet, or noted for when it's built.
-- [ ] Tests for this step written and passing.
+- [x] The source models downloaded from Poly Pizza into a source folder, with any that couldn't be fetched listed for the project owner to download by hand.
+- [x] The model preparation script, re-runnable, that takes the Isa Lousberg models, recolours all leaves to a shared palette of 3–4 greens and each model's own pot terracotta, strips unused data and compresses them as `.glb` files with Meshopt, leaving geometry otherwise unchanged.
+- [x] The Climbing model, built by the script: the pack's pothos vines wound up a simple moss pole, in a pot from the pack.
+- [x] The six models, imported through Vite with content-hashed file names: Upright, Trailing, Climbing, Rosette, Clumping and the default sprout, together under 1.5 MB, enforced by a CI check.
+- [x] The server sending each plant's model key, worked out from its growth habit, and the default key for a plant whose custom species name is pending review. If custom names (Personal Collection Step 6) don't exist yet, this falls back to the default only when a species has no growth habit.
+- [x] Each model scaled by growth stage: Cutting smallest, then Rooted cutting, Juvenile and Mature, with Juvenile size when no stage is set. The whole model scales, pot included. One Mature size fits both tiers, with any board above the top tier removed or raised if it gets in the way.
+- [x] Subtle variation for plants sharing a model: a slightly different palette green and a few percent of size, fixed by plant ID.
+- [x] Progressive loading: the room first, placeholder pots in occupied slots, then models replacing them as they load. Only the layout's models are downloaded, each once, with shared geometry and palette materials reused across plants.
+- [x] Prefetching the 3D bundle and the layout's models when the Greenhouse link is hovered or focused.
+- [x] A credits file next to the models, naming each model's creator, source link and licence, for the "About this demo" page to read when it's built.
+- [x] Tests for this step written and passing.
 
-**Done when:** a greenhouse with a trailing pothos, an upright sansevieria and a plant with a pending custom name shows the matching models, all in terracotta pots, with a Cutting visibly smaller than a Mature plant of the same habit. All the model files together are under about 1.5 MB.
+**Done when:** a greenhouse with a trailing pothos, an upright sansevieria and a plant with a pending custom name shows the matching models, all in terracotta pots, with a Cutting (and its pot) visibly smaller than a Mature plant of the same habit, and two plants of the same habit looking slightly different. Mature plants fit their tier. All the model files together are under about 1.5 MB.
 
 ### Step 4 — Arranging plants in 3D
 
 **Status:** Not started · **Waits for Step 3**
+
+**Linear:** [LEA-20](https://linear.app/leaf-node/issue/LEA-20)
 
 **Goal:** collectors can arrange their greenhouse directly in the 3D view, including rotating plants.
 
@@ -370,6 +389,8 @@ The greenhouse pages are private routes, so they're already protected by the sig
 ### Step 5 — Public greenhouse and sharing
 
 **Status:** Not started · **Waits for Step 4, Accounts Steps 4–5, and Personal Collection Steps 4 and 7**
+
+**Linear:** [LEA-21](https://linear.app/leaf-node/issue/LEA-21)
 
 **Goal:** collectors can make their greenhouse public and share it, and visitors see it read-only without anything private.
 
@@ -393,6 +414,8 @@ The greenhouse pages are private routes, so they're already protected by the sig
 ### Step 6 — Connections, end-to-end journey and polish
 
 **Status:** Not started · **Waits for Steps 1–5** (connections also wait for Personal Collection Step 5 and Accounts Step 6)
+
+**Linear:** [LEA-22](https://linear.app/leaf-node/issue/LEA-22)
 
 **Goal:** the greenhouse stays correct as plants are deleted, sold and accounts removed, and the whole feature works smoothly as one journey.
 

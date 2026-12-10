@@ -1,0 +1,110 @@
+{
+  "pack": {
+    "title": "House Plants set",
+    "creator": "Isa Lousberg",
+    "link": "https://poly.pizza/bundle/House-Plants-set-Kpj32c7VmF",
+    "licence": "CC0"
+  },
+  "models": [
+    {
+      "key": "upright",
+      "sources": [
+        {
+          "name": "Sansevieria Plant",
+          "creator": "Isa Lousberg",
+          "link": "https://poly.pizza/m/pdSNJNVbO9",
+          "licence": "CC0"
+        }
+      ],
+      "madeForLeafNode": []
+    },
+    {
+      "key": "trailing",
+      "sources": [
+        {
+          "name": "Pothos Plant Medium",
+          "creator": "Isa Lousberg",
+          "link": "https://poly.pizza/m/7gVHXckx8I",
+          "licence": "CC0"
+        }
+      ],
+      "madeForLeafNode": []
+    },
+    {
+      "key": "climbing",
+      "sources": [
+        {
+          "name": "Pot B Medium",
+          "creator": "Isa Lousberg",
+          "link": "https://poly.pizza/m/FOLz9Hmr0q",
+          "licence": "CC0"
+        },
+        {
+          "name": "Pothos Vine Large",
+          "creator": "Isa Lousberg",
+          "link": "https://poly.pizza/m/HG1d091bLo",
+          "licence": "CC0"
+        },
+        {
+          "name": "Pothos Vine Medium D",
+          "creator": "Isa Lousberg",
+          "link": "https://poly.pizza/m/KQ6QpSHn4F",
+          "licence": "CC0"
+        },
+        {
+          "name": "Pothos Vine Small",
+          "creator": "Isa Lousberg",
+          "link": "https://poly.pizza/m/r7OrBbIPSk",
+          "licence": "CC0"
+        }
+      ],
+      "madeForLeafNode": [
+        "Moss pole"
+      ]
+    },
+    {
+      "key": "rosette",
+      "sources": [
+        {
+          "name": "Pot C Small",
+          "creator": "Isa Lousberg",
+          "link": "https://poly.pizza/m/PGYbKOPCkz",
+          "licence": "CC0"
+        },
+        {
+          "name": "Succulent",
+          "creator": "Isa Lousberg",
+          "link": "https://poly.pizza/m/3Wh5uc4bdL",
+          "licence": "CC0"
+        }
+      ],
+      "madeForLeafNode": []
+    },
+    {
+      "key": "clumping",
+      "sources": [
+        {
+          "name": "ZZ Plant",
+          "creator": "Isa Lousberg",
+          "link": "https://poly.pizza/m/AhEloSUxKH",
+          "licence": "CC0"
+        }
+      ],
+      "madeForLeafNode": []
+    },
+    {
+      "key": "default",
+      "sources": [
+        {
+          "name": "Pot C Small",
+          "creator": "Isa Lousberg",
+          "link": "https://poly.pizza/m/PGYbKOPCkz",
+          "licence": "CC0"
+        }
+      ],
+      "madeForLeafNode": [
+        "Sprout"
+      ]
+    }
+  ]
+}

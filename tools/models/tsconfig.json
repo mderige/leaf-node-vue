@@ -1,0 +1,16 @@
+// The model tools run directly in Node (type stripping), so they stick to erasable TypeScript
+// syntax and relative imports that spell out their `.ts` extension.
+{
+  "extends": "@tsconfig/node24/tsconfig.json",
+  "include": ["*.ts", "__tests__/**/*"],
+  "compilerOptions": {
+    "lib": ["es2024"],
+    "types": ["node"],
+
+    "noEmit": true,
+    "allowImportingTsExtensions": true,
+    "erasableSyntaxOnly": true,
+    "verbatimModuleSyntax": true,
+    "noUncheckedIndexedAccess": true
+  }
+}

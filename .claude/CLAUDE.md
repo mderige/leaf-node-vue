@@ -23,7 +23,7 @@ Run these from the repo root (Node `^22.18.0 || >=24.12.0`). `dev`, `build` and 
 - `npm run dev:backend`: the API on http://localhost:3000 (`node --watch`), reading `apps/backend/.env`. It needs the database running: `docker compose up -d --wait` (Docker Desktop must be running), then `npm run db:migrate` the first time.
 - `npm run build`: frontend type-check and production build, run in parallel.
 - `npm run test:unit -- HealthBadge`: run test files whose path matches, in every workspace (workspaces without a match still pass). `npm run test:unit -- -t "renders healthy"` filters by test name.
-- `npm run test:e2e -w @leaf-node/frontend`: Playwright across Chromium, Firefox and WebKit. It reuses the dev servers on 5173 and 3000 or starts them, and runs headed unless `CI` is set. Run `npx playwright install` first. It needs the database running and migrated, and the Clerk keys in both env files: `e2e/global.setup.ts` creates a test user (`leaf-node-e2e+clerk_test@example.com`) in the Clerk dev instance if missing, and gives it a profile by sending a signed `user.created` event to the local webhook route. Tests sign in with `@clerk/testing` through `e2e/support/collector.ts`.
+- `npm run test:e2e -w @leaf-node/frontend`: Playwright across Chromium, Firefox and WebKit. It reuses the dev servers on 5173 and 3000 or starts them, and runs headed unless `CI` is set. Don't set `CI` locally to run headless: it also serves the app with `vite preview` on port 4173, and the API only accepts sessions from `FRONTEND_ORIGIN` (5173 in `apps/backend/.env`), so every signed-in test fails with "The e2e collector has no profile". Run `npx playwright install` first. It needs the database running and migrated, and the Clerk keys in both env files: `e2e/global.setup.ts` creates a test user (`leaf-node-e2e+clerk_test@example.com`) in the Clerk dev instance if missing, and gives it a profile by sending a signed `user.created` event to the local webhook route. Tests sign in with `@clerk/testing` through `e2e/support/collector.ts`.
 - `npm run jobs:run -- <job name>` (e.g. `clean-up-photo-uploads`): run a background job once, now, against `DATABASE_URL`, without the API running.
 - `npm run format`: Prettier over each workspace's `src/` (no semicolons, single quotes, 100 columns). Some frontend files, like `router/index.ts`, aren't Prettier-clean, so to avoid unrelated diffs run `npx prettier --write <files>` on just the files you changed.
 - `npm run db:generate -- --name <change>`: write a migration for changes to `apps/backend/src/db/schema.ts`. `npm run db:migrate` applies pending migrations to `DATABASE_URL`. Migrations in `apps/backend/drizzle/` are generated: commit them, never edit them.
@@ -56,6 +56,26 @@ Three workspaces: `apps/frontend` (the Vue app), `apps/backend` (the Express API
 
 **TypeScript and tests**: `noUncheckedIndexedAccess` is on in every workspace, so indexed lookups are `T | undefined`. Unit tests are `*.spec.ts` files in a `__tests__/` folder next to the code they test. Frontend tests are type-checked through `tsconfig.vitest.json`, separately from app code, and e2e specs are in `apps/frontend/e2e/`. Backend tests run the Express app with Supertest against PGlite with the real migrations (`src/testing/database.ts`). `vi.mock('@clerk/express', () => import('../../testing/fakeClerk.ts'))` replaces Clerk's auth with an `x-test-clerk-user-id` header, and `src/testing/webhooks.ts` signs webhook payloads. Tests never call Clerk.
 
+# Product docs
+Linear is the source of truth for the product plan (see Tracking below). The docs in `apps/frontend/src/docs/` mirror it, so the plan can be read offline and in code review: the product specification and the feature list (imported below), and each feature's detailed spec with its build steps in `feature-<name>.md` (for example `feature-Virtual_Greenhouse.md`). Before working on a step, read its Linear issue and its feature's project overview (`get_issue`, `get_project`), and check the work against them.
+
+@../apps/frontend/src/docs/Leaf_Node_Specification.md
+@../apps/frontend/src/docs/features.md
+
+# Tracking (Linear)
+Work is tracked in the Linear team **Leaf Node** (key `LEA`), through the Linear MCP server (`mcp__linear__*` tools, user-scoped). **Linear is the source of truth; the docs mirror it and must always say the same thing.**
+
+- **Projects**: each feature in `features.md` is a Linear project with the same name. Its overview holds the whole feature spec except the steps: User flow and UI overview from `features.md`, then everything in `feature-<name>.md` (Summary, Goals, Requirements, Technical and Not included as collapsible sections, and the Implementation Steps intro without the `### Progress` list). A feature with no spec yet holds its `features.md` entry and its section from `Leaf_Node_Specification.md`.
+- **Issues**: each implementation step is one issue in its feature's project, titled `<Feature> Step N — <step name>` (e.g. `Virtual Greenhouse Step 4 — Arranging plants in 3D`). It holds the whole step except its heading and **Status** line: Goal, the full checklist, Depends on and Done when. Linear's status field replaces the Status line.
+- **Links**: every Linear page starts with a note linking to its doc. Each doc has a `**Linear:**` link under its title, `features.md` has one under each feature, and each step has one under its **Status** line. These link lines exist only in the docs.
+- **Keeping them in sync**: before starting a step, compare its issue and project overview with the doc. If they differ, Linear wins: update the doc on the same branch. Make any change to requirements, checklists or the plan (a step added, split, renamed or dropped) in Linear first, then in the doc, in the same session. Linear writes lists with `*` and `[X]`, so compare content, not formatting.
+- **Starting a step**: move its issue to In Progress. Put the issue ID at the start of the branch name, keeping the usual naming after it: `lea-20-greenhouse-step-4-arranging-plants`.
+- **While working**: tick each checklist item in the issue and in the doc together.
+- **Opening the PR**: put `Closes LEA-<n>` in the description and move the issue to In Review. In the spec, set the step's **Status** to `In review (PR #<n>)`.
+- **When the PR is merged**: move the issue to Done, with every checklist item ticked. Then, in the spec, tick the step in `### Progress`, set its **Status** to `Completed (merged)`, and update "Where things stand" in both the doc and the project overview.
+- **Writing a new feature spec**: put its content into the project overview, create one full issue per step, add the `**Linear:**` links to the doc, and move the project from Backlog to In Progress when its first step starts.
+- Before creating an issue, check with `list_issues` that it doesn't already exist.
+
 # Conventions
 - Always use the Composition API with `<script setup>`. Never use the Options API.
 - Use `defineProps` with full type definitions — either the object form (type, required, validator) or the type-based generic syntax (`defineProps<T>()`). Never use string-only prop arrays.
@@ -75,3 +95,5 @@ After making all changes, always run the following checks and fix any issues bef
 1. **Lint**: `npm run lint` (oxlint, then ESLint; both run with `--fix`, so they rewrite files)
 2. **Type check**: `npm run type-check` (`vue-tsc --build`. Plain `vue-tsc --noEmit` checks nothing here, because `tsconfig.json` only holds project references)
 3. **Tests**: `npm run test:unit` (Vitest)
+
+GitHub Actions (`.github/workflows/ci.yml`) runs the same three checks, then the production build (which also runs the greenhouse models check), on every pull request and push to `main`. It fails if lint's `--fix` changes any file. E2E tests don't run in CI.
