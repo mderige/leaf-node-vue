@@ -24,9 +24,14 @@ const pinkPrincess = samplePlant({
 const plainMonstera = samplePlant({ id: '00000000-0000-4000-8000-000000000003' })
 
 async function openPicker(placedIn = new Map<string, number>()) {
+  const Blank = { render: () => null }
   const router = createRouter({
     history: createMemoryHistory(),
-    routes: [{ path: '/collection/new', name: 'plant-new', component: { render: () => null } }],
+    // '/' is where the router starts; without a route for it, Vue Router warns.
+    routes: [
+      { path: '/', component: Blank },
+      { path: '/collection/new', name: 'plant-new', component: Blank },
+    ],
   })
   const wrapper = mount(GreenhousePlantPicker, {
     props: { open: true, slotNumber: 5, placedIn },

@@ -1,17 +1,20 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
 import { createMemoryHistory, createRouter } from 'vue-router'
-import type { Plant, PlantDeleteResponse, PlantResponse } from '@leaf-node/shared'
+import type { Photo, Plant, PlantDeleteResponse, PlantResponse } from '@leaf-node/shared'
 import { samplePlant } from '@/__tests__/plantFixtures'
 import PlantRecordView from '../PlantRecordView.vue'
 
-// The collection store as the page uses it: the plant being viewed, loading and removing it.
+// The collection store as the page uses it: the plant being viewed, loading and removing it, and
+// its photos, which load with no photos so the photo section shows its empty state.
 const store = await vi.hoisted(async () => {
   const { reactive } = await import('vue')
   return reactive({
     plant: null as Plant | null,
+    photos: null as { plantId: string; photos: Photo[] } | null,
     loadPlant: (() => {}) as unknown as (plantId: string) => Promise<PlantResponse>,
     removePlant: (() => {}) as unknown as (plantId: string) => Promise<PlantDeleteResponse>,
+    loadPhotos: async (): Promise<Photo[]> => [],
   })
 })
 vi.mock('@/stores/collection', () => ({ useCollectionStore: () => store }))
