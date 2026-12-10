@@ -211,7 +211,7 @@ Technical details gathered for this feature, from the specification, earlier fea
 - Each model file loads once and is reused for every plant that shares it. Plants sharing a model reuse **one copy of its geometry and the shared palette materials, each as its own object**. There's no GPU instancing, since 12 plants don't need it and separate objects keep selection, rotation and variation simple.
 - Plants use the **same material type as the room** (MeshStandardMaterial), so everything lights consistently.
 - **Custom models later:** the app only needs the six model files (Upright, Trailing, Climbing, Rosette, Clumping, default). Custom models, made in Blender or generated in code, can replace them after v1 by swapping those files and re-running the preparation script.
-- CC0 needs no credit, but the model creators are credited on the "About this demo" page alongside the photographers. That page doesn't exist yet, so the credits are kept in a credits file next to the models, and the "About this demo" page reads them when it's built (see demo-photos-prompt.md).
+- CC0 needs no credit, but the model creators are credited on the "About this demo" page alongside the photographers. That page doesn't exist yet, so the credits are kept in a credits file next to the models, and the "About this demo" page reads them when it's built (see the Demo Content feature).
 
 **Loading**
 - The room appears first, then a simple placeholder pot shows in each occupied slot until its plant model has loaded.
