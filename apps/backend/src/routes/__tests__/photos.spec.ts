@@ -326,10 +326,11 @@ describe('checking files', () => {
     expect(await storedFileCount()).toBe(0)
   })
 
+  // Storing 10 MB in PGlite can take over 5 seconds on a CI runner.
   it('accepts a file of exactly 10 MB', async () => {
     const photo = await addPhoto(fernPlant, fakeFile.jpeg(PHOTO_MAX_BYTES))
     expect(photo.sizeBytes).toBe(PHOTO_MAX_BYTES)
-  })
+  }, 20_000)
 
   it.each([
     ['a PNG declared as a JPEG', 'image/jpeg', fakeFile.png()],
