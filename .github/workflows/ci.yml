@@ -1,0 +1,44 @@
+# Lint, type-check, unit tests and the production build, for every pull request and push to main.
+# The build also runs the models check (apps/frontend/build/modelsCheck.ts), which fails if a
+# greenhouse model file is missing, the files go over their size budget, or a file name has no hash.
+# E2E tests are not run here: they need the database and Clerk keys.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      # Lint runs with --fix, so a fixable problem changes files instead of failing.
+      # Failing on any change keeps unfixed code out of main.
+      - name: Lint
+        run: |
+          npm run lint
+          git diff --exit-code
+
+      - name: Type-check
+        run: npm run type-check
+
+      - name: Unit tests
+        run: npm run test:unit
+
+      # build-only, because the frontend's build script would type-check again.
+      - name: Build
+        run: npm run build-only -w @leaf-node/frontend

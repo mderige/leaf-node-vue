@@ -95,3 +95,5 @@ After making all changes, always run the following checks and fix any issues bef
 1. **Lint**: `npm run lint` (oxlint, then ESLint; both run with `--fix`, so they rewrite files)
 2. **Type check**: `npm run type-check` (`vue-tsc --build`. Plain `vue-tsc --noEmit` checks nothing here, because `tsconfig.json` only holds project references)
 3. **Tests**: `npm run test:unit` (Vitest)
+
+GitHub Actions (`.github/workflows/ci.yml`) runs the same three checks, then the production build (which also runs the greenhouse models check), on every pull request and push to `main`. It fails if lint's `--fix` changes any file. E2E tests don't run in CI.

@@ -202,7 +202,7 @@ Technical details gathered for this feature, from the specification, earlier fea
   - Climbing: the pack's pothos vines wound up a simple moss pole made in code, so it matches the style of the other models
   - Default (pending custom names): a plain pot with a small sprout
 - **Pots:** each model keeps **its own pot from the pack, recoloured terracotta**, so pot shapes vary a little from plant to plant. The default sprout and the Climbing model use pots from the same pack.
-- **Size by growth stage:** each model is scaled by growth stage, smallest for a Cutting, then Rooted cutting, Juvenile and Mature. Plants with no growth stage use Juvenile size. The whole model scales, pot included, so a Cutting sits in a small pot. **There's one Mature size for both tiers**, set so the tallest model, pot included, fits the tighter tier's space, so a plant never changes size when moved. The other stages scale down from there. If the shelf has a board above the top tier that would get in the way, it's removed or raised so plants have room.
+- **Size by growth stage:** each model is scaled by growth stage, smallest for a Cutting, then Rooted cutting, Juvenile and Mature. Plants with no growth stage use Juvenile size. The whole model scales, pot included, so a Cutting sits in a small pot. **There's one Mature size for both tiers**, set so the tallest model, pot included, fits the tighter tier's space, so a plant never changes size when moved. The other stages scale down from there. Each model's Mature size is also capped so its spread stays within 0.5 m and its pot within 0.28 m wide. Smaller plant types, such as the succulent and the sprout, therefore stay below the full Mature height instead of getting oversized pots. If the shelf has a board above the top tier that would get in the way, it's removed or raised so plants have room.
 - A plant whose custom species name is pending review uses the default model, then switches once the name is approved or merged.
 - A one-off, re-runnable script prepares the models: recolouring all leaves to a **shared palette of 3–4 greens** from the app's palette, so the shelf looks like one cohesive set; recolouring each model's own pot terracotta; building the Climbing model (pothos vines wound up a moss pole); stripping unused data; and compressing them as `.glb` files with **Meshopt** (small files, fast to decode, tiny decoder). Geometry is otherwise **left as the artist made it**: no merging, quantizing or simplifying. The budget is under **1.5 MB** for all six files together, enforced by a CI check.
 - **Sourcing:** Claude Code tries to download the chosen models from Poly Pizza into a source folder. Any it can't fetch, it lists, and the project owner downloads those by hand. The source files are kept in the repo so the script can be re-run.
@@ -353,17 +353,17 @@ The greenhouse pages are private routes, so they're already protected by the sig
 **Goal:** each plant appears as a recognisable potted-plant model that matches its growth habit and growth stage.
 
 **Checklist**
-- [ ] The source models downloaded from Poly Pizza into a source folder, with any that couldn't be fetched listed for the project owner to download by hand.
-- [ ] The model preparation script, re-runnable, that takes the Isa Lousberg models, recolours all leaves to a shared palette of 3–4 greens and each model's own pot terracotta, strips unused data and compresses them as `.glb` files with Meshopt, leaving geometry otherwise unchanged.
-- [ ] The Climbing model, built by the script: the pack's pothos vines wound up a simple moss pole, in a pot from the pack.
+- [x] The source models downloaded from Poly Pizza into a source folder, with any that couldn't be fetched listed for the project owner to download by hand.
+- [x] The model preparation script, re-runnable, that takes the Isa Lousberg models, recolours all leaves to a shared palette of 3–4 greens and each model's own pot terracotta, strips unused data and compresses them as `.glb` files with Meshopt, leaving geometry otherwise unchanged.
+- [x] The Climbing model, built by the script: the pack's pothos vines wound up a simple moss pole, in a pot from the pack.
 - [ ] The six models, imported through Vite with content-hashed file names: Upright, Trailing, Climbing, Rosette, Clumping and the default sprout, together under 1.5 MB, enforced by a CI check.
-- [ ] The server sending each plant's model key, worked out from its growth habit, and the default key for a plant whose custom species name is pending review. If custom names (Personal Collection Step 6) don't exist yet, this falls back to the default only when a species has no growth habit.
-- [ ] Each model scaled by growth stage: Cutting smallest, then Rooted cutting, Juvenile and Mature, with Juvenile size when no stage is set. The whole model scales, pot included. One Mature size fits both tiers, with any board above the top tier removed or raised if it gets in the way.
-- [ ] Subtle variation for plants sharing a model: a slightly different palette green and a few percent of size, fixed by plant ID.
-- [ ] Progressive loading: the room first, placeholder pots in occupied slots, then models replacing them as they load. Only the layout's models are downloaded, each once, with shared geometry and palette materials reused across plants.
-- [ ] Prefetching the 3D bundle and the layout's models when the Greenhouse link is hovered or focused.
-- [ ] A credits file next to the models, naming each model's creator, source link and licence, for the "About this demo" page to read when it's built.
-- [ ] Tests for this step written and passing.
+- [x] The server sending each plant's model key, worked out from its growth habit, and the default key for a plant whose custom species name is pending review. If custom names (Personal Collection Step 6) don't exist yet, this falls back to the default only when a species has no growth habit.
+- [x] Each model scaled by growth stage: Cutting smallest, then Rooted cutting, Juvenile and Mature, with Juvenile size when no stage is set. The whole model scales, pot included. One Mature size fits both tiers, with any board above the top tier removed or raised if it gets in the way.
+- [x] Subtle variation for plants sharing a model: a slightly different palette green and a few percent of size, fixed by plant ID.
+- [x] Progressive loading: the room first, placeholder pots in occupied slots, then models replacing them as they load. Only the layout's models are downloaded, each once, with shared geometry and palette materials reused across plants.
+- [x] Prefetching the 3D bundle and the layout's models when the Greenhouse link is hovered or focused.
+- [x] A credits file next to the models, naming each model's creator, source link and licence, for the "About this demo" page to read when it's built.
+- [x] Tests for this step written and passing.
 
 **Done when:** a greenhouse with a trailing pothos, an upright sansevieria and a plant with a pending custom name shows the matching models, all in terracotta pots, with a Cutting (and its pot) visibly smaller than a Mature plant of the same habit, and two plants of the same habit looking slightly different. Mature plants fit their tier. All the model files together are under about 1.5 MB.
 
