@@ -1,5 +1,7 @@
 # Accounts & Collector Profiles
 
+**Linear:** [Accounts & Collector Profiles](https://linear.app/leaf-node/project/accounts-and-collector-profiles-58f3127e2e89) — the source of truth; this file mirrors it.
+
 ## Summary
 
 Accounts & Collector Profiles is how a collector joins Leaf Node and presents themselves to other collectors. A collector creates an account, chooses a unique username, and keeps a simple profile with a name, avatar, and short bio. The profile is their public face: it shows the plants, greenhouse, and listings they have chosen to make public. Everything starts private, and the collector stays in control of what others can see, which units temperatures appear in, and whether their account exists at all.
@@ -244,6 +246,8 @@ Some parts of this feature show content owned by later features: public plants, 
 
 **Status:** Completed
 
+**Linear:** [LEA-2](https://linear.app/leaf-node/issue/LEA-2)
+
 **Goal:** a new collector can create an account, sign in and sign out, and gets a profile record.
 
 **Checklist**
@@ -261,6 +265,8 @@ Some parts of this feature show content owned by later features: public plants, 
 
 **Status:** Completed
 
+**Linear:** [LEA-3](https://linear.app/leaf-node/issue/LEA-3)
+
 **Goal:** every collector has a valid, unique username before using the app.
 
 **Checklist**
@@ -275,6 +281,8 @@ Some parts of this feature show content owned by later features: public plants, 
 ### Step 3 — Edit profile and settings
 
 **Status:** Completed
+
+**Linear:** [LEA-4](https://linear.app/leaf-node/issue/LEA-4)
 
 **Goal:** collectors can manage their own profile and preferences.
 
@@ -292,6 +300,8 @@ Some parts of this feature show content owned by later features: public plants, 
 
 **Status:** Not started
 
+**Linear:** [LEA-5](https://linear.app/leaf-node/issue/LEA-5)
+
 **Goal:** anyone can view a collector's public profile, and private content is protected on the server.
 
 **Checklist**
@@ -308,6 +318,8 @@ Some parts of this feature show content owned by later features: public plants, 
 
 **Status:** Not started
 
+**Linear:** [LEA-6](https://linear.app/leaf-node/issue/LEA-6)
+
 **Goal:** profiles can be reported, and administrators can act on reports.
 
 **Checklist**
@@ -323,6 +335,8 @@ Some parts of this feature show content owned by later features: public plants, 
 ### Step 6 — Account deletion
 
 **Status:** Not started
+
+**Linear:** [LEA-7](https://linear.app/leaf-node/issue/LEA-7)
 
 **Goal:** a collector can delete their account and everything in it.
 
@@ -341,6 +355,8 @@ Some parts of this feature show content owned by later features: public plants, 
 ### Step 7 — End-to-end journey and polish
 
 **Status:** Not started
+
+**Linear:** [LEA-8](https://linear.app/leaf-node/issue/LEA-8)
 
 **Goal:** the whole feature works smoothly as one journey.
 

@@ -1,5 +1,7 @@
 # Personal Collection
 
+**Linear:** [Personal Collection](https://linear.app/leaf-node/project/personal-collection-8932cf686fa6) — the source of truth; this file mirrors it.
+
 ## Summary
 
 Personal Collection is each collector's private record of the individual plants they own. Every plant gets its own record: what it is, what makes it distinctive, where and when it came from, photos, notes, what it cost, and a care log of watering, repotting and feeding. The collection is the source of truth for each specimen. The greenhouse displays plants from it, listings are created from it, and a plant sold through the marketplace arrives in the buyer's collection.
@@ -282,7 +284,7 @@ Extras that are easy to add while building this feature but are **not** wanted. 
 
 The feature is built in eight steps, in this order. Each step ends with something a collector can use and test, and each is small enough to review as one piece of work.
 
-**Where things stand:** Accounts & Collector Profiles Steps 1–3 (sign-up, usernames, and profile settings) are complete. Steps 1–5 below depend only on those, so they can start now. Steps 6 and 7 wait for later Accounts steps, as noted on each step:
+**Where things stand:** Accounts & Collector Profiles Steps 1–3 (sign-up, usernames, and profile settings) are complete. Steps 1 and 2 below (species list and plant records, plant photos) are complete and merged, and Steps 3–5 depend only on those, so they can start now. Steps 6 and 7 wait for later Accounts steps, as noted on each step:
 - **Accounts Step 4** (public profile and the shared permission rules) is needed for public plants on the profile.
 - **Accounts Step 5** (admin role, reports queue and suspension) is needed for admin review, photo reports and blocking suspended collectors.
 
@@ -292,8 +294,8 @@ Some parts of this feature connect to later features: the greenhouse, sensors, l
 
 ### Progress
 
-- [ ] Step 1 — Species list and plant records
-- [ ] Step 2 — Plant photos
+- [x] Step 1 — Species list and plant records
+- [x] Step 2 — Plant photos
 - [ ] Step 3 — Care log
 - [ ] Step 4 — Collection overview
 - [ ] Step 5 — Deleting plants and connections to selling
@@ -303,52 +305,58 @@ Some parts of this feature connect to later features: the greenhouse, sensors, l
 
 ### Step 1 — Species list and plant records
 
-**Status:** Not started · **Ready to start**
+**Status:** Completed (merged)
+
+**Linear:** [LEA-9](https://linear.app/leaf-node/issue/LEA-9)
 
 **Goal:** a collector can add plants to their collection, view them, edit them and remove them.
 
 **Checklist**
-- [ ] The species and cultivars tables, with the curated starter set (about 150 species to begin, each with genus, growth habit and suggested care ranges) loaded from a data file by a seed script that is safe to run more than once.
-- [ ] The plants table and its migration, owned by a collector.
-- [ ] An "Add plant" form with:
-  - [ ] species and cultivar pickers (search as you type, with fuzzy matching);
-  - [ ] nickname and notes;
-  - [ ] growth stage (Cutting, Rooted cutting, Juvenile, Mature);
-  - [ ] node count, and variegation (None, Light, Medium, Heavy, Unstable) with an optional note;
-  - [ ] acquisition date (a plain date) and source;
-  - [ ] price paid and estimated value, in US dollars, stored as whole cents.
-- [ ] Forms built with shadcn-vue and the shared Zod schemas, with species required, every other field optional, and the agreed limits.
-- [ ] The display name rule: nickname, or else common name plus cultivar.
-- [ ] A plant record page showing those details, with edit and remove.
-- [ ] One shared "must own this plant" check on the server, returning not found for other collectors' plants, written so it can move into the shared permission rules when Accounts Step 4 builds them.
-- [ ] Tests for this step written and passing.
+- [x] The species and cultivars tables, with the curated starter set (about 150 species to begin, each with genus, growth habit and suggested care ranges) loaded from a data file by a seed script that is safe to run more than once.
+- [x] The plants table and its migration, owned by a collector.
+- [x] An "Add plant" form with:
+  - [x] species and cultivar pickers (search as you type, with fuzzy matching);
+  - [x] nickname and notes;
+  - [x] growth stage (Cutting, Rooted cutting, Juvenile, Mature);
+  - [x] node count, and variegation (None, Light, Medium, Heavy, Unstable) with an optional note;
+  - [x] acquisition date (a plain date) and source;
+  - [x] price paid and estimated value, in US dollars, stored as whole cents.
+- [x] Forms built with shadcn-vue and the shared Zod schemas, with species required, every other field optional, and the agreed limits.
+- [x] The display name rule: nickname, or else common name plus cultivar.
+- [x] A plant record page showing those details, with edit and remove.
+- [x] One shared "must own this plant" check on the server, returning not found for other collectors' plants, written so it can move into the shared permission rules when Accounts Step 4 builds them.
+- [x] Tests for this step written and passing.
 
 **Done when:** a signed-in collector can add a plant from the species list, see it on its own page, edit any field, and remove it. Another collector can't open or change it.
 
 ### Step 2 — Plant photos
 
-**Status:** Not started · **Ready to start** (after Step 1)
+**Status:** Completed (merged)
+
+**Linear:** [LEA-10](https://linear.app/leaf-node/issue/LEA-10)
 
 **Goal:** collectors can add, view and remove photos of each plant.
 
 **Checklist**
-- [ ] The photo storage connection point, with a PostgreSQL version for v1: photo details in one table, file data in another.
-- [ ] The upload steps S3 will use later: request an upload address from the API, send the file, confirm it belongs to the plant.
-- [ ] In the browser before upload: HEIC converted to JPEG, and every image re-saved to remove location data and camera details.
-- [ ] Limits of 10 photos per plant and 10 MB per photo, and JPEG, PNG and WebP only on the server, with clear messages when a limit is reached.
-- [ ] Photos served through the API, with permission checked on every request.
-- [ ] The PostgreSQL-backed job queue, set up where Accounts Step 6 can reuse it, and a daily cleanup job for uploads never attached to a plant.
-- [ ] A photo gallery on the plant record, reordered by drag-and-drop or "move earlier/later" buttons. The first photo is the cover, used in the collection.
-- [ ] Removing a photo, which also deletes its file from photo storage.
-- [ ] Deleting a plant also deletes its photos and their file data, in one operation.
-- [ ] Upload addresses valid for 15 minutes and single-use; unconfirmed uploads count toward the 10-photo limit; file contents checked against the declared type; photos served with private caching.
-- [ ] Tests for this step written and passing.
+- [x] The photo storage connection point, with a PostgreSQL version for v1: photo details in one table, file data in another.
+- [x] The upload steps S3 will use later: request an upload address from the API, send the file, confirm it belongs to the plant.
+- [x] In the browser before upload: HEIC converted to JPEG, and every image re-saved to remove location data and camera details.
+- [x] Limits of 10 photos per plant and 10 MB per photo, and JPEG, PNG and WebP only on the server, with clear messages when a limit is reached.
+- [x] Photos served through the API, with permission checked on every request.
+- [x] The PostgreSQL-backed job queue, set up where Accounts Step 6 can reuse it, and a daily cleanup job for uploads never attached to a plant.
+- [x] A photo gallery on the plant record, reordered by drag-and-drop or "move earlier/later" buttons. The first photo is the cover, used in the collection.
+- [x] Removing a photo, which also deletes its file from photo storage.
+- [x] Deleting a plant also deletes its photos and their file data, in one operation.
+- [x] Upload addresses valid for 15 minutes and single-use; unconfirmed uploads count toward the 10-photo limit; file contents checked against the declared type; photos served with private caching.
+- [x] Tests for this step written and passing.
 
 **Done when:** a collector can upload up to 10 photos to a plant, reorder them to choose the cover, and remove any of them. An 11th photo, or one over 10 MB, is refused with a clear message. A test photo with GPS data is stored without its location, and an iPhone HEIC photo uploads and displays.
 
 ### Step 3 — Care log
 
-**Status:** Not started · **Ready to start** (after Step 1)
+**Status:** Not started · **Ready to start**
+
+**Linear:** [LEA-11](https://linear.app/leaf-node/issue/LEA-11)
 
 **Goal:** collectors can keep a care log for each plant.
 
@@ -365,6 +373,8 @@ Some parts of this feature connect to later features: the greenhouse, sensors, l
 
 **Status:** Not started · **Ready to start** (after Step 2, for cover photos)
 
+**Linear:** [LEA-12](https://linear.app/leaf-node/issue/LEA-12)
+
 **Goal:** collectors can see their whole collection at a glance and choose which plants are public.
 
 **Checklist**
@@ -380,6 +390,8 @@ Some parts of this feature connect to later features: the greenhouse, sensors, l
 ### Step 5 — Deleting plants and connections to selling
 
 **Status:** Not started · **Ready to start** (after Steps 2 and 3)
+
+**Linear:** [LEA-13](https://linear.app/leaf-node/issue/LEA-13)
 
 **Goal:** deleting a plant follows the agreed rules, and the collection is ready for the greenhouse, listings and sales.
 
@@ -400,6 +412,8 @@ Some parts of this feature connect to later features: the greenhouse, sensors, l
 
 **Status:** Not started · **Waits for Accounts Step 5** (admin role and account status)
 
+**Linear:** [LEA-14](https://linear.app/leaf-node/issue/LEA-14)
+
 **Goal:** collectors can add plants whose species isn't listed, administrators can review those names, and suspended collectors can't change their collection.
 
 **Checklist**
@@ -416,6 +430,8 @@ Some parts of this feature connect to later features: the greenhouse, sensors, l
 
 **Status:** Not started · **Waits for Accounts Steps 4 and 5** (public profile, shared permission rules and reports queue)
 
+**Linear:** [LEA-15](https://linear.app/leaf-node/issue/LEA-15)
+
 **Goal:** public plants appear on the collector's profile, public photos can be reported, and private plants stay private.
 
 **Checklist**
@@ -430,6 +446,8 @@ Some parts of this feature connect to later features: the greenhouse, sensors, l
 ### Step 8 — End-to-end journey and polish
 
 **Status:** Not started · **Waits for Steps 1–7**
+
+**Linear:** [LEA-16](https://linear.app/leaf-node/issue/LEA-16)
 
 **Goal:** the whole feature works smoothly as one journey, on desktop, tablet and phone.
 

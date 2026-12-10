@@ -1,5 +1,7 @@
 # Virtual Greenhouse
 
+**Linear:** [Virtual Greenhouse](https://linear.app/leaf-node/project/virtual-greenhouse-5714379d8564) — the source of truth; this file mirrors it.
+
 ## Summary
 
 Every collector has a personal 3D greenhouse where they display plants from their collection. It's set inside a cozy house sunroom, with one wooden shelf of two tiers holding 12 fixed slots. Collectors place, rotate and remove plants without changing their collection records, and the layout is saved, so it looks the same on every visit.
@@ -271,7 +273,7 @@ The greenhouse is built List view first: Step 1 delivers a working greenhouse as
 
 The greenhouse pages are private routes, so they're already protected by the sign-in and username guards from Accounts Steps 1–2. Featuring plants, sensors and live readings come with later features. Until then, the steps below build the connection points and show a "no live data" state.
 
-**Where things stand:** Step 1 (greenhouse layout and List view) is complete and merged. Step 2 (3D greenhouse scene) is complete, including the follow-up update that switched it from the original glass greenhouse to the cozy sunroom with one two-tier shelf. Step 3 can start now.
+**Where things stand:** Step 1 (greenhouse layout and List view) is complete and merged. Step 2 (3D greenhouse scene) is complete, including the follow-up update that switched it from the original glass greenhouse to the cozy sunroom with one two-tier shelf. Step 3 (plant models) is in review in PR #8.
 - Saving a layout goes through `requireActiveCollector`, which refuses suspended collectors with a 403. The check it uses, `isSuspended` in `apps/backend/src/accountStatus.ts`, is a placeholder that always returns false until Accounts Step 5 adds account status.
 - The greenhouse page has been checked in a browser while signed in: placing, moving, Done, refresh and Cancel all work.
 
@@ -287,6 +289,8 @@ The greenhouse pages are private routes, so they're already protected by the sig
 ### Step 1 — Greenhouse layout and List view
 
 **Status:** Completed (merged)
+
+**Linear:** [LEA-17](https://linear.app/leaf-node/issue/LEA-17)
 
 **Goal:** a collector can arrange plants from their collection on 12 shelf slots, shown as cards, and the layout is saved.
 
@@ -318,6 +322,8 @@ The greenhouse pages are private routes, so they're already protected by the sig
 
 **Status:** Completed
 
+**Linear:** [LEA-18](https://linear.app/leaf-node/issue/LEA-18)
+
 **Goal:** the collector's greenhouse appears as a 3D space they can look around, with the List view as a toggle and fallback.
 
 **Checklist**
@@ -340,7 +346,9 @@ The greenhouse pages are private routes, so they're already protected by the sig
 
 ### Step 3 — Plant models
 
-**Status:** Not started · **Ready to start**
+**Status:** In review (PR #8)
+
+**Linear:** [LEA-19](https://linear.app/leaf-node/issue/LEA-19)
 
 **Goal:** each plant appears as a recognisable potted-plant model that matches its growth habit and growth stage.
 
@@ -363,6 +371,8 @@ The greenhouse pages are private routes, so they're already protected by the sig
 
 **Status:** Not started · **Waits for Step 3**
 
+**Linear:** [LEA-20](https://linear.app/leaf-node/issue/LEA-20)
+
 **Goal:** collectors can arrange their greenhouse directly in the 3D view, including rotating plants.
 
 **Checklist**
@@ -379,6 +389,8 @@ The greenhouse pages are private routes, so they're already protected by the sig
 ### Step 5 — Public greenhouse and sharing
 
 **Status:** Not started · **Waits for Step 4, Accounts Steps 4–5, and Personal Collection Steps 4 and 7**
+
+**Linear:** [LEA-21](https://linear.app/leaf-node/issue/LEA-21)
 
 **Goal:** collectors can make their greenhouse public and share it, and visitors see it read-only without anything private.
 
@@ -402,6 +414,8 @@ The greenhouse pages are private routes, so they're already protected by the sig
 ### Step 6 — Connections, end-to-end journey and polish
 
 **Status:** Not started · **Waits for Steps 1–5** (connections also wait for Personal Collection Step 5 and Accounts Step 6)
+
+**Linear:** [LEA-22](https://linear.app/leaf-node/issue/LEA-22)
 
 **Goal:** the greenhouse stays correct as plants are deleted, sold and accounts removed, and the whole feature works smoothly as one journey.
 
