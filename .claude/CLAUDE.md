@@ -72,7 +72,8 @@ Work is tracked in the Linear team **Leaf Node** (key `LEA`), through the Linear
 - **Starting a step**: move its issue to In Progress. Put the issue ID at the start of the branch name, keeping the usual naming after it: `lea-20-greenhouse-step-4-arranging-plants`.
 - **While working**: tick each checklist item in the issue and in the doc together.
 - **Opening the PR**: put `Closes LEA-<n>` in the description and move the issue to In Review. In the spec, set the step's **Status** to `In review (PR #<n>)`.
-- **When the PR is merged**: move the issue to Done, with every checklist item ticked. Then, in the spec, tick the step in `### Progress`, set its **Status** to `Completed (merged)`, and update "Where things stand" in both the doc and the project overview.
+- **Before merging**: when the project owner says the PR is ready to merge, close out the step in the PR itself, so `main` never needs a follow-up docs PR. Add one last commit to the step's branch that ticks the step in `### Progress`, sets its **Status** to `Completed (merged)`, sets the next step's **Status** to ready to start if nothing else blocks it, and updates "Where things stand". Make the same "Where things stand" update in the project overview at the same time. Every checklist item must already be ticked in the issue and the doc. If the PR changes again or isn't merged, revert that commit.
+- **When the PR is merged**: Linear moves the issue to Done on its own, through `Closes LEA-<n>`. Check that it did. Pushing to a PR's branch can move the issue back to In Progress, and the merge fixes that.
 - **Writing a new feature spec**: put its content into the project overview, create one full issue per step, add the `**Linear:**` links to the doc, and move the project from Backlog to In Progress when its first step starts.
 - Before creating an issue, check with `list_issues` that it doesn't already exist.
 

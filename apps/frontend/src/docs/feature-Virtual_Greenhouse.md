@@ -273,15 +273,17 @@ The greenhouse is built List view first: Step 1 delivers a working greenhouse as
 
 The greenhouse pages are private routes, so they're already protected by the sign-in and username guards from Accounts Steps 1–2. Featuring plants, sensors and live readings come with later features. Until then, the steps below build the connection points and show a "no live data" state.
 
-**Where things stand:** Step 1 (greenhouse layout and List view) is complete and merged. Step 2 (3D greenhouse scene) is complete, including the follow-up update that switched it from the original glass greenhouse to the cozy sunroom with one two-tier shelf. Step 3 (plant models) is in review in PR #8.
+**Where things stand:** Step 1 (greenhouse layout and List view) is complete and merged. Step 2 (3D greenhouse scene) is complete, including the follow-up update that switched it from the original glass greenhouse to the cozy sunroom with one two-tier shelf. Step 3 (plant models) is complete and merged: each plant shows a model for its growth habit, sized by growth stage, loaded progressively and prefetched from the Greenhouse link. Step 4 can start now.
 - Saving a layout goes through `requireActiveCollector`, which refuses suspended collectors with a 403. The check it uses, `isSuspended` in `apps/backend/src/accountStatus.ts`, is a placeholder that always returns false until Accounts Step 5 adds account status.
 - The greenhouse page has been checked in a browser while signed in: placing, moving, Done, refresh and Cancel all work.
+- A plant whose custom species name is pending review doesn't get the default model yet: custom names come with Personal Collection Step 6, which adds that check to `modelKeyForSpecies`. Until then, only a species with no growth habit uses the default model.
+- The cache headers for the model files and other assets, in `customHttp.yml`, are checked on the first Amplify deploy ([LEA-23](https://linear.app/leaf-node/issue/LEA-23)).
 
 ### Progress
 
 - [x] Step 1 — Greenhouse layout and List view
 - [x] Step 2 — 3D greenhouse scene
-- [ ] Step 3 — Plant models
+- [x] Step 3 — Plant models
 - [ ] Step 4 — Arranging plants in 3D
 - [ ] Step 5 — Public greenhouse and sharing
 - [ ] Step 6 — Connections, end-to-end journey and polish
@@ -346,7 +348,7 @@ The greenhouse pages are private routes, so they're already protected by the sig
 
 ### Step 3 — Plant models
 
-**Status:** In review (PR #8)
+**Status:** Completed (merged)
 
 **Linear:** [LEA-19](https://linear.app/leaf-node/issue/LEA-19)
 
@@ -369,7 +371,7 @@ The greenhouse pages are private routes, so they're already protected by the sig
 
 ### Step 4 — Arranging plants in 3D
 
-**Status:** Not started · **Waits for Step 3**
+**Status:** Not started · **Ready to start**
 
 **Linear:** [LEA-20](https://linear.app/leaf-node/issue/LEA-20)
 
