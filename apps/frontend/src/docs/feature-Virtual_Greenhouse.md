@@ -371,7 +371,7 @@ The greenhouse pages are private routes, so they're already protected by the sig
 
 ### Step 4 — Arranging plants in 3D
 
-**Status:** Not started · **Ready to start**
+**Status:** In review (PR #10)
 
 **Linear:** [LEA-20](https://linear.app/leaf-node/issue/LEA-20)
 
