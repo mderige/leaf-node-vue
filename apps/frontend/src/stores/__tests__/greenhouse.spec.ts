@@ -138,6 +138,46 @@ describe('greenhouse store', () => {
     expect(store.hasUnsavedChanges).toBe(false)
   })
 
+  it('turns a plant one step at a time, wrapping round after 7', async () => {
+    const store = await loadedStore()
+    store.startEditing()
+
+    expect(store.rotate(8, 'right')).toBe(7)
+    expect(store.rotate(8, 'left')).toBe(0)
+    expect(store.rotate(8, 'left')).toBe(1)
+    expect(store.rotate(1, 'left')).toBe(4)
+
+    expect(layoutOf(store)).toEqual([
+      [1, 'Fern', 4],
+      [8, 'Pothos', 1],
+    ])
+    expect(store.hasUnsavedChanges).toBe(true)
+    expect(store.greenhouse?.slots.map((slot) => slot.rotationStep)).toEqual([3, 0])
+  })
+
+  it('brings a plant back to where it started after 8 turns the same way', async () => {
+    const store = await loadedStore()
+    store.startEditing()
+
+    const steps = Array.from({ length: 8 }, () => store.rotate(1, 'right'))
+
+    expect(steps).toEqual([2, 1, 0, 7, 6, 5, 4, 3])
+    expect(store.hasUnsavedChanges).toBe(false)
+  })
+
+  it('turns nothing in an empty slot or while Edit layout is off', async () => {
+    const store = await loadedStore()
+
+    expect(store.rotate(1, 'left')).toBeNull()
+    store.startEditing()
+    expect(store.rotate(2, 'left')).toBeNull()
+
+    expect(layoutOf(store)).toEqual([
+      [1, 'Fern', 3],
+      [8, 'Pothos', 0],
+    ])
+  })
+
   it('cancelling restores the saved layout', async () => {
     const store = await loadedStore()
     store.startEditing()

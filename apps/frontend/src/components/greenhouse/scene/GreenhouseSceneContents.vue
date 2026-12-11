@@ -3,7 +3,7 @@ import { computed, nextTick, onUnmounted, shallowReactive, useTemplateRef, watch
 import { useTres } from '@tresjs/core'
 import { OrbitControls } from '@tresjs/cientos'
 import { usePreferredReducedMotion } from '@vueuse/core'
-import type { GreenhouseSlot, ModelKey } from '@leaf-node/shared'
+import { GREENHOUSE_SLOTS, type GreenhouseSlot, type ModelKey } from '@leaf-node/shared'
 import {
   CAMERA_FOV,
   CAMERA_LIMITS,
@@ -13,6 +13,7 @@ import {
   DEFAULT_CAMERA_VIEW,
 } from '@/lib/greenhouse3d/camera'
 import { modelKeysInLayout } from '@/lib/greenhouse3d/modelFiles'
+import EmptySlotMarker from './EmptySlotMarker.vue'
 import GreenhouseRoom from './GreenhouseRoom.vue'
 import { createModelLibrary, type LoadedModel } from './modelLibrary'
 import { createSceneAssets } from './sceneAssets'
@@ -26,11 +27,15 @@ import ShelfPlant from './ShelfPlant.vue'
  * The room shows straight away, with a placeholder pot for each plant. Only the models the layout
  * uses are downloaded, each once, and each plant swaps its placeholder for its model as it
  * arrives. A model that fails to load is reported, and its plants keep their placeholders.
+ *
+ * In Edit layout, each empty slot shows a "+" marker that asks to add a plant there.
  */
 const props = defineProps<{
   slots: readonly GreenhouseSlot[]
+  /** Edit layout is on: empty slots show a "+" marker. */
+  editing: boolean
   selectedSlotNumber: number | null
-  /** The plant focused through the hidden plant buttons. */
+  /** The slot focused through the hidden slot buttons. */
   focusedSlotNumber: number | null
   /** The last camera key pressed; `seq` changes with every press, even of the same key. */
   cameraKey: { key: string; seq: number } | null
@@ -38,6 +43,8 @@ const props = defineProps<{
 
 const emit = defineEmits<{
   select: [slotNumber: number]
+  /** An empty slot's marker was chosen, in Edit layout. */
+  add: [slotNumber: number]
   hover: [hovering: boolean]
 }>()
 
@@ -85,11 +92,18 @@ const damping = computed(() => reducedMotion.value !== 'reduce')
 
 const initialPosition = cameraPosition(DEFAULT_CAMERA_VIEW)
 
+/** The empty slots, which show a "+" marker in Edit layout. */
+const emptySlotNumbers = computed(() => {
+  if (!props.editing) return []
+  const occupied = new Set(props.slots.map((slot) => slot.slotNumber))
+  return GREENHOUSE_SLOTS.map((place) => place.slotNumber).filter((n) => !occupied.has(n))
+})
+
 /** The keyboard focus shows its plant's label first; otherwise the selected plant's. */
 const labelledSlotNumber = computed(() => props.focusedSlotNumber ?? props.selectedSlotNumber)
 
 watch(
-  () => [props.slots, props.selectedSlotNumber, props.focusedSlotNumber],
+  () => [props.slots, props.editing, props.selectedSlotNumber, props.focusedSlotNumber],
   () => nextTick(invalidate),
   { deep: true },
 )
@@ -151,6 +165,16 @@ watch(
     "
     :labelled="placed.slotNumber === labelledSlotNumber"
     @select="emit('select', $event)"
+    @hover="emit('hover', $event)"
+  />
+
+  <EmptySlotMarker
+    v-for="slotNumber in emptySlotNumbers"
+    :key="`empty-${slotNumber}`"
+    :assets="assets"
+    :slot-number="slotNumber"
+    :highlighted="slotNumber === focusedSlotNumber"
+    @add="emit('add', $event)"
     @hover="emit('hover', $event)"
   />
 </template>

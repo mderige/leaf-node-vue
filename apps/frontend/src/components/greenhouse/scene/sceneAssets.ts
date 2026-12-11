@@ -1,6 +1,7 @@
 import {
   BoxGeometry,
   CanvasTexture,
+  CircleGeometry,
   CylinderGeometry,
   DoubleSide,
   MeshBasicMaterial,
@@ -41,6 +42,8 @@ export const SCENE_COLOURS = {
   foliage: '#3f7d4e',
   leaf: '#5c9a5f',
   highlight: '#e9c46a', // --amber
+  /** The "+" on the Edit layout markers. */
+  markerPlus: '#12271c', // --forest-900
 } as const
 
 function canvasTexture(
@@ -69,6 +72,29 @@ function createShadowTexture(): Texture {
     gradient.addColorStop(1, 'rgba(0, 0, 0, 0)')
     context.fillStyle = gradient
     context.fillRect(0, 0, size, size)
+  })
+}
+
+/**
+ * The Edit layout marker on an empty slot: a round amber badge with a dark "+", with a thin ivory
+ * edge so it stands out against the wood and the wall.
+ */
+function createAddMarkerTexture(): Texture {
+  const size = 128
+  return canvasTexture(size, size, (context) => {
+    const middle = size / 2
+    context.beginPath()
+    context.arc(middle, middle, middle - 4, 0, Math.PI * 2)
+    context.fillStyle = SCENE_COLOURS.highlight
+    context.fill()
+    context.lineWidth = 6
+    context.strokeStyle = SCENE_COLOURS.rugBorder
+    context.stroke()
+    context.fillStyle = SCENE_COLOURS.markerPlus
+    const arm = size * 0.27
+    const thickness = size * 0.1
+    context.fillRect(middle - arm, middle - thickness / 2, arm * 2, thickness)
+    context.fillRect(middle - thickness / 2, middle - arm, thickness, arm * 2)
   })
 }
 
@@ -149,6 +175,7 @@ export function createSceneAssets() {
     floor: createFloorTexture(),
     rug: createRugTexture(),
     outdoor: createOutdoorTexture(),
+    addMarker: createAddMarkerTexture(),
   }
 
   const geometries = {
@@ -165,6 +192,8 @@ export function createSceneAssets() {
     soil: new CylinderGeometry(0.1, 0.1, 0.01, 24),
     foliage: new SphereGeometry(0.14, 20, 14),
     selectionRing: flat(new RingGeometry(0.15, 0.185, 48)),
+    /** The Edit layout "+" badge, standing upright and facing the room. */
+    addMarker: new CircleGeometry(0.075, 40),
   }
 
   const materials = {
@@ -199,6 +228,13 @@ export function createSceneAssets() {
       transparent: true,
       opacity: 0.9,
     }),
+    /** Unlit, so the "+" badges look the same wherever the light falls. */
+    addMarker: new MeshBasicMaterial({ map: textures.addMarker, transparent: true }),
+    /**
+     * Not drawn, but still hit by clicks and taps: a generous target around each "+" badge, so
+     * it's easy to tap on a phone.
+     */
+    hitArea: new MeshBasicMaterial({ visible: false }),
   }
 
   function dispose() {

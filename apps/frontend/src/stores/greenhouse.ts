@@ -1,16 +1,20 @@
 import { computed, ref, shallowRef } from 'vue'
 import { defineStore } from 'pinia'
 import { useAuth } from '@clerk/vue'
-import type {
-  Greenhouse,
-  GreenhouseLayoutEntry,
-  GreenhousePlant,
-  GreenhouseSlot,
+import {
+  ROTATION_STEP_COUNT,
+  type Greenhouse,
+  type GreenhouseLayoutEntry,
+  type GreenhousePlant,
+  type GreenhouseSlot,
 } from '@leaf-node/shared'
 import { fetchGreenhouse, putGreenhouseLayout } from '@/api/greenhouse'
 
 /** What happened to a save: the outcomes the page explains to the collector. */
 export type GreenhouseSaveOutcome = 'saved' | 'version-conflict' | 'invalid' | 'suspended'
+
+/** Which way to turn a plant: left is anticlockwise seen from above, right is clockwise. */
+export type RotationDirection = 'left' | 'right'
 
 /** The parts of a layout the server saves, in slot order, for comparing two layouts. */
 function layoutKey(slots: readonly GreenhouseSlot[]): string {
@@ -23,8 +27,7 @@ function layoutKey(slots: readonly GreenhouseSlot[]): string {
 /**
  * The signed-in collector's greenhouse: the layout as saved, and while Edit layout is on, a
  * separate draft copy that placing, moving and removing change. Done saves the whole draft at
- * once; Cancel throws it away. The List view uses this store, and the 3D view (later steps) edits
- * the same draft.
+ * once; Cancel throws it away. The List view and the 3D view both show and edit the same draft.
  *
  * Both are kept with the Clerk user they belong to, so nobody ever sees the previous collector's
  * greenhouse after a change of account.
@@ -119,6 +122,25 @@ export const useGreenhouseStore = defineStore('greenhouse', () => {
     return true
   }
 
+  /**
+   * Turns the draft's plant in a slot one 45° step: left is anticlockwise seen from above, right
+   * is clockwise. Eight turns the same way bring it back to where it started. Returns the new
+   * rotation step, or null if the slot is empty or Edit layout is off.
+   */
+  function rotate(slotNumber: number, direction: RotationDirection): number | null {
+    const current = draftSlots.value
+    const slot = slotsByNumber.value.get(slotNumber)
+    if (!current || !slot) return null
+    const turn = direction === 'left' ? 1 : -1
+    const rotationStep = (slot.rotationStep + turn + ROTATION_STEP_COUNT) % ROTATION_STEP_COUNT
+    setDraft(
+      current.map((placed) =>
+        placed.slotNumber === slotNumber ? { ...placed, rotationStep } : placed,
+      ),
+    )
+    return rotationStep
+  }
+
   /** Takes the plant in a slot off the draft's shelves. Its collection record is untouched. */
   function remove(slotNumber: number) {
     const current = draftSlots.value
@@ -178,6 +200,7 @@ export const useGreenhouseStore = defineStore('greenhouse', () => {
     startEditing,
     place,
     move,
+    rotate,
     remove,
     cancelEditing,
     save,

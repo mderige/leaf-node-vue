@@ -13,7 +13,7 @@ import { Button } from '@/components/ui/button'
 import { useGreenhouseView } from '@/composables/useGreenhouseView'
 import { useUnsavedChangesWarning } from '@/composables/useUnsavedChangesWarning'
 import { slotNameInSentence } from '@/lib/greenhouseLabels'
-import { useGreenhouseStore } from '@/stores/greenhouse'
+import { useGreenhouseStore, type RotationDirection } from '@/stores/greenhouse'
 
 const greenhouse = useGreenhouseStore()
 const route = useRoute()
@@ -45,19 +45,20 @@ const isEmpty = computed(() => !greenhouse.isEditing && greenhouse.slots.length 
 // ---------------------------------------------------------------------------------------------
 
 const viewMode = useGreenhouseView({ forceList: route.query.view === 'list' })
-/** Arranging happens in the List view for now (in 3D from Step 4). */
-const showing3d = computed(() => viewMode.view.value === '3d' && !greenhouse.isEditing)
+const showing3d = computed(() => viewMode.view.value === '3d')
 
 const VIEW_OPTIONS = [
   { value: '3d', label: '3D', icon: Box },
   { value: 'list', label: 'List', icon: List },
 ] as const
 
-const subtitle = computed(() =>
-  greenhouse.isEditing
-    ? 'Choose an empty shelf to place a plant, or remove one. Press Done to save.'
-    : 'Your plants on display. Select one to see its photos and details.',
-)
+const subtitle = computed(() => {
+  if (!greenhouse.isEditing)
+    return 'Your plants on display. Select one to see its photos and details.'
+  return showing3d.value
+    ? 'Choose + on an empty spot to place a plant, or select a plant to turn or remove it. Press Done to save.'
+    : 'Choose an empty shelf to place a plant, or remove one. Press Done to save.'
+})
 
 // ---------------------------------------------------------------------------------------------
 // Messages and focus
@@ -71,13 +72,16 @@ const announcement = ref('')
 const CONFLICT_MESSAGE =
   'Your greenhouse was changed somewhere else. We’ve loaded the latest layout.'
 
-const shelves = useTemplateRef<HTMLElement>('shelves')
+const content = useTemplateRef<HTMLElement>('content')
 const editButton = useTemplateRef<InstanceType<typeof Button>>('editButton')
 
-/** Moves focus to a slot's control: an empty slot's button, or a placed plant's button. */
+/**
+ * Moves focus to a slot's control, in whichever view is showing: an empty slot's button, or a
+ * placed plant's button.
+ */
 async function focusSlot(slotNumber: number) {
   await nextTick()
-  const slot = shelves.value?.querySelector<HTMLElement>(`[data-slot-number="${slotNumber}"]`)
+  const slot = content.value?.querySelector<HTMLElement>(`[data-slot-number="${slotNumber}"]`)
   const control = slot?.matches('button') ? slot : slot?.querySelector<HTMLElement>('button')
   control?.focus()
 }
@@ -89,7 +93,7 @@ async function focusEditButton() {
 }
 
 // ---------------------------------------------------------------------------------------------
-// The selected plant's panel (outside Edit layout)
+// The selected plant's panel (in Edit layout, only in 3D, where it turns and removes the plant)
 // ---------------------------------------------------------------------------------------------
 
 const panelOpen = ref(false)
@@ -109,24 +113,28 @@ function select(slotNumber: number) {
 // Edit layout
 // ---------------------------------------------------------------------------------------------
 
-/** Edit layout started in the 3D view, which Done or Cancel returns to. */
-let returnTo3dAfterEditing = false
-
 function startEditing() {
   notice.value = null
   panelOpen.value = false
-  returnTo3dAfterEditing = viewMode.view.value === '3d'
-  viewMode.show('list')
   greenhouse.startEditing()
   void focusSlot(1)
 }
 
+/** The panel's turn and remove buttons: in Edit layout, in the 3D view only. */
+const panelEditing = computed(() => greenhouse.isEditing && showing3d.value)
+
+// Ending Edit layout, or switching to the List view during it (which can't turn plants), closes
+// the panel, so it never shows a plant from a layout that's gone or edit controls that don't apply.
 watch(
   () => greenhouse.isEditing,
   (editing) => {
-    if (editing || !returnTo3dAfterEditing) return
-    returnTo3dAfterEditing = false
-    viewMode.show('3d')
+    if (!editing) panelOpen.value = false
+  },
+)
+watch(
+  () => viewMode.view.value,
+  () => {
+    if (greenhouse.isEditing) panelOpen.value = false
   },
 )
 
@@ -159,6 +167,24 @@ function remove(slotNumber: number) {
     announcement.value = `Removed ${removed.plant.displayName} from ${slotNameInSentence(slotNumber)}.`
   }
   void focusSlot(slotNumber)
+}
+
+/** Turns the plant in the open panel one 45° step. */
+function rotateSelected(direction: RotationDirection) {
+  const slotNumber = selectedSlotNumber.value
+  const turned = slotNumber === null ? undefined : greenhouse.slotsByNumber.get(slotNumber)
+  if (!turned || slotNumber === null) return
+  if (greenhouse.rotate(slotNumber, direction) !== null) {
+    announcement.value = `Turned ${turned.plant.displayName} ${direction}.`
+  }
+}
+
+/** Removes the plant in the open panel, closing the panel. */
+function removeSelected() {
+  const slotNumber = selectedSlotNumber.value
+  if (slotNumber === null) return
+  panelOpen.value = false
+  remove(slotNumber)
 }
 
 function cancel() {
@@ -210,7 +236,6 @@ onUnmounted(() => greenhouse.cancelEditing())
   <GreenhouseStage title="My Greenhouse" :subtitle="subtitle">
     <template v-if="status === 'loaded'" #actions>
       <div
-        v-if="!greenhouse.isEditing"
         role="group"
         aria-label="View"
         class="inline-flex rounded-lg bg-forest-900/60 p-1 ring-1 ring-ivory/15"
@@ -294,7 +319,7 @@ onUnmounted(() => greenhouse.cancelEditing())
       </Button>
     </div>
 
-    <div v-else class="flex h-full flex-col gap-5">
+    <div v-else ref="content" class="flex h-full flex-col gap-5">
       <div
         v-if="viewMode.notice.value"
         role="status"
@@ -325,8 +350,11 @@ onUnmounted(() => greenhouse.cancelEditing())
         v-if="showing3d"
         class="h-[65svh] min-h-90 lg:h-auto lg:flex-1"
         :slots="greenhouse.slots"
+        :editing="greenhouse.isEditing"
         :selected-slot-number="panelOpen ? selectedSlotNumber : null"
         @select="select"
+        @add="openPicker"
+        @rotate="rotateSelected"
         @clear="panelOpen = false"
         @failed="viewMode.fallBack"
       >
@@ -343,7 +371,7 @@ onUnmounted(() => greenhouse.cancelEditing())
 
       <GreenhouseEmptyPrompt v-else-if="isEmpty" class="mx-auto" @add="startEditing" />
 
-      <div v-else ref="shelves">
+      <div v-else>
         <GreenhouseShelves
           :slots-by-number="greenhouse.slotsByNumber"
           :editing="greenhouse.isEditing"
@@ -368,5 +396,8 @@ onUnmounted(() => greenhouse.cancelEditing())
     v-model:open="panelOpen"
     :plant="selectedSlot?.plant ?? null"
     :slot-number="selectedSlotNumber"
+    :editing="panelEditing"
+    @rotate="rotateSelected"
+    @remove="removeSelected"
   />
 </template>

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onUnmounted, ref } from 'vue'
+import { onUnmounted, ref, watch } from 'vue'
 import { TresCanvas, type TresContext } from '@tresjs/core'
 import type { GreenhouseSlot } from '@leaf-node/shared'
 import { isClick } from '@/lib/greenhouse3d/plants'
@@ -10,11 +10,13 @@ import GreenhouseSceneContents from './GreenhouseSceneContents.vue'
  * The 3D greenhouse canvas. This component, and everything it imports (Three.js, TresJS and
  * Cientos), is loaded only by the 3D view, as its own bundle: no other page downloads it.
  *
- * It reads the layout it's given and doesn't fetch anything. A click on a plant selects it, and a
- * click on empty space clears the selection; a drag that turns the camera is neither.
+ * It reads the layout it's given and doesn't fetch anything. A click on a plant selects it, a
+ * click on an empty slot's "+" marker (in Edit layout) asks to add a plant there, and a click on
+ * empty space clears the selection; a drag that turns the camera is none of these.
  */
-defineProps<{
+const props = defineProps<{
   slots: readonly GreenhouseSlot[]
+  editing: boolean
   selectedSlotNumber: number | null
   focusedSlotNumber: number | null
   cameraKey: { key: string; seq: number } | null
@@ -24,6 +26,7 @@ const emit = defineEmits<{
   /** The renderer has started and drawn the scene. */
   ready: []
   select: [slotNumber: number]
+  add: [slotNumber: number]
   clear: []
   /** The 3D view can't carry on: the page switches to the List view. */
   failed: [reason: 'start-failed' | 'context-lost', error?: unknown]
@@ -38,18 +41,26 @@ function onPointerDown(event: PointerEvent) {
   pressedAt = { x: event.clientX, y: event.clientY }
 }
 function onPointerUp(event: PointerEvent) {
-  lastPressWasClick = isClick(pressedAt, { x: event.clientX, y: event.clientY })
+  lastPressWasClick = isClick(pressedAt, { x: event.clientX, y: event.clientY }, event.pointerType)
   pressedAt = null
 }
 
 function select(slotNumber: number) {
   if (lastPressWasClick) emit('select', slotNumber)
 }
+function add(slotNumber: number) {
+  if (lastPressWasClick) emit('add', slotNumber)
+}
 function clear() {
   if (lastPressWasClick) emit('clear')
 }
 
 const hovering = ref(false)
+// A plant or marker that disappears under the pointer never says the pointer left it.
+watch(
+  () => [props.slots, props.editing],
+  () => (hovering.value = false),
+)
 
 let canvas: HTMLCanvasElement | null = null
 function onContextLost(event: Event) {
@@ -87,10 +98,12 @@ onUnmounted(() => canvas?.removeEventListener('webglcontextlost', onContextLost)
     >
       <GreenhouseSceneContents
         :slots="slots"
+        :editing="editing"
         :selected-slot-number="selectedSlotNumber"
         :focused-slot-number="focusedSlotNumber"
         :camera-key="cameraKey"
         @select="select"
+        @add="add"
         @hover="hovering = $event"
       />
     </TresCanvas>

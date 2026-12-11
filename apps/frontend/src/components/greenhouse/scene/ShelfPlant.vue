@@ -121,9 +121,11 @@ const labelHeight = computed(
       </TresGroup>
     </TresGroup>
 
+    <!-- Kept below the app's sheets and dialogs (z-50), which Cientos would otherwise cover. -->
     <Html
       v-if="labelled"
       center
+      :z-index-range="[40, 0]"
       :position="[0, labelHeight, 0]"
       wrapper-class="pointer-events-none"
     >

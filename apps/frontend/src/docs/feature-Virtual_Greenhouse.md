@@ -378,13 +378,13 @@ The greenhouse pages are private routes, so they're already protected by the sig
 **Goal:** collectors can arrange their greenhouse directly in the 3D view, including rotating plants.
 
 **Checklist**
-- [ ] The Edit layout toolbar in the 3D view, with Done and Cancel, sharing the Step 1 draft and saving.
-- [ ] A "+" marker on empty slots in Edit layout, opening the plant picker.
-- [ ] Rotate-left and rotate-right buttons in the plant panel during Edit layout, in 45° steps, and the arrow keys rotating the selected plant while its panel is open.
-- [ ] A Remove button in the plant panel during Edit layout.
-- [ ] Placing, moving and removing in 3D update the card view too, since both edit the same draft.
-- [ ] Editing by touch on phones and tablets.
-- [ ] Tests for this step written and passing.
+- [x] The Edit layout toolbar in the 3D view, with Done and Cancel, sharing the Step 1 draft and saving.
+- [x] A "+" marker on empty slots in Edit layout, opening the plant picker.
+- [x] Rotate-left and rotate-right buttons in the plant panel during Edit layout, in 45° steps, and the arrow keys rotating the selected plant while its panel is open.
+- [x] A Remove button in the plant panel during Edit layout.
+- [x] Placing, moving and removing in 3D update the card view too, since both edit the same draft.
+- [x] Editing by touch on phones and tablets.
+- [x] Tests for this step written and passing.
 
 **Done when:** in 3D, a collector can turn on Edit layout, place a plant in an empty slot, move another, rotate one through all 8 directions, remove one, and press Done, and the result is the same in the card view and after a refresh. All of this also works by keyboard and on a phone.
 
