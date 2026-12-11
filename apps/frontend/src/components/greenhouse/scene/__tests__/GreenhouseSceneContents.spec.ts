@@ -62,9 +62,9 @@ beforeEach(() => {
   vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null)
 })
 
-function mountScene(slots: GreenhouseSlot[]) {
+function mountScene(slots: GreenhouseSlot[], { editing = false } = {}) {
   return mount(GreenhouseSceneContents, {
-    props: { slots, selectedSlotNumber: null, focusedSlotNumber: null, cameraKey: null },
+    props: { slots, editing, selectedSlotNumber: null, focusedSlotNumber: null, cameraKey: null },
     global: { stubs: { GreenhouseRoom: true } },
   })
 }
@@ -194,5 +194,47 @@ describe('createModelLibrary', () => {
     expect(size.depth).toBeCloseTo(0.5)
     expect(size.potWidth).toBeCloseTo(0.5)
     library.dispose()
+  })
+})
+
+describe('GreenhouseSceneContents: Edit layout markers', () => {
+  const markedSlots = (wrapper: ReturnType<typeof mountScene>) =>
+    wrapper.findAll('[name^="empty-slot-"]').map((marker) => marker.attributes('name'))
+
+  beforeEach(() => loadModelFile.mockImplementation(async () => fakeModel()))
+
+  it('shows no markers outside Edit layout', async () => {
+    const wrapper = mountScene([sampleGreenhouseSlot(1, 'upright')])
+    await flushPromises()
+
+    expect(markedSlots(wrapper)).toEqual([])
+  })
+
+  it('shows a "+" marker on each empty slot in Edit layout, and none on placed plants', async () => {
+    const wrapper = mountScene(
+      [sampleGreenhouseSlot(1, 'upright'), sampleGreenhouseSlot(8, 'trailing')],
+      { editing: true },
+    )
+    await flushPromises()
+
+    expect(markedSlots(wrapper)).toEqual(
+      [2, 3, 4, 5, 6, 7, 9, 10, 11, 12].map((n) => `empty-slot-${n}`),
+    )
+
+    // Placing a plant takes its slot's marker away.
+    await wrapper.setProps({
+      slots: [sampleGreenhouseSlot(1, 'upright'), sampleGreenhouseSlot(2, 'upright')],
+    })
+    expect(markedSlots(wrapper)).not.toContain('empty-slot-2')
+    expect(markedSlots(wrapper)).toContain('empty-slot-8')
+  })
+
+  it('asks to add a plant when a marker is clicked', async () => {
+    const wrapper = mountScene([], { editing: true })
+    await flushPromises()
+
+    await wrapper.get('[name="empty-slot-5"] [name="hit-area"]').trigger('click')
+
+    expect(wrapper.emitted('add')).toEqual([[5]])
   })
 })

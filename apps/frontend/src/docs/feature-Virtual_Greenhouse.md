@@ -273,9 +273,10 @@ The greenhouse is built List view first: Step 1 delivers a working greenhouse as
 
 The greenhouse pages are private routes, so they're already protected by the sign-in and username guards from Accounts Steps 1–2. Featuring plants, sensors and live readings come with later features. Until then, the steps below build the connection points and show a "no live data" state.
 
-**Where things stand:** Step 1 (greenhouse layout and List view) is complete and merged. Step 2 (3D greenhouse scene) is complete, including the follow-up update that switched it from the original glass greenhouse to the cozy sunroom with one two-tier shelf. Step 3 (plant models) is complete and merged: each plant shows a model for its growth habit, sized by growth stage, loaded progressively and prefetched from the Greenhouse link. Step 4 can start now.
+**Where things stand:** Step 1 (greenhouse layout and List view) is complete and merged. Step 2 (3D greenhouse scene) is complete, including the follow-up update that switched it from the original glass greenhouse to the cozy sunroom with one two-tier shelf. Step 3 (plant models) is complete and merged: each plant shows a model for its growth habit, sized by growth stage, loaded progressively and prefetched from the Greenhouse link. Step 4 (arranging plants in 3D) is complete and merged: Edit layout works directly in 3D, with a "+" marker on each empty spot and buttons in the plant panel to turn or remove a plant. Step 5 waits for Accounts Steps 4–5 and Personal Collection Steps 4 and 7.
 - Saving a layout goes through `requireActiveCollector`, which refuses suspended collectors with a 403. The check it uses, `isSuspended` in `apps/backend/src/accountStatus.ts`, is a placeholder that always returns false until Accounts Step 5 adds account status.
-- The greenhouse page has been checked in a browser while signed in: placing, moving, Done, refresh and Cancel all work.
+- The greenhouse page has been checked in a browser while signed in: placing, moving, turning and removing plants in 3D and in the List view, Done, refresh and Cancel all work, by mouse and keyboard on desktop and by touch at phone size.
+- On phones, the default camera crops the left end of the shelf, though collectors can drag to see it. Step 6's phone and tablet layouts should look at this.
 - A plant whose custom species name is pending review doesn't get the default model yet: custom names come with Personal Collection Step 6, which adds that check to `modelKeyForSpecies`. Until then, only a species with no growth habit uses the default model.
 - The cache headers for the model files and other assets, in `customHttp.yml`, are checked on the first Amplify deploy ([LEA-23](https://linear.app/leaf-node/issue/LEA-23)).
 
@@ -284,7 +285,7 @@ The greenhouse pages are private routes, so they're already protected by the sig
 - [x] Step 1 — Greenhouse layout and List view
 - [x] Step 2 — 3D greenhouse scene
 - [x] Step 3 — Plant models
-- [ ] Step 4 — Arranging plants in 3D
+- [x] Step 4 — Arranging plants in 3D
 - [ ] Step 5 — Public greenhouse and sharing
 - [ ] Step 6 — Connections, end-to-end journey and polish
 
@@ -371,26 +372,26 @@ The greenhouse pages are private routes, so they're already protected by the sig
 
 ### Step 4 — Arranging plants in 3D
 
-**Status:** Not started · **Ready to start**
+**Status:** Completed (merged)
 
 **Linear:** [LEA-20](https://linear.app/leaf-node/issue/LEA-20)
 
 **Goal:** collectors can arrange their greenhouse directly in the 3D view, including rotating plants.
 
 **Checklist**
-- [ ] The Edit layout toolbar in the 3D view, with Done and Cancel, sharing the Step 1 draft and saving.
-- [ ] A "+" marker on empty slots in Edit layout, opening the plant picker.
-- [ ] Rotate-left and rotate-right buttons in the plant panel during Edit layout, in 45° steps, and the arrow keys rotating the selected plant while its panel is open.
-- [ ] A Remove button in the plant panel during Edit layout.
-- [ ] Placing, moving and removing in 3D update the card view too, since both edit the same draft.
-- [ ] Editing by touch on phones and tablets.
-- [ ] Tests for this step written and passing.
+- [x] The Edit layout toolbar in the 3D view, with Done and Cancel, sharing the Step 1 draft and saving.
+- [x] A "+" marker on empty slots in Edit layout, opening the plant picker.
+- [x] Rotate-left and rotate-right buttons in the plant panel during Edit layout, in 45° steps, and the arrow keys rotating the selected plant while its panel is open.
+- [x] A Remove button in the plant panel during Edit layout.
+- [x] Placing, moving and removing in 3D update the card view too, since both edit the same draft.
+- [x] Editing by touch on phones and tablets.
+- [x] Tests for this step written and passing.
 
 **Done when:** in 3D, a collector can turn on Edit layout, place a plant in an empty slot, move another, rotate one through all 8 directions, remove one, and press Done, and the result is the same in the card view and after a refresh. All of this also works by keyboard and on a phone.
 
 ### Step 5 — Public greenhouse and sharing
 
-**Status:** Not started · **Waits for Step 4, Accounts Steps 4–5, and Personal Collection Steps 4 and 7**
+**Status:** Not started · **Waits for Accounts Steps 4–5 and Personal Collection Steps 4 and 7**
 
 **Linear:** [LEA-21](https://linear.app/leaf-node/issue/LEA-21)
 

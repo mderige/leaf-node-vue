@@ -16,7 +16,7 @@ import {
   slotPosition,
   WINDOWS,
 } from '../layout'
-import { isClick, plantButtonsInSlotOrder } from '../plants'
+import { isClick, slotButtonsInSlotOrder } from '../plants'
 
 describe('slot positions', () => {
   it('has 12 distinct positions, one for each slot', () => {
@@ -99,7 +99,7 @@ describe('rotationStepToRadians', () => {
   })
 })
 
-describe('plantButtonsInSlotOrder', () => {
+describe('slotButtonsInSlotOrder', () => {
   const plant = (n: number, displayName: string): GreenhousePlant => ({
     id: `00000000-0000-4000-8000-00000000000${n}`,
     displayName,
@@ -109,15 +109,14 @@ describe('plantButtonsInSlotOrder', () => {
     coverPhotoUrl: null,
     modelKey: 'climbing',
   })
+  const layout = [
+    { slotNumber: 11, rotationStep: 0, plant: plant(1, 'Pothos') },
+    { slotNumber: 2, rotationStep: 3, plant: plant(2, "Monstera 'Thai Constellation'") },
+    { slotNumber: 7, rotationStep: 0, plant: plant(3, 'Hoya') },
+  ]
 
   it('lists the placed plants in slot order, labelled by shelf, spot and name', () => {
-    const buttons = plantButtonsInSlotOrder([
-      { slotNumber: 11, rotationStep: 0, plant: plant(1, 'Pothos') },
-      { slotNumber: 2, rotationStep: 3, plant: plant(2, "Monstera 'Thai Constellation'") },
-      { slotNumber: 7, rotationStep: 0, plant: plant(3, 'Hoya') },
-    ])
-
-    expect(buttons).toEqual([
+    expect(slotButtonsInSlotOrder(layout, { includeEmpty: false })).toEqual([
       {
         slotNumber: 2,
         plantId: plant(2, '').id,
@@ -128,8 +127,22 @@ describe('plantButtonsInSlotOrder', () => {
     ])
   })
 
-  it('is empty for an empty greenhouse', () => {
-    expect(plantButtonsInSlotOrder([])).toEqual([])
+  it('lists all 12 slots in Edit layout, with the empty ones offering to add a plant', () => {
+    const buttons = slotButtonsInSlotOrder(layout, { includeEmpty: true })
+
+    expect(buttons.map((button) => button.slotNumber)).toEqual([
+      1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12,
+    ])
+    expect(buttons[0]).toEqual({
+      slotNumber: 1,
+      plantId: null,
+      label: 'Top shelf, spot 1, empty. Add a plant',
+    })
+    expect(buttons[1]?.label).toBe("Top shelf, spot 2, Monstera 'Thai Constellation'")
+  })
+
+  it('is empty for an empty greenhouse outside Edit layout', () => {
+    expect(slotButtonsInSlotOrder([], { includeEmpty: false })).toEqual([])
   })
 })
 
@@ -142,6 +155,12 @@ describe('isClick', () => {
   it('treats a longer move as a drag that turned the camera', () => {
     expect(isClick({ x: 100, y: 100 }, { x: 106, y: 100 })).toBe(false)
     expect(isClick({ x: 100, y: 100 }, { x: 140, y: 130 })).toBe(false)
+  })
+
+  it('allows a finger a little more wobble than a mouse', () => {
+    expect(isClick({ x: 100, y: 100 }, { x: 108, y: 100 }, 'touch')).toBe(true)
+    expect(isClick({ x: 100, y: 100 }, { x: 108, y: 100 }, 'mouse')).toBe(false)
+    expect(isClick({ x: 100, y: 100 }, { x: 112, y: 100 }, 'touch')).toBe(false)
   })
 
   it('ignores a release without a press in the scene', () => {
