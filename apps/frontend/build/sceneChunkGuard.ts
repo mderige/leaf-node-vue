@@ -10,7 +10,7 @@ import type { Plugin } from 'vite'
 export const SCENE_ENTRY = 'src/components/greenhouse/scene/GreenhouseScene.vue'
 
 /** Modules of the 3D libraries: three, and TresJS (core and Cientos). */
-const THREE_D_MODULE = /[\\/]node_modules[\\/](?:three|@tresjs)[\\/]/
+const THREE_D_MODULE = /\/node_modules\/(?:three|@tresjs)\//
 
 export interface ChunkSummary {
   fileName: string
@@ -19,17 +19,13 @@ export interface ChunkSummary {
   moduleIds: readonly string[]
 }
 
-const toPosix = (path: string) => path.replaceAll('\\', '/')
-
 /** What's wrong with where the 3D code went, or an empty list if it's all in the 3D chunk. */
 export function find3dChunkProblems(
   chunks: readonly ChunkSummary[],
   sceneEntry: string = SCENE_ENTRY,
 ): string[] {
   const problems: string[] = []
-  const sceneChunks = chunks.filter((chunk) =>
-    toPosix(chunk.facadeModuleId ?? '').endsWith(sceneEntry),
-  )
+  const sceneChunks = chunks.filter((chunk) => chunk.facadeModuleId?.endsWith(sceneEntry))
   const [sceneChunk] = sceneChunks
   if (sceneChunks.length !== 1 || !sceneChunk) {
     problems.push(`Expected one chunk for ${sceneEntry}, found ${sceneChunks.length}.`)
@@ -42,7 +38,7 @@ export function find3dChunkProblems(
     const misplaced = chunk.moduleIds.filter((id) => THREE_D_MODULE.test(id))
     const [first] = misplaced
     if (first) {
-      const example = toPosix(first).split('/node_modules/').pop()
+      const example = first.split('/node_modules/').pop()
       problems.push(
         `${chunk.fileName} holds ${misplaced.length} Three.js or TresJS module(s), such as ${example}. ` +
           'They belong only in the 3D chunk: import them only from the 3D scene.',

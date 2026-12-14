@@ -234,44 +234,21 @@ describe('PUT /api/greenhouse/layout', () => {
   })
 
   describe('refuses an invalid layout with 400, saving nothing', () => {
-    const cases: [string, (ids: string[]) => object, string][] = [
-      [
-        'a repeated slot',
-        ([a, b]) => ({ slots: [place(1, { id: a! }), place(1, { id: b! })] }),
-        'Top shelf, spot 1 can hold only one plant.',
-      ],
-      [
-        'a repeated plant',
-        ([a]) => ({ slots: [place(1, { id: a! }), place(2, { id: a! })] }),
-        'A plant can be in only one spot at a time.',
-      ],
-      ['slot 0', ([a]) => ({ slots: [place(0, { id: a! })] }), 'Slot numbers run from 1 to 12.'],
-      ['slot 13', ([a]) => ({ slots: [place(13, { id: a! })] }), 'Slot numbers run from 1 to 12.'],
-      [
-        'rotation step 8',
-        ([a]) => ({ slots: [place(1, { id: a! }, 8)] }),
-        'Rotation steps run from 0 to 7.',
-      ],
-      [
-        'more than 12 entries',
-        (ids) => ({ slots: ids.map((id, index) => place((index % 12) + 1, { id })) }),
-        'A greenhouse has only 12 shelf slots.',
-      ],
-    ]
+    // The layout rules are tested in the shared package; this checks the route uses them.
+    it('two plants in one slot', async () => {
+      const [fern, pothos] = await addPlants('fern', 'Fern', 'Pothos')
+      await save({ version: 0, slots: [place(6, fern!)] })
 
-    it.each(cases)('%s', async (_name, layout, message) => {
-      const nicknames = Array.from({ length: 13 }, (_, index) => `Plant ${index + 1}`)
-      const added = await addPlants('fern', ...nicknames)
-      await save({ version: 0, slots: [place(6, added[0]!)] })
-
-      const response = await save({ version: 1, ...layout(added.map((plant) => plant.id)) })
+      const response = await save({ version: 1, slots: [place(1, fern!), place(1, pothos!)] })
 
       expect(response.status).toBe(400)
       expect(response.body.status).toBe('invalid')
-      expect(response.body.errors.fieldErrors.slots).toContain(message)
+      expect(response.body.errors.fieldErrors.slots).toContain(
+        'Top shelf, spot 1 can hold only one plant.',
+      )
       const greenhouse = (await get()).body
       expect(greenhouse.version).toBe(1)
-      expect(layoutOf(greenhouse)).toEqual([[6, 'Plant 1', 0]])
+      expect(layoutOf(greenhouse)).toEqual([[6, 'Fern', 0]])
     })
 
     it('a body without a version, or that is not JSON', async () => {

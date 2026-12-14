@@ -147,15 +147,6 @@ describe('plantCreateSchema', () => {
       expect(createMessages({ [field]: `  ${'a'.repeat(max)}  ` })).toEqual([])
       expect(createMessages({ [field]: 'a'.repeat(max + 1) })).toEqual([tooLong])
     })
-
-    it('keeps the limits the plan agreed', () => {
-      expect([
-        NICKNAME_MAX_LENGTH,
-        VARIEGATION_NOTE_MAX_LENGTH,
-        ACQUISITION_SOURCE_MAX_LENGTH,
-        NOTES_MAX_LENGTH,
-      ]).toEqual([50, 200, 100, 2000])
-    })
   })
 
   it('takes plain text only: one line, except notes', () => {

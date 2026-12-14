@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  chooseUsernameRequestSchema,
   findUsernameProblem,
   isReservedUsername,
   RESERVED_USERNAMES,
@@ -101,5 +102,21 @@ describe('isReservedUsername', () => {
 
   it('stores every reserved name in lowercase', () => {
     for (const name of RESERVED_USERNAMES) expect(name).toBe(name.toLowerCase())
+  })
+})
+
+describe('chooseUsernameRequestSchema', () => {
+  it('accepts a username and a temperature unit', () => {
+    const request = { username: 'FernQueen', temperatureUnit: 'celsius' }
+    expect(chooseUsernameRequestSchema.parse(request)).toEqual(request)
+  })
+
+  it.each([
+    { username: 'FernQueen' },
+    { username: 'FernQueen', temperatureUnit: 'kelvin' },
+    { temperatureUnit: 'celsius' },
+    { username: 42, temperatureUnit: 'celsius' },
+  ])('refuses %o', (request) => {
+    expect(chooseUsernameRequestSchema.safeParse(request).success).toBe(false)
   })
 })

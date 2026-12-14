@@ -258,27 +258,16 @@ describe('the 10-photo limit', () => {
 })
 
 describe('checking files', () => {
-  it.each([
-    [
-      { contentType: 'image/gif', sizeBytes: 100 },
-      'contentType',
-      'Photos must be JPEG, PNG or WebP files.',
-    ],
-    [
-      { contentType: 'image/heic', sizeBytes: 100 },
-      'contentType',
-      'Photos must be JPEG, PNG or WebP files.',
-    ],
-    [
-      { contentType: 'image/jpeg', sizeBytes: PHOTO_MAX_BYTES + 1 },
-      'sizeBytes',
-      'Photos can be at most 10 MB.',
-    ],
-    [{ contentType: 'image/jpeg', sizeBytes: 0 }, 'sizeBytes', 'The photo is empty.'],
-  ])('refuses an address for %j', async (body, field, message) => {
-    const response = await api.requestUpload(fernPlant, body)
+  // The type and size rules are tested in the shared package; this checks the route uses them.
+  it('refuses an address for a file of a type it doesn’t accept', async () => {
+    const response = await api.requestUpload(fernPlant, {
+      contentType: 'image/gif',
+      sizeBytes: 100,
+    })
     expect(response.status).toBe(400)
-    expect(response.body.errors.fieldErrors).toEqual({ [field]: [message] })
+    expect(response.body.errors.fieldErrors).toEqual({
+      contentType: ['Photos must be JPEG, PNG or WebP files.'],
+    })
     expect(await db.select().from(photoUploads)).toEqual([])
   })
 

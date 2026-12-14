@@ -160,29 +160,11 @@ describe('POST /api/plants', () => {
   })
 
   describe('refuses invalid input, saving nothing', () => {
+    // The field rules are tested in the shared package: one case checks the route uses them. A
+    // species that isn't on the list is the server's own check.
     it.each([
-      // Leaves the species out: JSON drops undefined.
-      [{ speciesId: undefined }, { speciesId: ['Choose a species from the list.'] }],
-      [{ speciesId: UNKNOWN_ID }, { speciesId: ['Choose a species from the list.'] }],
-      [
-        { speciesId: 'MONSTERA', nickname: 'n'.repeat(51) },
-        {
-          speciesId: ['Choose a species from the list.'],
-          nickname: ['Nicknames can have at most 50 characters.'],
-        },
-      ],
       [{ nodeCount: 1000 }, { nodeCount: ['Node count must be between 0 and 999.'] }],
-      [{ pricePaidCents: 129.5 }, { pricePaidCents: ['Prices must be in whole cents.'] }],
-      [
-        { estimatedValueCents: 10_000_001 },
-        { estimatedValueCents: ['Prices can be at most $100,000.'] },
-      ],
-      [
-        { acquiredOn: '14/03/2025' },
-        { acquiredOn: ['Enter a date as YYYY-MM-DD, such as 2025-03-14.'] },
-      ],
-      [{ growthStage: 'seedling' }, { growthStage: ['Choose one of the growth stages.'] }],
-      [{ notes: 'n'.repeat(2001) }, { notes: ['Notes can have at most 2,000 characters.'] }],
+      [{ speciesId: UNKNOWN_ID }, { speciesId: ['Choose a species from the list.'] }],
     ])('%o', async (body, fieldErrors) => {
       const response = await api.create({ speciesId: ids.monstera, ...body })
 
@@ -361,23 +343,14 @@ describe('PATCH /api/plants/:id', () => {
       expect((await api.get(created.id)).body).toEqual(before)
     }
 
-    it.each([
-      [
-        { nickname: 'Swiss Miss', nodeCount: -1 },
-        { nodeCount: ['Node count must be between 0 and 999.'] },
-      ],
-      [{ speciesId: null }, { speciesId: ['Choose a species from the list.'] }],
-      [{ variegation: 'striped' }, { variegation: ['Choose one of the variegation levels.'] }],
-      [
-        { acquiredOn: '2025-02-30' },
-        { acquiredOn: ['Enter a date as YYYY-MM-DD, such as 2025-03-14.'] },
-      ],
-      [{ pricePaidCents: -100 }, { pricePaidCents: ['Prices can’t be negative.'] }],
-    ])('%o', async (body, fieldErrors) => {
-      const response = await api.update(created.id, body)
+    // The field rules are tested in the shared package; this checks the route uses them.
+    it('a change that breaks a field rule, saving none of the others', async () => {
+      const response = await api.update(created.id, { nickname: 'Swiss Miss', nodeCount: -1 })
 
       expect(response.status).toBe(400)
-      expect(response.body.errors.fieldErrors).toEqual(fieldErrors)
+      expect(response.body.errors.fieldErrors).toEqual({
+        nodeCount: ['Node count must be between 0 and 999.'],
+      })
       await expectUnchanged()
     })
 
