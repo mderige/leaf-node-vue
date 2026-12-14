@@ -1,47 +1,35 @@
 import request from 'supertest'
 import { and, eq } from 'drizzle-orm'
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import { createApp } from '../../app.ts'
 import { cultivars, plants, profiles, species } from '../../db/schema.ts'
 import { seedSpecies } from '../../seed/seedSpecies.ts'
-import type { SpeciesEntry } from '../../seed/speciesEntry.ts'
 import { createTestDatabase } from '../../testing/database.ts'
-import { SIGNED_IN_AS } from '../../testing/fakeClerk.ts'
-import { TEST_SIGNING_SECRET } from '../../testing/webhooks.ts'
+import {
+  as,
+  createTestApp,
+  MONSTERA,
+  resetCollectors,
+  testSpecies,
+} from '../../testing/fixtures.ts'
 
-// Clerk's auth is faked: a request is signed in as whoever its SIGNED_IN_AS header names.
+// Clerk's auth is faked: `as(clerkUserId, request)` signs a request in.
 vi.mock('@clerk/express', () => import('../../testing/fakeClerk.ts'))
 
 const { db, close } = await createTestDatabase()
-const app = createApp({ db, authorizedParties: [], webhookSigningSecret: TEST_SIGNING_SECRET })
-
-const care = {
-  soilMoisturePct: [40, 70],
-  airTemperatureF: [65, 85],
-  humidityPct: [50, 80],
-  dailyLightMol: [6, 15],
-} satisfies SpeciesEntry['care']
+const app = createTestApp(db)
 
 const ids = { monstera: '', pothos: '', thai: '', aurea: '', marbleQueen: '' }
 
 beforeAll(async () => {
   await seedSpecies(db, [
-    {
-      genus: 'Monstera',
-      speciesName: 'deliciosa',
-      commonName: 'Monstera',
-      growthHabit: 'climbing',
-      care,
-      cultivars: ['Thai Constellation', 'Aurea'],
-    },
-    {
+    { ...MONSTERA, cultivars: ['Thai Constellation', 'Aurea'] },
+    testSpecies({
       genus: 'Epipremnum',
       speciesName: 'aureum',
       commonName: 'Pothos',
       growthHabit: 'trailing',
-      care,
       cultivars: ['Marble Queen'],
-    },
+    }),
   ])
   const idOf = async (botanicalName: string) =>
     (await db.select().from(species).where(eq(species.botanicalName, botanicalName)))[0]!.id
@@ -59,24 +47,11 @@ beforeAll(async () => {
   ids.marbleQueen = await cultivarIdOf(ids.pothos, 'Marble Queen')
 })
 
-beforeEach(async () => {
-  await db.delete(plants)
-  await db.delete(profiles)
-  await db
-    .insert(profiles)
-    .values([
-      { clerkUserId: 'user_fern', username: 'FernQueen', temperatureUnit: 'celsius' },
-      { clerkUserId: 'user_moss', username: 'MossKing', temperatureUnit: 'fahrenheit' },
-      { clerkUserId: 'user_new' },
-    ])
-})
+beforeEach(() => resetCollectors(db))
 afterAll(() => close())
 
 const UNKNOWN_ID = '0b0e1f2a-3c4d-4e5f-8a9b-0c1d2e3f4a5b'
 
-function as(clerkUserId: string | null, req: request.Test) {
-  return clerkUserId ? req.set(SIGNED_IN_AS, clerkUserId) : req
-}
 const api = {
   list: (who: string | null = 'user_fern') => as(who, request(app).get('/api/plants')),
   create: (body: object, who: string | null = 'user_fern') =>
@@ -185,29 +160,11 @@ describe('POST /api/plants', () => {
   })
 
   describe('refuses invalid input, saving nothing', () => {
+    // The field rules are tested in the shared package: one case checks the route uses them. A
+    // species that isn't on the list is the server's own check.
     it.each([
-      // Leaves the species out: JSON drops undefined.
-      [{ speciesId: undefined }, { speciesId: ['Choose a species from the list.'] }],
-      [{ speciesId: UNKNOWN_ID }, { speciesId: ['Choose a species from the list.'] }],
-      [
-        { speciesId: 'MONSTERA', nickname: 'n'.repeat(51) },
-        {
-          speciesId: ['Choose a species from the list.'],
-          nickname: ['Nicknames can have at most 50 characters.'],
-        },
-      ],
       [{ nodeCount: 1000 }, { nodeCount: ['Node count must be between 0 and 999.'] }],
-      [{ pricePaidCents: 129.5 }, { pricePaidCents: ['Prices must be in whole cents.'] }],
-      [
-        { estimatedValueCents: 10_000_001 },
-        { estimatedValueCents: ['Prices can be at most $100,000.'] },
-      ],
-      [
-        { acquiredOn: '14/03/2025' },
-        { acquiredOn: ['Enter a date as YYYY-MM-DD, such as 2025-03-14.'] },
-      ],
-      [{ growthStage: 'seedling' }, { growthStage: ['Choose one of the growth stages.'] }],
-      [{ notes: 'n'.repeat(2001) }, { notes: ['Notes can have at most 2,000 characters.'] }],
+      [{ speciesId: UNKNOWN_ID }, { speciesId: ['Choose a species from the list.'] }],
     ])('%o', async (body, fieldErrors) => {
       const response = await api.create({ speciesId: ids.monstera, ...body })
 
@@ -386,23 +343,14 @@ describe('PATCH /api/plants/:id', () => {
       expect((await api.get(created.id)).body).toEqual(before)
     }
 
-    it.each([
-      [
-        { nickname: 'Swiss Miss', nodeCount: -1 },
-        { nodeCount: ['Node count must be between 0 and 999.'] },
-      ],
-      [{ speciesId: null }, { speciesId: ['Choose a species from the list.'] }],
-      [{ variegation: 'striped' }, { variegation: ['Choose one of the variegation levels.'] }],
-      [
-        { acquiredOn: '2025-02-30' },
-        { acquiredOn: ['Enter a date as YYYY-MM-DD, such as 2025-03-14.'] },
-      ],
-      [{ pricePaidCents: -100 }, { pricePaidCents: ['Prices can’t be negative.'] }],
-    ])('%o', async (body, fieldErrors) => {
-      const response = await api.update(created.id, body)
+    // The field rules are tested in the shared package; this checks the route uses them.
+    it('a change that breaks a field rule, saving none of the others', async () => {
+      const response = await api.update(created.id, { nickname: 'Swiss Miss', nodeCount: -1 })
 
       expect(response.status).toBe(400)
-      expect(response.body.errors.fieldErrors).toEqual(fieldErrors)
+      expect(response.body.errors.fieldErrors).toEqual({
+        nodeCount: ['Node count must be between 0 and 999.'],
+      })
       await expectUnchanged()
     })
 

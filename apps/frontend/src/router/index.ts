@@ -88,19 +88,6 @@ const router = createRouter({
       ],
     },
 
-    // Admin: own sidebar
-    {
-      path: '/admin',
-      component: () => import('@/layouts/AdminLayout.vue'),
-      redirect: '/admin/reports',
-      children: [
-        { path: 'reports', name: 'admin-reports', component: () => import('@/views/admin/AdminReportsView.vue'), meta: { title: 'Reports · Admin' } },
-        { path: 'accounts', name: 'admin-accounts', component: () => import('@/views/admin/AdminAccountsView.vue'), meta: { title: 'Accounts · Admin' } },
-        { path: 'species', name: 'admin-species', component: () => import('@/views/admin/AdminSpeciesView.vue'), meta: { title: 'Species list · Admin' } },
-        { path: 'featured', name: 'admin-featured', component: () => import('@/views/admin/AdminFeaturedView.vue'), meta: { title: 'Featured content · Admin' } },
-      ],
-    },
-
     // 404 inside the standard layout
     {
       path: '/:pathMatch(.*)*',

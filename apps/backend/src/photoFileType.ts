@@ -1,8 +1,5 @@
 import type { PhotoContentType } from '@leaf-node/shared'
 
-/** How many bytes from the start of a file `detectPhotoType` needs. */
-export const PHOTO_SIGNATURE_LENGTH = 12
-
 const PNG_SIGNATURE = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]
 
 function startsWith(bytes: Uint8Array, signature: readonly number[], offset = 0): boolean {

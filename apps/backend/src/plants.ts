@@ -82,16 +82,19 @@ export async function listPlants(
 }
 
 /**
- * The plants with these ids, whoever owns them, in no particular order. Ids that don't exist are
- * left out. Callers decide who may see them (see `permissions.ts`).
+ * Those of the plants with these ids that the collector owns, in no particular order. Ids of
+ * other collectors' plants, or of plants that don't exist, are left out.
  */
-export async function listPlantsByIds(
+export async function listOwnPlantsByIds(
   db: Database,
   storage: PhotoStorage,
+  profileId: string,
   plantIds: readonly string[],
 ): Promise<Plant[]> {
   if (plantIds.length === 0) return []
-  const rows = await selectPlants(db).where(inArray(plants.id, [...plantIds]))
+  const rows = await selectPlants(db).where(
+    and(eq(plants.profileId, profileId), inArray(plants.id, [...plantIds])),
+  )
   return rows.map((row) => toPlantResponse(row, storage))
 }
 

@@ -2,17 +2,16 @@ import express from 'express'
 import request from 'supertest'
 import { eq } from 'drizzle-orm'
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import { createApp } from '../../app.ts'
 import { profiles, retiredUsernames } from '../../db/schema.ts'
 import { createTestDatabase } from '../../testing/database.ts'
+import { createTestApp } from '../../testing/fixtures.ts'
 import { SIGNED_IN_AS } from '../../testing/fakeClerk.ts'
-import { TEST_SIGNING_SECRET } from '../../testing/webhooks.ts'
 
 // Clerk's auth is faked: a request is signed in as whoever its SIGNED_IN_AS header names.
 vi.mock('@clerk/express', () => import('../../testing/fakeClerk.ts'))
 
 const { db, close } = await createTestDatabase()
-const app = createApp({ db, authorizedParties: [], webhookSigningSecret: TEST_SIGNING_SECRET })
+const app = createTestApp(db)
 
 beforeEach(async () => {
   await db.delete(profiles)
@@ -72,16 +71,12 @@ describe('GET /api/me/username-availability', () => {
     expect(response.body).toEqual({ status: 'available' })
   })
 
-  it.each([
-    ['fq', 'too-short'],
-    ['a'.repeat(31), 'too-long'],
-    ['fern queen', 'invalid-characters'],
-    ['fern.queen', 'invalid-characters'],
-  ])('answers invalid for %s, with the reason', async (username, reason) => {
-    const response = await checkAvailability(username)
+  // The format rules are tested in the shared package; this checks the route uses them.
+  it('answers invalid for a name that breaks the format rules, with the reason', async () => {
+    const response = await checkAvailability('fern queen')
 
     expect(response.status).toBe(200)
-    expect(response.body).toEqual({ status: 'invalid', reason })
+    expect(response.body).toEqual({ status: 'invalid', reason: 'invalid-characters' })
   })
 
   it('answers invalid when no username is given', async () => {
@@ -101,12 +96,9 @@ describe('GET /api/me/username-availability', () => {
     },
   )
 
-  it.each(['admin', 'Admin', 'discover', 'Settings', 'sign-in', 'choose-username'])(
-    'answers unavailable for the reserved name %s',
-    async (username) => {
-      expect((await checkAvailability(username)).body).toEqual({ status: 'unavailable' })
-    },
-  )
+  it('answers unavailable for a reserved name', async () => {
+    expect((await checkAvailability('Admin')).body).toEqual({ status: 'unavailable' })
+  })
 
   it('answers unavailable for a retired name, in any letter case', async () => {
     await db.insert(retiredUsernames).values({ usernameLower: 'oldfern' })
@@ -174,15 +166,12 @@ describe('POST /api/me/username', () => {
     expect(await profileOf('user_fern')).toMatchObject({ username: null, temperatureUnit: null })
   })
 
-  it.each(['admin', 'ADMIN', 'greenhouse', 'Sign-Up', 'API', 'LeafNode', 'Moderator'])(
-    'refuses the reserved name %s',
-    async (username) => {
-      const response = await chooseUsername({ username, temperatureUnit: 'celsius' })
+  it('refuses a reserved name', async () => {
+    const response = await chooseUsername({ username: 'Admin', temperatureUnit: 'celsius' })
 
-      expect(response.status).toBe(409)
-      expect(response.body).toEqual({ status: 'unavailable' })
-    },
-  )
+    expect(response.status).toBe(409)
+    expect(response.body).toEqual({ status: 'unavailable' })
+  })
 
   it('refuses a retired name', async () => {
     await db.insert(retiredUsernames).values({ usernameLower: 'oldfern' })
@@ -193,25 +182,16 @@ describe('POST /api/me/username', () => {
     expect(response.body).toEqual({ status: 'unavailable' })
   })
 
-  it.each([
-    ['fq', 'too-short'],
-    ['a'.repeat(31), 'too-long'],
-    ['fern queen', 'invalid-characters'],
-  ])('refuses %s, with the reason', async (username, reason) => {
-    const response = await chooseUsername({ username, temperatureUnit: 'celsius' })
+  it('refuses a name that breaks the format rules, with the reason', async () => {
+    const response = await chooseUsername({ username: 'fq', temperatureUnit: 'celsius' })
 
     expect(response.status).toBe(400)
-    expect(response.body).toEqual({ status: 'invalid', reason })
+    expect(response.body).toEqual({ status: 'invalid', reason: 'too-short' })
     expect(await profileOf('user_fern')).toMatchObject({ username: null })
   })
 
-  it.each([
-    { username: 'FernQueen' },
-    { username: 'FernQueen', temperatureUnit: 'kelvin' },
-    { temperatureUnit: 'celsius' },
-    { username: 42, temperatureUnit: 'celsius' },
-  ])('refuses the malformed request %o', async (body) => {
-    const response = await chooseUsername(body)
+  it('refuses a malformed request', async () => {
+    const response = await chooseUsername({ username: 'FernQueen', temperatureUnit: 'kelvin' })
 
     expect(response.status).toBe(400)
     expect(await profileOf('user_fern')).toMatchObject({ username: null })

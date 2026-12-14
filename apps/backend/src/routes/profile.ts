@@ -1,13 +1,12 @@
-import express, { Router, type Response } from 'express'
+import express, { Router } from 'express'
 import { z } from 'zod'
-import {
-  profileUpdateResponseSchema,
-  profileUpdateSchema,
-  type ProfileUpdateResponse,
-} from '@leaf-node/shared'
+import { profileUpdateResponseSchema, profileUpdateSchema } from '@leaf-node/shared'
 import type { Database } from '../db/client.ts'
 import { toProfileResponse, updateProfile } from '../profiles.ts'
-import { requireProfile } from './requireProfile.ts'
+import { requireCollector } from './requireProfile.ts'
+import { responder } from './responder.ts'
+
+const send = responder(profileUpdateResponseSchema)
 
 /**
  * `PATCH /api/me/profile`: the signed-in collector updates their own name, bio, avatar or
@@ -18,12 +17,8 @@ export function profileRouter({ db }: { db: Database }) {
   const router = Router()
 
   router.patch('/me/profile', express.json(), async (req, res) => {
-    const signedIn = await requireProfile(db, req, res)
+    const signedIn = await requireCollector(db, req, res)
     if (!signedIn) return
-    if (signedIn.profile.username === null) {
-      send(res, 409, { status: 'username-required' })
-      return
-    }
 
     const update = profileUpdateSchema.safeParse(req.body)
     if (!update.success) {
@@ -41,8 +36,4 @@ export function profileRouter({ db }: { db: Database }) {
   })
 
   return router
-}
-
-function send(res: Response, status: number, body: ProfileUpdateResponse) {
-  res.status(status).json(profileUpdateResponseSchema.parse(body))
 }

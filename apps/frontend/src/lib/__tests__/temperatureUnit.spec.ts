@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { defaultTemperatureUnit, displayTemperature } from '../temperatureUnit'
+import { defaultTemperatureUnit } from '../temperatureUnit'
 
 describe('defaultTemperatureUnit', () => {
   it.each([
@@ -26,17 +26,5 @@ describe('defaultTemperatureUnit', () => {
 
   it('skips tags that are not valid locales', () => {
     expect(defaultTemperatureUnit(['not a locale', 'en-US'])).toBe('fahrenheit')
-  })
-})
-
-describe('displayTemperature', () => {
-  it('converts the stored °F to Celsius, rounded to whole degrees', () => {
-    expect(displayTemperature(32, 'celsius')).toBe(0)
-    expect(displayTemperature(74, 'celsius')).toBe(23)
-    expect(displayTemperature(-40, 'celsius')).toBe(-40)
-  })
-
-  it('keeps Fahrenheit as it is, rounded to whole degrees', () => {
-    expect(displayTemperature(73.9, 'fahrenheit')).toBe(74)
   })
 })

@@ -138,7 +138,7 @@ export type PhotoConfirmRequest = z.infer<typeof photoConfirmRequestSchema>
  * The answer to step 3:
  * - `attached` (201): the photo is now the plant's last photo.
  * - `not-uploaded` (409): nothing has been sent to the upload address yet.
- * - `invalid` (400): the stored file isn't the type or size that was declared, so it was discarded.
+ * - `invalid` (400): the request has no upload id.
  * - `limit-reached` (409): the plant already has 10 photos.
  * - `not-found` (404): no such plant, or no such upload for this plant.
  */

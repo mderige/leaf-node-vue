@@ -6,16 +6,15 @@ import type { Database } from '../db/client.ts'
  * of the app asks it to save a file, give a link to view it, and delete it, and refers to files
  * only by storage key, never by where they are.
  *
- * v1 keeps the files in PostgreSQL (`postgres.ts`). After v1 an S3 version replaces it, as a
- * second class implementing this interface, chosen in `server.ts`:
+ * v1 keeps the files in PostgreSQL (`postgres.ts`), and our own API receives and serves them
+ * (`routes/photoFiles.ts`). After v1 an S3 version replaces it, chosen in `server.ts`:
  * - `uploadAddress` returns a short-lived S3 upload link instead of our own API's address, so the
- *   browser sends files straight to S3.
- * - `describe` reads the object's size and first bytes from S3.
+ *   browser sends files straight to S3. Our API never sees the file then, so the confirm step
+ *   has to check the stored file's size and first bytes itself.
  * - `viewLink` returns a signed link (through Cloudflare) instead of our own API's address.
  * - `delete` deletes the S3 objects, and `within` can't join a database transaction, so it
  *   deletes once the transaction has committed.
- * - The PostgreSQL-only parts go: `postgresPhotoFilesRouter`, which serves files from the
- *   database, the `photo_files` table, and our own upload route's call to `save`.
+ * - `save`, `read`, `routes/photoFiles.ts` and the `photo_files` table go.
  */
 export interface PhotoStorage {
   /**
@@ -27,8 +26,8 @@ export interface PhotoStorage {
   /** Stores a file under its storage key, replacing nothing: keys are never reused. */
   save(storageKey: string, file: PhotoFile): Promise<void>
 
-  /** The size and real type (judged by its contents) of a stored file, or null if there isn't one. */
-  describe(storageKey: string): Promise<StoredFileDetails | null>
+  /** A stored file, for our own API to serve, or null if there isn't one. */
+  read(storageKey: string): Promise<PhotoFile | null>
 
   /** Where the browser shows a photo from. Whoever opens the link must still be allowed to see it. */
   viewLink(photo: PhotoLocation): string
@@ -46,12 +45,6 @@ export interface PhotoStorage {
 export interface PhotoFile {
   contentType: PhotoContentType
   bytes: Buffer
-}
-
-export interface StoredFileDetails {
-  sizeBytes: number
-  /** What the file's first bytes say it is; null if not a JPEG, PNG or WebP file. */
-  contentType: PhotoContentType | null
 }
 
 export interface PendingUpload {

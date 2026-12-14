@@ -2,25 +2,16 @@ import request from 'supertest'
 import { eq, sql } from 'drizzle-orm'
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { PHOTO_MAX_BYTES, type Photo, type PhotoUploadAddress } from '@leaf-node/shared'
-import { createApp } from '../../app.ts'
-import {
-  photoFiles,
-  photoUploads,
-  plantPhotos,
-  plants,
-  profiles,
-  species,
-} from '../../db/schema.ts'
+import { photoFiles, photoUploads, plantPhotos, plants, species } from '../../db/schema.ts'
 import { seedSpecies } from '../../seed/seedSpecies.ts'
 import { createTestDatabase } from '../../testing/database.ts'
-import { SIGNED_IN_AS } from '../../testing/fakeClerk.ts'
-import { TEST_SIGNING_SECRET } from '../../testing/webhooks.ts'
+import { as, createTestApp, MONSTERA, resetCollectors } from '../../testing/fixtures.ts'
 
-// Clerk's auth is faked: a request is signed in as whoever its SIGNED_IN_AS header names.
+// Clerk's auth is faked: `as(clerkUserId, request)` signs a request in.
 vi.mock('@clerk/express', () => import('../../testing/fakeClerk.ts'))
 
 const { db, close } = await createTestDatabase()
-const app = createApp({ db, authorizedParties: [], webhookSigningSecret: TEST_SIGNING_SECRET })
+const app = createTestApp(db)
 
 const FERN = 'user_fern'
 const MOSS = 'user_moss'
@@ -51,41 +42,19 @@ let fernOtherPlant = ''
 let mossPlant = ''
 
 beforeAll(async () => {
-  await seedSpecies(db, [
-    {
-      genus: 'Monstera',
-      speciesName: 'deliciosa',
-      commonName: 'Monstera',
-      growthHabit: 'climbing',
-      care: {
-        soilMoisturePct: [40, 70],
-        airTemperatureF: [65, 85],
-        humidityPct: [50, 80],
-        dailyLightMol: [6, 15],
-      },
-      cultivars: [],
-    },
-  ])
+  await seedSpecies(db, [MONSTERA])
   speciesId = (await db.select().from(species))[0]!.id
 })
 
 beforeEach(async () => {
   await db.delete(photoFiles)
-  await db.delete(plants)
-  await db.delete(profiles)
-  const [fern, moss] = await db
-    .insert(profiles)
-    .values([
-      { clerkUserId: FERN, username: 'FernQueen', temperatureUnit: 'celsius' },
-      { clerkUserId: MOSS, username: 'MossKing', temperatureUnit: 'fahrenheit' },
-    ])
-    .returning()
+  const { fern, moss } = await resetCollectors(db)
   const added = await db
     .insert(plants)
     .values([
-      { profileId: fern!.id, speciesId, nickname: 'Constance' },
-      { profileId: fern!.id, speciesId, nickname: 'Second' },
-      { profileId: moss!.id, speciesId, nickname: 'Moss’s plant' },
+      { profileId: fern.id, speciesId, nickname: 'Constance' },
+      { profileId: fern.id, speciesId, nickname: 'Second' },
+      { profileId: moss.id, speciesId, nickname: 'Moss’s plant' },
     ])
     .returning()
   ;[fernPlant, fernOtherPlant, mossPlant] = added.map((plant) => plant.id) as [
@@ -95,10 +64,6 @@ beforeEach(async () => {
   ]
 })
 afterAll(() => close())
-
-function as(clerkUserId: string | null, req: request.Test) {
-  return clerkUserId ? req.set(SIGNED_IN_AS, clerkUserId) : req
-}
 
 const api = {
   requestUpload: (plantId: string, body: object, who: string | null = FERN) =>
@@ -293,27 +258,16 @@ describe('the 10-photo limit', () => {
 })
 
 describe('checking files', () => {
-  it.each([
-    [
-      { contentType: 'image/gif', sizeBytes: 100 },
-      'contentType',
-      'Photos must be JPEG, PNG or WebP files.',
-    ],
-    [
-      { contentType: 'image/heic', sizeBytes: 100 },
-      'contentType',
-      'Photos must be JPEG, PNG or WebP files.',
-    ],
-    [
-      { contentType: 'image/jpeg', sizeBytes: PHOTO_MAX_BYTES + 1 },
-      'sizeBytes',
-      'Photos can be at most 10 MB.',
-    ],
-    [{ contentType: 'image/jpeg', sizeBytes: 0 }, 'sizeBytes', 'The photo is empty.'],
-  ])('refuses an address for %j', async (body, field, message) => {
-    const response = await api.requestUpload(fernPlant, body)
+  // The type and size rules are tested in the shared package; this checks the route uses them.
+  it('refuses an address for a file of a type it doesn’t accept', async () => {
+    const response = await api.requestUpload(fernPlant, {
+      contentType: 'image/gif',
+      sizeBytes: 100,
+    })
     expect(response.status).toBe(400)
-    expect(response.body.errors.fieldErrors).toEqual({ [field]: [message] })
+    expect(response.body.errors.fieldErrors).toEqual({
+      contentType: ['Photos must be JPEG, PNG or WebP files.'],
+    })
     expect(await db.select().from(photoUploads)).toEqual([])
   })
 

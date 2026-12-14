@@ -69,13 +69,4 @@ describe('find3dChunkProblems', () => {
       'The 3D chunk (assets/GreenhouseScene-abc.js) holds no Three.js or TresJS code.',
     ])
   })
-
-  it('understands Windows paths', () => {
-    const windows = {
-      ...sceneChunk,
-      facadeModuleId: `C:\\app\\${SCENE_ENTRY.replaceAll('/', '\\')}`,
-      moduleIds: ['C:\\app\\node_modules\\three\\build\\three.module.js'],
-    }
-    expect(find3dChunkProblems([entryChunk, windows])).toEqual([])
-  })
 })

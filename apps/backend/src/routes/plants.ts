@@ -1,4 +1,4 @@
-import express, { Router, type Response } from 'express'
+import express, { Router } from 'express'
 import { z } from 'zod'
 import {
   plantCreateSchema,
@@ -7,7 +7,6 @@ import {
   plantResponseSchema,
   plantSaveResponseSchema,
   plantUpdateSchema,
-  type PlantSaveResponse,
 } from '@leaf-node/shared'
 import type { Database } from '../db/client.ts'
 import type { PhotoStorage } from '../photoStorage/photoStorage.ts'
@@ -21,6 +20,9 @@ import {
 } from '../plants.ts'
 import { requireOwnedPlant } from './requireOwnedPlant.ts'
 import { requireCollector } from './requireProfile.ts'
+import { responder } from './responder.ts'
+
+const sendSaved = responder(plantSaveResponseSchema)
 
 /**
  * The signed-in collector's plants:
@@ -112,8 +114,4 @@ export function plantsRouter({ db, storage }: { db: Database; storage: PhotoStor
   })
 
   return router
-}
-
-function sendSaved(res: Response, status: number, body: PlantSaveResponse) {
-  res.status(status).json(plantSaveResponseSchema.parse(body))
 }

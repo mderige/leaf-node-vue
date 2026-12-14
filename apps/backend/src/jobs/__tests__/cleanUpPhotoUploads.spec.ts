@@ -1,17 +1,11 @@
 import { sql } from 'drizzle-orm'
 import { fromPglite } from 'pg-boss'
 import { afterAll, beforeEach, describe, expect, it } from 'vitest'
-import {
-  photoFiles,
-  photoUploads,
-  plantPhotos,
-  plants,
-  profiles,
-  species,
-} from '../../db/schema.ts'
+import { photoFiles, photoUploads, plantPhotos, plants, species } from '../../db/schema.ts'
 import { PostgresPhotoStorage } from '../../photoStorage/postgres.ts'
 import { seedSpecies } from '../../seed/seedSpecies.ts'
 import { createTestDatabase } from '../../testing/database.ts'
+import { MONSTERA, resetCollectors } from '../../testing/fixtures.ts'
 import { cleanUpPhotoUploads } from '../cleanUpPhotoUploads.ts'
 import { JOBS } from '../index.ts'
 import { startJobQueue } from '../queue.ts'
@@ -24,31 +18,11 @@ const JPEG = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3, 4])
 let plantId = ''
 let profileId = ''
 
-await seedSpecies(db, [
-  {
-    genus: 'Monstera',
-    speciesName: 'deliciosa',
-    commonName: 'Monstera',
-    growthHabit: 'climbing',
-    care: {
-      soilMoisturePct: [40, 70],
-      airTemperatureF: [65, 85],
-      humidityPct: [50, 80],
-      dailyLightMol: [6, 15],
-    },
-    cultivars: [],
-  },
-])
+await seedSpecies(db, [MONSTERA])
 
 beforeEach(async () => {
   await db.delete(photoFiles)
-  await db.delete(plants)
-  await db.delete(profiles)
-  const [profile] = await db
-    .insert(profiles)
-    .values({ clerkUserId: 'user_fern', username: 'FernQueen' })
-    .returning()
-  profileId = profile!.id
+  profileId = (await resetCollectors(db)).fern.id
   const [plant] = await db
     .insert(plants)
     .values({ profileId, speciesId: (await db.select().from(species))[0]!.id })

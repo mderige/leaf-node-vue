@@ -1,14 +1,14 @@
 import request from 'supertest'
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import { createApp } from '../../app.ts'
 import { profiles } from '../../db/schema.ts'
 import { createTestDatabase } from '../../testing/database.ts'
-import { signWebhook, TEST_SIGNING_SECRET } from '../../testing/webhooks.ts'
+import { createTestApp } from '../../testing/fixtures.ts'
+import { signWebhook } from '../../testing/webhooks.ts'
 
 vi.mock('@clerk/express', () => import('../../testing/fakeClerk.ts'))
 
 const { db, close } = await createTestDatabase()
-const app = createApp({ db, authorizedParties: [], webhookSigningSecret: TEST_SIGNING_SECRET })
+const app = createTestApp(db)
 
 beforeEach(async () => {
   await db.delete(profiles)

@@ -150,7 +150,7 @@ Technical details gathered for this feature, from the specification, earlier fea
   - `GET /api/collectors/:username/greenhouse` — the public view.
 - The server works out each plant's **model key** (for example "trailing", or "default" for a pending custom name) from its growth habit and name status, and sends it with the plant along with its growth stage. The browser just loads that model and scales it.
 - The plant picker uses the existing collection search endpoint from Personal Collection.
-- A pluggable **"when a plant leaves the greenhouse"** list of steps runs when a saved layout removes a plant. It's empty in this feature and tested with simulated steps. Live Plant Telemetry adds unfeaturing and disconnecting the sensor later, without changing greenhouse code.
+- When Sensors & Telemetry adds featured plants and sensors, saving a layout that takes a plant off its shelf also unfeatures it and disconnects its sensor, in the same save.
 
 **Privacy and permissions**
 - The server checks ownership and visibility on every request, using the shared permission rules from Accounts & Collector Profiles.
@@ -158,7 +158,7 @@ Technical details gathered for this feature, from the specification, earlier fea
 - The public view contains only public plants, each with only its public card details (photos, species, cultivar, growth stage, traits) and its model key. A slot holding a private plant is left out, so nothing reveals that a private plant is there.
 - Live readings, health badges, sensor status, nicknames, notes, prices and care logs are never in the public view.
 - Photos shown in the panel come through the existing photo API, which checks permission on every request.
-- A suspended collector can view their greenhouse, but saving a layout or changing the public setting is refused, using the shared account-status check.
+- Administration adds the suspension rule: a suspended collector can view their greenhouse, but saving a layout or changing the public setting is refused.
 
 **Layout rules**
 - Each collector has one greenhouse with 12 fixed slots.
@@ -173,7 +173,7 @@ Technical details gathered for this feature, from the specification, earlier fea
 - Plants in the draft that no longer belong to the collector, because they were deleted or sold while editing, are quietly left out when saving. The rest of the layout saves normally.
 - The version number goes up with every save. If another tab saved a layout since Edit layout started, the save is refused with a message and the current layout reloads.
 - Leaving the page, or closing the tab, with unsaved changes shows a warning first, using Vue Router's leave guard and the browser's own "leave page?" prompt.
-- Removing a featured plant only takes effect, through the "when a plant leaves the greenhouse" steps, when the layout is saved.
+- Removing a featured plant only takes effect when the layout is saved.
 
 **Routes**
 - `/greenhouse` is the owner's own greenhouse, a private route in the app's navigation.
@@ -243,7 +243,7 @@ Technical details gathered for this feature, from the specification, earlier fea
 - Deleting a plant empties its slot automatically, as the slot row is deleted with the plant.
 - A confirmed sale removes the plant from the seller's greenhouse, as part of the all-or-nothing sale transfer.
 - Account deletion removes the greenhouse in the same all-or-nothing operation.
-- Removing a featured plant from the greenhouse unfeatures it and disconnects its sensor, through the "when a plant leaves the greenhouse" steps. Its readings history stays on the plant.
+- Removing a featured plant from the greenhouse unfeatures it and disconnects its sensor when the layout is saved. Its readings history stays on the plant.
 - Live readings reach the browser over the app's server-sent events channel (see Live Plant Telemetry). Until that feature exists, the plant panel shows a "no live data" state.
 - The public profile gains a greenhouse section linking to `/collectors/:username/greenhouse` (Step 5).
 - Settings › Privacy (from Accounts Step 3) gains the greenhouse public/private setting.
@@ -251,7 +251,7 @@ Technical details gathered for this feature, from the specification, earlier fea
 **Monitoring and testing**
 - **Sentry** records 3D start-up failures and lost graphics, so fallback problems are visible.
 - **Vitest** and **Vue Test Utils** for layout validation, the edit-mode draft logic, and components.
-- **Supertest** for the API: privacy for the owner, another collector, a visitor who isn't signed in, an admin and a suspended owner; version conflicts; invalid layouts; and deleted or sold plants being left out on save.
+- **Supertest** for the API: privacy for the owner, another collector and a visitor who isn't signed in; version conflicts; invalid layouts; and deleted or sold plants being left out on save.
 - **Playwright** runs the full journey in Chromium, in both the 3D view (using Chromium's software graphics mode) and a forced card view, plus a short check that the greenhouse opens in WebKit (Safari's engine) and Firefox.
 
 ## Implementation Steps
@@ -269,7 +269,6 @@ The greenhouse pages are private routes, so they're already protected by the sig
 - The end-to-end test and final polish are part of the v1 demo journey step in `features.md`.
 
 **Where things stand:** Step 1 (greenhouse layout and List view) is complete and merged. Step 2 (3D greenhouse scene) is complete, including the follow-up update that switched it from the original glass greenhouse to the cozy sunroom with one two-tier shelf. Step 3 (plant models) is complete and merged: each plant shows a model for its growth habit, sized by growth stage, loaded progressively and prefetched from the Greenhouse link. Step 4 (arranging plants in 3D) is complete and merged: Edit layout works directly in 3D, with a "+" marker on each empty spot and buttons in the plant panel to turn or remove a plant. Step 5 waits for Accounts Step 4.
-- Saving a layout goes through `requireActiveCollector`, which refuses suspended collectors with a 403. The check it uses, `isSuspended` in `apps/backend/src/accountStatus.ts`, is a placeholder that always returns false until Administration adds account status.
 - The greenhouse page has been checked in a browser while signed in: placing, moving, turning and removing plants in 3D and in the List view, Done, refresh and Cancel all work, by mouse and keyboard on desktop and by touch at phone size.
 - On phones, the default camera crops the left end of the shelf, though collectors can drag to see it. The v1 demo journey step's phone and tablet layouts should look at this.
 - A plant whose custom species name is pending review doesn't get the default model yet: custom names come with Administration, which adds that check to `modelKeyForSpecies`. Until then, only a species with no growth habit uses the default model.
@@ -288,7 +287,6 @@ The greenhouse pages are private routes, so they're already protected by the sig
   - [x] quietly leaves out plants that no longer belong to the collector;
   - [x] saves the whole layout in one all-or-nothing operation and raises the version number;
   - [x] refuses a save made from an out-of-date version, with a clear message.
-- [x] The pluggable "when a plant leaves the greenhouse" step list, empty for now and tested with simulated steps.
 - [x] The `/greenhouse` page, a private route in the app's navigation, showing the 12 slots as cards in the same arrangement as the shelves (built as two units of 2 tiers × 3; Step 2 changes this to the sunroom's two rows of 6).
 - [x] The Pinia store with the saved layout, a draft copy, a "has unsaved changes" flag and the version number.
 - [x] **Edit layout** mode with Done and Cancel:
@@ -298,7 +296,6 @@ The greenhouse pages are private routes, so they're already protected by the sig
   - [x] a warning when leaving the page with unsaved changes.
 - [x] Selecting a placed plant shows its photos and details, with a "no live data" state for readings.
 - [x] An empty-greenhouse prompt to add a first plant.
-- [x] Saving refused for suspended collectors, through `requireActiveCollector`. Its `isSuspended` check is a placeholder until Administration adds account status.
 - [x] Tests for this step written and passing.
 
 **Done when:** a collector can place plants in slots, move one to another slot, remove one, and press Done, and the layout is the same after a refresh and on another device. Cancel puts everything back. Saving from a second tab with an older version shows the "layout changed" message. Deleting a placed plant leaves its slot empty.

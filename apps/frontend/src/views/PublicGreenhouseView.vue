@@ -3,7 +3,7 @@ import { computed } from 'vue'
 import { useRoute } from 'vue-router'
 import { Eye } from '@lucide/vue'
 import BackLink from '@/components/common/BackLink.vue'
-import UserAvatar from '@/components/common/UserAvatar.vue'
+import CollectorAvatar from '@/components/common/CollectorAvatar.vue'
 import GreenhouseStage from '@/components/greenhouse/GreenhouseStage.vue'
 import { Button } from '@/components/ui/button'
 import { Separator } from '@/components/ui/separator'
@@ -38,7 +38,7 @@ const onDisplay = [
     <div class="space-y-6 p-6">
       <BackLink :to="`/collectors/${username}`" label="Back to profile" />
       <div class="flex items-center gap-4">
-        <UserAvatar name="Theo Achterberg" size="lg" />
+        <CollectorAvatar :avatar-id="null" size="lg" />
         <div>
           <h2 id="collector-heading" class="text-xl font-medium text-ink">Theo Achterberg</h2>
           <p class="text-sm text-muted-foreground">@{{ username }}</p>

@@ -1,16 +1,13 @@
 import express, { Router, type Request, type Response } from 'express'
 import { z } from 'zod'
-import {
-  PHOTO_MAX_BYTES,
-  photoFileUploadResponseSchema,
-  type PhotoFileUploadResponse,
-} from '@leaf-node/shared'
+import { PHOTO_MAX_BYTES, photoFileUploadResponseSchema } from '@leaf-node/shared'
 import type { Database } from '../db/client.ts'
 import { detectPhotoType } from '../photoFileType.ts'
 import { findPhotoRow, findUploadOf, storeUploadedFile } from '../photos.ts'
-import type { PostgresPhotoStorage } from '../photoStorage/postgres.ts'
+import type { PhotoStorage } from '../photoStorage/photoStorage.ts'
 import { requireOwnedPlant } from './requireOwnedPlant.ts'
 import { requireCollector } from './requireProfile.ts'
+import { responder } from './responder.ts'
 
 const idSchema = z.uuid()
 
@@ -18,22 +15,17 @@ const idSchema = z.uuid()
 const PHOTO_CACHE_CONTROL = 'private, max-age=3600'
 
 const readRawBody = express.raw({ type: () => true, limit: PHOTO_MAX_BYTES })
+const sendUpload = responder(photoFileUploadResponseSchema)
 
 /**
- * The file transfers that v1's PostgreSQL photo storage does through our own API:
+ * The photo files that pass through our own API in v1:
  * - `PUT /api/photo-uploads/:uploadId` receives a file sent to an upload address (upload step 2).
  * - `GET /api/plants/:plantId/photos/:photoId/file` serves a photo, after checking permission.
  *
  * After the move to S3 the browser sends files to S3 and loads them from there, so this whole
- * router goes, along with `PostgresPhotoStorage` and the `photo_files` table.
+ * router goes (see `photoStorage.ts`).
  */
-export function postgresPhotoFilesRouter({
-  db,
-  storage,
-}: {
-  db: Database
-  storage: PostgresPhotoStorage
-}) {
+export function photoFilesRouter({ db, storage }: { db: Database; storage: PhotoStorage }) {
   const router = Router()
 
   router.put('/photo-uploads/:uploadId', async (req, res) => {
@@ -136,8 +128,4 @@ function isTooLarge(error: unknown): boolean {
     'type' in error &&
     error.type === 'entity.too.large'
   )
-}
-
-function sendUpload(res: Response, status: number, body: PhotoFileUploadResponse) {
-  res.status(status).json(photoFileUploadResponseSchema.parse(body))
 }

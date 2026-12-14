@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { MapPin } from '@lucide/vue'
 import PageHeader from '@/components/common/PageHeader.vue'
-import UserAvatar from '@/components/common/UserAvatar.vue'
+import CollectorAvatar from '@/components/common/CollectorAvatar.vue'
 import { Button } from '@/components/ui/button'
 import { collectors } from '@/data/placeholder'
 
@@ -22,7 +22,7 @@ const counts = [
       class="flex flex-col gap-4 px-5 py-5 sm:flex-row sm:items-center"
     >
       <div class="flex min-w-0 flex-1 items-center gap-4">
-        <UserAvatar :name="collector.displayName" size="lg" />
+        <CollectorAvatar :avatar-id="null" size="lg" />
         <div class="min-w-0">
           <p class="font-medium text-ink">{{ collector.displayName }}</p>
           <p class="text-sm text-muted-foreground">@{{ collector.username }}</p>

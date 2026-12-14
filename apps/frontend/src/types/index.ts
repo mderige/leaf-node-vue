@@ -19,7 +19,8 @@ export interface ListingSummary {
   name: string
   genus: string
   growthStage: string
-  priceUsd: number
+  /** In whole cents, as plant prices are stored. */
+  priceCents: number
   seller: CollectorSummary
   tone: PhotoTone
   sold?: boolean

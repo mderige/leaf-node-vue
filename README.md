@@ -140,7 +140,7 @@ npm run test:e2e -w @leaf-node/frontend  # Playwright (run `npx playwright insta
 | Folder | Contents |
 |---|---|
 | `assets/main.css` | Tailwind entry and the theme tokens (brand palette mapped onto shadcn CSS variables) |
-| `layouts/` | `AppLayout`, `GreenhouseLayout`, `AuthLayout`, `AdminLayout` |
+| `layouts/` | `AppLayout`, `GreenhouseLayout`, `AuthLayout` |
 | `router/` | Routes, and the guard's access decisions (`access.ts`) |
 | `stores/` | Pinia stores: `profile` (from `GET /api/me`), `collection` and `greenhouse` |
 | `api/` | Backend calls, sent with the Clerk session token |
