@@ -1,7 +1,5 @@
 # Personal Collection
 
-**Linear:** [Personal Collection](https://linear.app/leaf-node/project/personal-collection-8932cf686fa6) — the source of truth; this file mirrors it.
-
 ## Summary
 
 Personal Collection is each collector's private record of the individual plants they own. Every plant gets its own record: what it is, what makes it distinctive, where and when it came from, photos, notes, what it cost, and a care log of watering, repotting and feeding. The collection is the source of truth for each specimen. The greenhouse displays plants from it, listings are created from it, and a plant sold through the marketplace arrives in the buyer's collection.
@@ -292,22 +290,7 @@ The collection pages are private routes, so they're already protected by the sig
 
 Some parts of this feature connect to later features: the greenhouse, sensors, listings and sales. Until those exist, the steps below build the connection points and test them with simulated data.
 
-### Progress
-
-- [x] Step 1 — Species list and plant records
-- [x] Step 2 — Plant photos
-- [ ] Step 3 — Care log
-- [ ] Step 4 — Collection overview
-- [ ] Step 5 — Deleting plants and connections to selling
-- [ ] Step 6 — Custom species names, admin review and suspension
-- [ ] Step 7 — Public plants, photo reports and privacy
-- [ ] Step 8 — End-to-end journey and polish
-
-### Step 1 — Species list and plant records
-
-**Status:** Completed (merged)
-
-**Linear:** [LEA-9](https://linear.app/leaf-node/issue/LEA-9)
+### Step 1 — Species list and plant records (LEA-9)
 
 **Goal:** a collector can add plants to their collection, view them, edit them and remove them.
 
@@ -329,11 +312,7 @@ Some parts of this feature connect to later features: the greenhouse, sensors, l
 
 **Done when:** a signed-in collector can add a plant from the species list, see it on its own page, edit any field, and remove it. Another collector can't open or change it.
 
-### Step 2 — Plant photos
-
-**Status:** Completed (merged)
-
-**Linear:** [LEA-10](https://linear.app/leaf-node/issue/LEA-10)
+### Step 2 — Plant photos (LEA-10)
 
 **Goal:** collectors can add, view and remove photos of each plant.
 
@@ -352,11 +331,7 @@ Some parts of this feature connect to later features: the greenhouse, sensors, l
 
 **Done when:** a collector can upload up to 10 photos to a plant, reorder them to choose the cover, and remove any of them. An 11th photo, or one over 10 MB, is refused with a clear message. A test photo with GPS data is stored without its location, and an iPhone HEIC photo uploads and displays.
 
-### Step 3 — Care log
-
-**Status:** Not started · **Ready to start**
-
-**Linear:** [LEA-11](https://linear.app/leaf-node/issue/LEA-11)
+### Step 3 — Care log (LEA-11)
 
 **Goal:** collectors can keep a care log for each plant.
 
@@ -369,11 +344,9 @@ Some parts of this feature connect to later features: the greenhouse, sensors, l
 
 **Done when:** a collector can add, edit and delete care-log entries on any of their plants, and no one else can see them.
 
-### Step 4 — Collection overview
+### Step 4 — Collection overview (LEA-12)
 
-**Status:** Not started · **Ready to start** (after Step 2, for cover photos)
-
-**Linear:** [LEA-12](https://linear.app/leaf-node/issue/LEA-12)
+**Depends on:** Step 2, for cover photos.
 
 **Goal:** collectors can see their whole collection at a glance and choose which plants are public.
 
@@ -387,11 +360,9 @@ Some parts of this feature connect to later features: the greenhouse, sensors, l
 
 **Done when:** a collector sees their plants with the two statistics, can search, sort and filter them, and can mark a plant public or private.
 
-### Step 5 — Deleting plants and connections to selling
+### Step 5 — Deleting plants and connections to selling (LEA-13)
 
-**Status:** Not started · **Ready to start** (after Steps 2 and 3)
-
-**Linear:** [LEA-13](https://linear.app/leaf-node/issue/LEA-13)
+**Depends on:** Steps 2 and 3.
 
 **Goal:** deleting a plant follows the agreed rules, and the collection is ready for the greenhouse, listings and sales.
 
@@ -408,11 +379,9 @@ Some parts of this feature connect to later features: the greenhouse, sensors, l
 
 **Done when:** deleting a plant removes everything belonging to it, a simulated pending sale blocks deletion with the explanation, and a simulated confirmed sale moves the plant to the buyer with only species, cultivar, growth stage, node count and variegation.
 
-### Step 6 — Custom species names, admin review and suspension
+### Step 6 — Custom species names, admin review and suspension (LEA-14)
 
-**Status:** Not started · **Waits for Accounts Step 5** (admin role and account status)
-
-**Linear:** [LEA-14](https://linear.app/leaf-node/issue/LEA-14)
+**Depends on:** Accounts Step 5 (admin role and account status).
 
 **Goal:** collectors can add plants whose species isn't listed, administrators can review those names, and suspended collectors can't change their collection.
 
@@ -426,11 +395,9 @@ Some parts of this feature connect to later features: the greenhouse, sensors, l
 
 **Done when:** a collector can add a plant with a custom name and use it straight away. An admin can approve, merge or reject it, and the collector's plant updates to match each outcome. A suspended collector can view their collection but can't change anything in it.
 
-### Step 7 — Public plants, photo reports and privacy
+### Step 7 — Public plants, photo reports and privacy (LEA-15)
 
-**Status:** Not started · **Waits for Accounts Steps 4 and 5** (public profile, shared permission rules and reports queue)
-
-**Linear:** [LEA-15](https://linear.app/leaf-node/issue/LEA-15)
+**Depends on:** Accounts Steps 4 and 5 (public profile, shared permission rules and reports queue).
 
 **Goal:** public plants appear on the collector's profile, public photos can be reported, and private plants stay private.
 
@@ -443,11 +410,9 @@ Some parts of this feature connect to later features: the greenhouse, sensors, l
 
 **Done when:** a plant a collector makes public appears on their public profile without its nickname, notes, prices or care log, and its photos can be reported. Private plants never appear to anyone else.
 
-### Step 8 — End-to-end journey and polish
+### Step 8 — End-to-end journey and polish (LEA-16)
 
-**Status:** Not started · **Waits for Steps 1–7**
-
-**Linear:** [LEA-16](https://linear.app/leaf-node/issue/LEA-16)
+**Depends on:** Steps 1–7.
 
 **Goal:** the whole feature works smoothly as one journey, on desktop, tablet and phone.
 
