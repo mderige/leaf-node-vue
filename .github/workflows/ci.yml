@@ -1,4 +1,5 @@
-# Lint, type-check, unit tests and the production build, for every pull request and push to main.
+# Formatting, lint, type-check, unit tests and the production build, for every pull request and
+# push to main.
 # The build also runs the models check (apps/frontend/build/modelsCheck.ts), which fails if a
 # greenhouse model file is missing, the files go over their size budget, or a file name has no hash.
 # E2E tests are not run here: they need the database and Clerk keys.
@@ -25,6 +26,10 @@ jobs:
           cache: npm
 
       - run: npm ci
+
+      # Fails if any file isn't formatted: run `npm run format` and commit the result.
+      - name: Formatting
+        run: npm run format:check
 
       # Lint runs with --fix, so a fixable problem changes files instead of failing.
       # Failing on any change keeps unfixed code out of main.
