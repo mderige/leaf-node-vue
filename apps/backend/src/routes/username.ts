@@ -1,15 +1,17 @@
-import express, { Router, type Response } from 'express'
+import express, { Router } from 'express'
 import {
   chooseUsernameRequestSchema,
   chooseUsernameResponseSchema,
   findUsernameProblem,
   usernameAvailabilitySchema,
-  type ChooseUsernameResponse,
   type UsernameAvailability,
 } from '@leaf-node/shared'
 import type { Database } from '../db/client.ts'
 import { chooseUsername, isUsernameAvailable, toProfileResponse } from '../profiles.ts'
 import { requireProfile } from './requireProfile.ts'
+import { responder } from './responder.ts'
+
+const send = responder(chooseUsernameResponseSchema)
 
 /**
  * Choosing a username, for the signed-in collector:
@@ -54,8 +56,4 @@ export function usernameRouter({ db }: { db: Database }) {
   })
 
   return router
-}
-
-function send(res: Response, status: number, body: ChooseUsernameResponse) {
-  res.status(status).json(chooseUsernameResponseSchema.parse(body))
 }

@@ -1,4 +1,4 @@
-import express, { Router, type Response } from 'express'
+import express, { Router } from 'express'
 import { z } from 'zod'
 import {
   photoConfirmRequestSchema,
@@ -9,9 +9,6 @@ import {
   photoOrderResponseSchema,
   photoUploadRequestResponseSchema,
   photoUploadRequestSchema,
-  type PhotoConfirmResponse,
-  type PhotoOrderResponse,
-  type PhotoUploadRequestResponse,
 } from '@leaf-node/shared'
 import type { Database } from '../db/client.ts'
 import type { PhotoStorage } from '../photoStorage/photoStorage.ts'
@@ -23,8 +20,13 @@ import {
   requestPhotoUpload,
 } from '../photos.ts'
 import { requireOwnedPlant } from './requireOwnedPlant.ts'
+import { responder } from './responder.ts'
 
 const photoIdSchema = z.uuid()
+
+const sendUploadRequest = responder(photoUploadRequestResponseSchema)
+const sendConfirm = responder(photoConfirmResponseSchema)
+const sendOrder = responder(photoOrderResponseSchema)
 
 /**
  * A plant's photos, for its owner:
@@ -120,16 +122,4 @@ export function photosRouter({ db, storage }: { db: Database; storage: PhotoStor
   })
 
   return router
-}
-
-function sendUploadRequest(res: Response, status: number, body: PhotoUploadRequestResponse) {
-  res.status(status).json(photoUploadRequestResponseSchema.parse(body))
-}
-
-function sendConfirm(res: Response, status: number, body: PhotoConfirmResponse) {
-  res.status(status).json(photoConfirmResponseSchema.parse(body))
-}
-
-function sendOrder(res: Response, status: number, body: PhotoOrderResponse) {
-  res.status(status).json(photoOrderResponseSchema.parse(body))
 }

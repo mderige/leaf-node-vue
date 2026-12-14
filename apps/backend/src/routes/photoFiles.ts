@@ -1,16 +1,13 @@
 import express, { Router, type Request, type Response } from 'express'
 import { z } from 'zod'
-import {
-  PHOTO_MAX_BYTES,
-  photoFileUploadResponseSchema,
-  type PhotoFileUploadResponse,
-} from '@leaf-node/shared'
+import { PHOTO_MAX_BYTES, photoFileUploadResponseSchema } from '@leaf-node/shared'
 import type { Database } from '../db/client.ts'
 import { detectPhotoType } from '../photoFileType.ts'
 import { findPhotoRow, findUploadOf, storeUploadedFile } from '../photos.ts'
 import type { PhotoStorage } from '../photoStorage/photoStorage.ts'
 import { requireOwnedPlant } from './requireOwnedPlant.ts'
 import { requireCollector } from './requireProfile.ts'
+import { responder } from './responder.ts'
 
 const idSchema = z.uuid()
 
@@ -18,6 +15,7 @@ const idSchema = z.uuid()
 const PHOTO_CACHE_CONTROL = 'private, max-age=3600'
 
 const readRawBody = express.raw({ type: () => true, limit: PHOTO_MAX_BYTES })
+const sendUpload = responder(photoFileUploadResponseSchema)
 
 /**
  * The photo files that pass through our own API in v1:
@@ -130,8 +128,4 @@ function isTooLarge(error: unknown): boolean {
     'type' in error &&
     error.type === 'entity.too.large'
   )
-}
-
-function sendUpload(res: Response, status: number, body: PhotoFileUploadResponse) {
-  res.status(status).json(photoFileUploadResponseSchema.parse(body))
 }

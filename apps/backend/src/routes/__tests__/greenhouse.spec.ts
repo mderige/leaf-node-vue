@@ -216,8 +216,19 @@ describe('GET /api/greenhouse', () => {
     ])
     // A species with no growth habit gets the default sprout, but the database requires a habit,
     // so that's covered by modelKeyForSpecies's own tests in the shared package. Custom species
-    // names pending review (Personal Collection Step 6) get the default too: test that here when
+    // names pending review (added by Administration) get the default too: test that here when
     // they exist.
+  })
+
+  it("never shows a plant that isn't the collector's, even in one of their slots", async () => {
+    const [kept, theirs] = await addPlants('fern', 'Kept', 'Theirs')
+    await save({ version: 0, slots: [place(1, kept!), place(2, theirs!)] })
+    await db.update(plants).set({ profileId: profileIds.moss }).where(eq(plants.id, theirs!.id))
+
+    const response = await get()
+
+    expect(layoutOf(response.body)).toEqual([[1, 'Kept', 0]])
+    expect(JSON.stringify(response.body)).not.toContain(theirs!.id)
   })
 
   it('needs a signed-in collector', async () => {

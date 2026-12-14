@@ -15,7 +15,7 @@ import {
 } from './db/schema.ts'
 import { canManagePlant } from './permissions.ts'
 import type { PhotoStorage } from './photoStorage/photoStorage.ts'
-import { listPlantsByIds } from './plants.ts'
+import { listOwnPlantsByIds } from './plants.ts'
 
 /**
  * Each collector's greenhouse and its layout. Callers must have checked who is signed in; these
@@ -41,8 +41,8 @@ export async function ensureGreenhouse(db: Database, profileId: string): Promise
 }
 
 /**
- * The greenhouse as its owner sees it, slots in number order. A slot whose plant is no longer the
- * collector's (sold, before the sale transfer empties it) is left out.
+ * The greenhouse as its owner sees it, slots in number order. Only the collector's own plants are
+ * shown, so a slot can never show someone else's plant.
  */
 async function toOwnerGreenhouse(
   db: Database,
@@ -50,25 +50,24 @@ async function toOwnerGreenhouse(
   profile: ProfileRow,
   greenhouse: GreenhouseRow,
 ): Promise<Greenhouse> {
-  const occupied = await db
-    .select({ slot: greenhouseSlots, plant: plants })
+  const slots = await db
+    .select()
     .from(greenhouseSlots)
-    .innerJoin(plants, eq(plants.id, greenhouseSlots.plantId))
     .where(eq(greenhouseSlots.greenhouseId, greenhouse.id))
     .orderBy(asc(greenhouseSlots.slotNumber))
-  const shown = occupied.filter(({ plant }) => canManagePlant(profile, plant))
-  const details = await listPlantsByIds(
+  const owned = await listOwnPlantsByIds(
     db,
     storage,
-    shown.map(({ plant }) => plant.id),
+    profile.id,
+    slots.map((slot) => slot.plantId),
   )
-  const detailsById = new Map(details.map((plant) => [plant.id, plant]))
+  const plantsById = new Map(owned.map((plant) => [plant.id, plant]))
 
   return {
     isPublic: greenhouse.isPublic,
     version: greenhouse.layoutVersion,
-    slots: shown.flatMap(({ slot }) => {
-      const plant = detailsById.get(slot.plantId)
+    slots: slots.flatMap((slot) => {
+      const plant = plantsById.get(slot.plantId)
       return plant
         ? [
             {
