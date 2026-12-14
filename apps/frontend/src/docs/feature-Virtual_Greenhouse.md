@@ -66,7 +66,7 @@ The greenhouse is both a showcase and a monitoring view. Selecting a plant shows
 - The collector chooses whether their greenhouse is public, from the greenhouse page (next to the share link) or from the privacy section of Settings. Both show the same setting.
 - A private greenhouse is visible only to its owner. This stays true even if someone tries to reach it directly, not only because it is hidden in the interface.
 - A public greenhouse appears on the collector's public profile.
-- Collectors can share a read-only view of their greenhouse with others through a permanent link based on their username, for example /fernqueen/greenhouse. Usernames never change, so the link never changes.
+- Collectors can share a read-only view of their greenhouse with others through a permanent link based on their username, for example /collectors/fernqueen/greenhouse. Usernames never change, so the link never changes.
 - The share link works only while the greenhouse is public. If the collector makes it private, the link stops working, and it works again if they make the greenhouse public again.
 - Anyone viewing someone else's greenhouse, signed in or not, sees it read-only: they can look around and select plants, but cannot change anything.
 - Visitors see only the collector's public plants. A private plant's slot appears empty to visitors.
@@ -177,9 +177,8 @@ Technical details gathered for this feature, from the specification, earlier fea
 
 **Routes**
 - `/greenhouse` is the owner's own greenhouse, a private route in the app's navigation.
-- `/:username/greenhouse` is the public view and the permanent share link. It works only while the greenhouse is public.
+- `/collectors/:username/greenhouse` is the public view and the permanent share link, next to the public profile at `/collectors/:username`. It works only while the greenhouse is public.
 - Both routes load lazily, so Three.js and TresJS are a separate bundle that other pages never download.
-- **"greenhouse" is added to the reserved usernames list**, so no profile link can clash with the owner's page.
 
 **The greenhouse scene**
 - One scene component with a read-only mode, used for both the owner's and visitors' views.
@@ -246,9 +245,8 @@ Technical details gathered for this feature, from the specification, earlier fea
 - Account deletion removes the greenhouse in the same all-or-nothing operation.
 - Removing a featured plant from the greenhouse unfeatures it and disconnects its sensor, through the "when a plant leaves the greenhouse" steps. Its readings history stays on the plant.
 - Live readings reach the browser over the app's server-sent events channel (see Live Plant Telemetry). Until that feature exists, the plant panel shows a "no live data" state.
-- The public profile's greenhouse section (Accounts Step 4) links to `/:username/greenhouse`.
+- The public profile gains a greenhouse section linking to `/collectors/:username/greenhouse` (Step 5).
 - Settings › Privacy (from Accounts Step 3) gains the greenhouse public/private setting.
-- Accounts' reserved usernames list gains "greenhouse".
 
 **Monitoring and testing**
 - **Sentry** records 3D start-up failures and lost graphics, so fallback problems are visible.
@@ -258,24 +256,23 @@ Technical details gathered for this feature, from the specification, earlier fea
 
 ## Implementation Steps
 
-The feature is built in six steps, in this order. Each step ends with something a collector can use and test, and each is small enough to review as one piece of work. Every step includes its own tests.
+Each step ends with something a collector can use and test, and each is small enough to review as one piece of work. Every step includes its own tests. The remaining step is built in the order set by the build order in `features.md`.
 
 The greenhouse is built List view first: Step 1 delivers a working greenhouse as cards, so the layout rules, saving and privacy are settled before any 3D work starts. Steps 2–4 then add the 3D view on top of the same data and store.
 
-**What it depends on:**
-- **Personal Collection Steps 1–2** (plant records and photos), needed from Step 1 for the plant picker and cover photos, are complete.
-- **Personal Collection Step 4** (the public/private setting on plants) and **Step 7** (public plant details) are needed for Step 5.
-- **Personal Collection Step 5** (the plant deletion hook and the sale transfer) and **Step 6** (custom species names) connect in Steps 3 and 6, as noted on each step.
-- **Accounts Step 4** (public profile and the shared permission rules) and **Step 5** (suspension) are needed for Step 5.
-- **Accounts Step 6** (account deletion) connects in Step 6.
+The greenhouse pages are private routes, so they're already protected by the sign-in and username guards from Accounts Steps 1–2. Featuring plants, sensors and live readings come with Sensors & Telemetry. Until then, the plant panel shows a "no live data" state.
 
-The greenhouse pages are private routes, so they're already protected by the sign-in and username guards from Accounts Steps 1–2. Featuring plants, sensors and live readings come with later features. Until then, the steps below build the connection points and show a "no live data" state.
+**Built elsewhere:**
+- A sold plant leaves the seller's greenhouse as part of the sale transfer in Listing Chat & Sales.
+- Account deletion (Accounts Step 5) removes the greenhouse.
+- Deleting a plant already empties its slot.
+- The end-to-end test and final polish are part of the v1 demo journey step in `features.md`.
 
-**Where things stand:** Step 1 (greenhouse layout and List view) is complete and merged. Step 2 (3D greenhouse scene) is complete, including the follow-up update that switched it from the original glass greenhouse to the cozy sunroom with one two-tier shelf. Step 3 (plant models) is complete and merged: each plant shows a model for its growth habit, sized by growth stage, loaded progressively and prefetched from the Greenhouse link. Step 4 (arranging plants in 3D) is complete and merged: Edit layout works directly in 3D, with a "+" marker on each empty spot and buttons in the plant panel to turn or remove a plant. Step 5 waits for Accounts Steps 4–5 and Personal Collection Steps 4 and 7.
-- Saving a layout goes through `requireActiveCollector`, which refuses suspended collectors with a 403. The check it uses, `isSuspended` in `apps/backend/src/accountStatus.ts`, is a placeholder that always returns false until Accounts Step 5 adds account status.
+**Where things stand:** Step 1 (greenhouse layout and List view) is complete and merged. Step 2 (3D greenhouse scene) is complete, including the follow-up update that switched it from the original glass greenhouse to the cozy sunroom with one two-tier shelf. Step 3 (plant models) is complete and merged: each plant shows a model for its growth habit, sized by growth stage, loaded progressively and prefetched from the Greenhouse link. Step 4 (arranging plants in 3D) is complete and merged: Edit layout works directly in 3D, with a "+" marker on each empty spot and buttons in the plant panel to turn or remove a plant. Step 5 waits for Accounts Step 4.
+- Saving a layout goes through `requireActiveCollector`, which refuses suspended collectors with a 403. The check it uses, `isSuspended` in `apps/backend/src/accountStatus.ts`, is a placeholder that always returns false until Administration adds account status.
 - The greenhouse page has been checked in a browser while signed in: placing, moving, turning and removing plants in 3D and in the List view, Done, refresh and Cancel all work, by mouse and keyboard on desktop and by touch at phone size.
-- On phones, the default camera crops the left end of the shelf, though collectors can drag to see it. Step 6's phone and tablet layouts should look at this.
-- A plant whose custom species name is pending review doesn't get the default model yet: custom names come with Personal Collection Step 6, which adds that check to `modelKeyForSpecies`. Until then, only a species with no growth habit uses the default model.
+- On phones, the default camera crops the left end of the shelf, though collectors can drag to see it. The v1 demo journey step's phone and tablet layouts should look at this.
+- A plant whose custom species name is pending review doesn't get the default model yet: custom names come with Administration, which adds that check to `modelKeyForSpecies`. Until then, only a species with no growth habit uses the default model.
 - The cache headers for the model files and other assets, in `customHttp.yml`, are checked on the first Amplify deploy ([LEA-23](https://linear.app/leaf-node/issue/LEA-23)).
 
 ### Step 1 — Greenhouse layout and List view (LEA-17)
@@ -301,7 +298,7 @@ The greenhouse pages are private routes, so they're already protected by the sig
   - [x] a warning when leaving the page with unsaved changes.
 - [x] Selecting a placed plant shows its photos and details, with a "no live data" state for readings.
 - [x] An empty-greenhouse prompt to add a first plant.
-- [x] Saving refused for suspended collectors, through `requireActiveCollector`. Its `isSuspended` check is a placeholder until Accounts Step 5.
+- [x] Saving refused for suspended collectors, through `requireActiveCollector`. Its `isSuspended` check is a placeholder until Administration adds account status.
 - [x] Tests for this step written and passing.
 
 **Done when:** a collector can place plants in slots, move one to another slot, remove one, and press Done, and the layout is the same after a refresh and on another device. Cancel puts everything back. Saving from a second tab with an older version shows the "layout changed" message. Deleting a placed plant leaves its slot empty.
@@ -337,7 +334,7 @@ The greenhouse pages are private routes, so they're already protected by the sig
 - [x] The model preparation script, re-runnable, that takes the Isa Lousberg models, recolours all leaves to a shared palette of 3–4 greens and each model's own pot terracotta, strips unused data and compresses them as `.glb` files with Meshopt, leaving geometry otherwise unchanged.
 - [x] The Climbing model, built by the script: the pack's pothos vines wound up a simple moss pole, in a pot from the pack.
 - [x] The six models, imported through Vite with content-hashed file names: Upright, Trailing, Climbing, Rosette, Clumping and the default sprout, together under 1.5 MB, enforced by a CI check.
-- [x] The server sending each plant's model key, worked out from its growth habit, and the default key for a plant whose custom species name is pending review. If custom names (Personal Collection Step 6) don't exist yet, this falls back to the default only when a species has no growth habit.
+- [x] The server sending each plant's model key, worked out from its growth habit, and the default key for a plant whose custom species name is pending review. Until custom names exist (they come with Administration), this falls back to the default only when a species has no growth habit.
 - [x] Each model scaled by growth stage: Cutting smallest, then Rooted cutting, Juvenile and Mature, with Juvenile size when no stage is set. The whole model scales, pot included. One Mature size fits both tiers, with any board above the top tier removed or raised if it gets in the way.
 - [x] Subtle variation for plants sharing a model: a slightly different palette green and a few percent of size, fixed by plant ID.
 - [x] Progressive loading: the room first, placeholder pots in occupied slots, then models replacing them as they load. Only the layout's models are downloaded, each once, with shared geometry and palette materials reused across plants.
@@ -364,7 +361,7 @@ The greenhouse pages are private routes, so they're already protected by the sig
 
 ### Step 5 — Public greenhouse and sharing (LEA-21)
 
-**Depends on:** Step 4, Accounts Steps 4–5, and Personal Collection Steps 4 and 7.
+**Depends on:** Accounts Step 4 (public profile, public plants and the shared permission rules).
 
 **Goal:** collectors can make their greenhouse public and share it, and visitors see it read-only without anything private.
 
@@ -372,33 +369,14 @@ The greenhouse pages are private routes, so they're already protected by the sig
 - [ ] The public/private setting, private by default:
   - [ ] `PATCH /api/greenhouse`;
   - [ ] a toggle on the greenhouse page next to the share link;
-  - [ ] the same setting in Settings › Privacy, alongside plant visibility.
-- [ ] `GET /api/collectors/:username/greenhouse`, using the shared permission rules, returning not found when the greenhouse is private, the collector is suspended, or the username doesn't exist.
+  - [ ] the same setting in Settings › Privacy.
+- [ ] `GET /api/collectors/:username/greenhouse`, using the shared permission rules, returning not found when the greenhouse is private or the username doesn't exist.
 - [ ] The public response shape: only public plants, each with only its public card details (photos, species, cultivar, growth stage, traits) and its model key. Slots with private plants are left out.
-- [ ] The `/:username/greenhouse` page, read-only, in 3D and the card view: visitors can look around and open a plant's panel, with no edit controls, readings or badges.
+- [ ] The `/collectors/:username/greenhouse` page, read-only, in 3D and the card view: visitors can look around and open a plant's panel, with no edit controls, readings or badges.
 - [ ] A "No plants on display yet" note for public greenhouses with no public plants.
 - [ ] The share link shown on the greenhouse page, with a copy button, while the greenhouse is public.
-- [ ] The public profile's greenhouse section linking to `/:username/greenhouse`.
-- [ ] "greenhouse" on the reserved usernames list, if the existing page-name rule doesn't already cover it.
-- [ ] Privacy tests covering the owner, another collector, a visitor who isn't signed in, an admin, and a suspended owner.
+- [ ] A greenhouse section on the public profile, linking to the share link while the greenhouse is public.
+- [ ] Privacy tests covering the owner, another collector, and a visitor who isn't signed in.
 - [ ] Tests for this step written and passing.
 
-**Done when:** a collector makes their greenhouse public, and a visitor who isn't signed in can open the share link and see only the public plants, with no nicknames, notes, prices or readings. Making it private, or suspending the collector, makes the link show not found. Making it public again brings the same link back.
-
-### Step 6 — Connections, end-to-end journey and polish (LEA-22)
-
-**Depends on:** Steps 1–5 (connections also wait for Personal Collection Step 5 and Accounts Step 6).
-
-**Goal:** the greenhouse stays correct as plants are deleted, sold and accounts removed, and the whole feature works smoothly as one journey.
-
-**Checklist**
-- [ ] The confirmed-sale transfer (Personal Collection Step 5) removes the plant from the seller's greenhouse in the same all-or-nothing operation.
-- [ ] Account deletion (Accounts Step 6) removes the greenhouse in the same all-or-nothing operation.
-- [ ] A Playwright test of the full journey in Chromium, in both the 3D view and a forced card view: add plants, arrange them, save, refresh, make the greenhouse public, view it as a visitor, make it private, and delete a placed plant.
-- [ ] A short Playwright check that the greenhouse opens in WebKit (Safari's engine) and Firefox.
-- [ ] Layouts that work well on phones and tablets, including the bottom sheet and touch editing.
-- [ ] An accessibility pass: keyboard use in 3D and the List view, labels, focus, contrast, and reduced motion.
-- [ ] A performance check: the separate 3D bundle, the model size budget, and smooth movement on a phone.
-- [ ] Error states, such as a failed save, a version conflict, a model that fails to load, and 3D failing to start.
-
-**Done when:** the end-to-end tests pass in CI, a sold or deleted plant disappears from the greenhouse, every greenhouse page works by keyboard and passes the contrast checks, and the greenhouse moves smoothly on a phone.
+**Done when:** a collector makes their greenhouse public, and a visitor who isn't signed in can open the share link and see only the public plants, with no nicknames, notes, prices or readings. Making it private makes the link show not found. Making it public again brings the same link back.

@@ -1,6 +1,58 @@
 # Leaf Node — Features
 
-The core product features of Leaf Node, taken from the specification and listed in the order they will be built. v1 is a portfolio and demo release that uses simulated sensors.
+The core product features of Leaf Node, taken from the specification and numbered as it numbers them. v1 is a portfolio and demo release that uses simulated sensors. The build order below decides when each part is built.
+
+## Build order
+
+The order follows four rules:
+1. Finish the steps that are ready.
+2. Build the signature feature early, because it's the riskiest.
+3. Build each piece before the features that depend on it.
+4. Reach the six success criteria in the specification before anything else.
+
+Each feature's spec (`feature-<name>.md`) is written just before the feature starts.
+
+| # | Work | Why it goes here |
+|---|---|---|
+| 1 | Personal Collection Step 3: Care log (LEA-11) | It's ready to start, and success criterion 3 needs "log a watering". |
+| 2 | Personal Collection Step 4: Collection overview (LEA-12) | It's ready to start, and it finishes the collection page. |
+| 3 | Sensor Setup & Care Ranges and Live Plant Telemetry, as one spec | They're the signature feature and the riskiest part: the simulator worker, LISTEN/NOTIFY and server-sent events. They cover success criteria 2 and 3, and build the live channel that chat reuses. |
+| 4 | Accounts Step 4: Public profile, public plants and privacy rules (LEA-5) | It builds the server-side rules for what visitors can see, which listings need. |
+| 5 | Virtual Greenhouse Step 5: Public greenhouse and sharing (LEA-21) | It needs public plants. Building it after telemetry means "visitors never see readings" is tested against real readings. |
+| 6 | Marketplace & Listings | It needs the visitor rules and seller profiles, and covers success criterion 4. It adds "Mark available for sale" to the plant record, and closes a plant's listing when the plant is deleted. |
+| 7 | Listing Chat & Sales | It reuses the live channel and covers success criteria 4 and 5. It builds the sale transfer, and blocks deleting a plant while its sale is waiting for the buyer. |
+| 8 | Demo Content | It needs profiles, public greenhouses and listings to fill. It replaces `data/placeholder.ts` and the placeholder pages, and picks Discover's featured row until Administration exists. |
+| 9 | v1 demo journey and polish (below) | One Playwright test of the six success criteria, then a final polish pass over every page. |
+
+**After the demo journey works**
+
+| # | Work | Why it goes here |
+|---|---|---|
+| 10 | Accounts Step 5: Account deletion (LEA-7) | It comes after sales, so the check for pending sales is real. |
+| 11 | Care History & Insights | It adds charts and rollups on top of the readings that telemetry already stores. |
+| 12 | Community & Public Greenhouses | It adds follows, and the Follow button on profiles. |
+| 13 | Administration | It adds reports (on profiles, photos, listings and chats) and suspension (LEA-6), custom species names and their review (LEA-14), the species list, and featured content. |
+
+### v1 demo journey and polish
+
+**Goal:** the six success criteria in the specification work end to end, and every page built so far is polished.
+
+**Checklist**
+- [ ] A Playwright test of the six success criteria, run locally in Chromium, in both the 3D view and a forced card view.
+- [ ] A short Playwright check that the app and the greenhouse open in WebKit (Safari's engine) and Firefox.
+- [ ] Layouts that work well on phones and tablets, including:
+  - [ ] the greenhouse's bottom sheet and touch editing;
+  - [ ] the phone camera, which crops the left end of the shelf.
+- [ ] An accessibility pass on every page: keyboard use (including in 3D), labels, focus, contrast and reduced motion.
+- [ ] Error states, such as:
+  - [ ] a failed save or upload;
+  - [ ] a taken username;
+  - [ ] a greenhouse version conflict;
+  - [ ] a model that fails to load, or 3D failing to start;
+  - [ ] an empty collection.
+- [ ] A performance check: the separate 3D bundle, the model size budget, and smooth movement on a phone.
+
+**Done when:** the journey test passes locally, every page works by keyboard and passes the contrast checks, and the greenhouse moves smoothly on a phone.
 
 ---
 

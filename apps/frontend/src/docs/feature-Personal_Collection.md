@@ -175,7 +175,7 @@ Technical details gathered for this feature. Everything here is in the specifica
 - The 10 MB limit applies to the file after re-saving. Files over 30 MB are refused before processing, so the browser doesn't freeze.
 - The server checks each file's real contents (its signature bytes) as well as its declared type, and refuses mismatches.
 - Photos are served with private caching headers: the collector's own browser may cache them, shared caches never do.
-- The PostgreSQL-backed job queue is set up in a shared place in Step 2, so Accounts Step 6 can reuse it. The library is chosen during the build.
+- The PostgreSQL-backed job queue is set up in a shared place in Step 2, so account deletion (Accounts Step 5) can reuse it. The library is chosen during the build.
 - **Known v1 limitation:** the server trusts the browser to have removed location data. Server-side cleaning comes with the move to S3.
 - Photos keep an order set by the collector. The first is the cover. Reordering sends the new order in one request.
 - Reordering works by drag-and-drop, using a small library, and by "move earlier" and "move later" buttons, so it also works by keyboard and screen reader.
@@ -208,7 +208,7 @@ Technical details gathered for this feature. Everything here is in the specifica
 - Account deletion removes all of a collector's plants in the same all-or-nothing operation. In v1 their photos are in the database, so they're removed in that same operation.
 - A deleted plant's photos are removed from photo storage too, in the same operation. From Step 2 onward, the simple plant delete already does this.
 - Deleting a plant is a single all-or-nothing operation.
-- Deleting a plant runs a pluggable "before plant deleted" list of steps that later features add to: emptying the greenhouse slot, disconnecting the sensor, closing the listing, and blocking deletion during a pending sale. The list is empty in this feature and tested with simulated steps.
+- Deleting a plant empties its greenhouse slot, because the slot row is deleted with the plant. Later features add their own rules to plant deletion when they're built: Live Plant Telemetry disconnects the sensor, the Marketplace closes the listing, and Listing Chat & Sales blocks deletion while a sale is waiting for the buyer.
 - Moving a plant to a buyer after a confirmed sale is a single all-or-nothing operation that creates the buyer's plant record, carrying species, cultivar, growth stage, node count and variegation, and removes the seller's. The Listing Chat & Sales feature triggers it.
 
 **Frontend**
@@ -280,15 +280,22 @@ Extras that are easy to add while building this feature but are **not** wanted. 
 
 ## Implementation Steps
 
-The feature is built in eight steps, in this order. Each step ends with something a collector can use and test, and each is small enough to review as one piece of work.
+Each step ends with something a collector can use and test, and each is small enough to review as one piece of work. The remaining steps are built in the order set by the build order in `features.md`.
 
-**Where things stand:** Accounts & Collector Profiles Steps 1–3 (sign-up, usernames, and profile settings) are complete. Steps 1 and 2 below (species list and plant records, plant photos) are complete and merged, and Steps 3–5 depend only on those, so they can start now. Steps 6 and 7 wait for later Accounts steps, as noted on each step:
-- **Accounts Step 4** (public profile and the shared permission rules) is needed for public plants on the profile.
-- **Accounts Step 5** (admin role, reports queue and suspension) is needed for admin review, photo reports and blocking suspended collectors.
+**Where things stand:** Steps 1 and 2 (species list and plant records, plant photos) are complete and merged. Deleting a plant already removes its record and photos and empties its greenhouse slot, in one operation. Steps 3 and 4 can start now.
 
 The collection pages are private routes, so they're already protected by the sign-in and username guards from Accounts Steps 1–2.
 
-Some parts of this feature connect to later features: the greenhouse, sensors, listings and sales. Until those exist, the steps below build the connection points and test them with simulated data.
+**Built elsewhere:**
+- The public/private setting on plants, and public plants on the profile, are part of Accounts Step 4.
+- Custom species names and their review, and reports on public photos, are built with Administration.
+- Later features add their own rules to deleting a plant when they're built:
+  - Live Plant Telemetry disconnects its sensor.
+  - The Marketplace closes its listing.
+  - Listing Chat & Sales blocks deletion while a sale is waiting for the buyer.
+- Listing Chat & Sales also builds the transfer of a sold plant to the buyer, and the Marketplace adds "Mark available for sale" to the plant record.
+- Sample plants and the photo credits are part of Demo Content.
+- The end-to-end test and final polish are part of the v1 demo journey step in `features.md`.
 
 ### Step 1 — Species list and plant records (LEA-9)
 
@@ -322,7 +329,7 @@ Some parts of this feature connect to later features: the greenhouse, sensors, l
 - [x] In the browser before upload: HEIC converted to JPEG, and every image re-saved to remove location data and camera details.
 - [x] Limits of 10 photos per plant and 10 MB per photo, and JPEG, PNG and WebP only on the server, with clear messages when a limit is reached.
 - [x] Photos served through the API, with permission checked on every request.
-- [x] The PostgreSQL-backed job queue, set up where Accounts Step 6 can reuse it, and a daily cleanup job for uploads never attached to a plant.
+- [x] The PostgreSQL-backed job queue, set up where account deletion (Accounts Step 5) can reuse it, and a daily cleanup job for uploads never attached to a plant.
 - [x] A photo gallery on the plant record, reordered by drag-and-drop or "move earlier/later" buttons. The first photo is the cover, used in the collection.
 - [x] Removing a photo, which also deletes its file from photo storage.
 - [x] Deleting a plant also deletes its photos and their file data, in one operation.
@@ -340,6 +347,7 @@ Some parts of this feature connect to later features: the greenhouse, sensors, l
 - [ ] Adding an entry with its type (Watering, Feeding, Repotting, Pruning, Pest treatment, or Other), a plain date and an optional note. A note is required for Other.
 - [ ] Editing an entry's date, type or note, and deleting entries.
 - [ ] The care log is private to the plant's owner.
+- [ ] Deleting a plant deletes its care log in the same operation.
 - [ ] Tests for this step written and passing.
 
 **Done when:** a collector can add, edit and delete care-log entries on any of their plants, and no one else can see them.
@@ -348,80 +356,13 @@ Some parts of this feature connect to later features: the greenhouse, sensors, l
 
 **Depends on:** Step 2, for cover photos.
 
-**Goal:** collectors can see their whole collection at a glance and choose which plants are public.
+**Goal:** collectors can see their whole collection at a glance.
 
 **Checklist**
 - [ ] A collection page listing plants with their cover photo, name and species, 24 at a time with a "Load more" button that continues from the last plant shown.
 - [ ] A search box covering nickname, species, cultivar and common name.
-- [ ] Sorting by newest, name or genus, and filters for genus, growth stage, and public or private.
+- [ ] Sorting by newest, name or genus, and filters for genus and growth stage.
 - [ ] Statistics showing the total number of plants and the number of different genera.
-- [ ] A public/private setting on each plant, private by default. It's saved now and used by the public profile in Step 7.
 - [ ] Tests for this step written and passing.
 
-**Done when:** a collector sees their plants with the two statistics, can search, sort and filter them, and can mark a plant public or private.
-
-### Step 5 — Deleting plants and connections to selling (LEA-13)
-
-**Depends on:** Steps 2 and 3.
-
-**Goal:** deleting a plant follows the agreed rules, and the collection is ready for the greenhouse, listings and sales.
-
-**Checklist**
-- [ ] Deleting a plant removes its record, photos, care log and readings history, in one all-or-nothing operation.
-- [ ] A pluggable "before plant deleted" list of steps, empty for now and tested with simulated steps, ready for:
-  - [ ] emptying the plant's greenhouse slot and disconnecting its sensor;
-  - [ ] closing an active listing, with its interest requests closing and chats becoming read-only;
-  - [ ] blocking deletion while a sale of the plant is waiting for the buyer, with a clear message.
-- [ ] A "Mark available for sale" entry point on the plant record, leading into creating a listing once the marketplace exists.
-- [ ] Editing stays possible while a plant is listed.
-- [ ] The operation that moves a sold plant to the buyer, carrying over only species, cultivar, growth stage, node count and variegation, setting the sale date and seller as where it was acquired, and deleting the care log and history. It is all-or-nothing and tested with a simulated sale.
-- [ ] Tests for this step written and passing.
-
-**Done when:** deleting a plant removes everything belonging to it, a simulated pending sale blocks deletion with the explanation, and a simulated confirmed sale moves the plant to the buyer with only species, cultivar, growth stage, node count and variegation.
-
-### Step 6 — Custom species names, admin review and suspension (LEA-14)
-
-**Depends on:** Accounts Step 5 (admin role and account status).
-
-**Goal:** collectors can add plants whose species isn't listed, administrators can review those names, and suspended collectors can't change their collection.
-
-**Checklist**
-- [ ] A "Not on the list? Submit a custom name" option in the species and cultivar pickers.
-- [ ] Plants with a custom name are saved straight away and show a "pending review" label.
-- [ ] A pending names list in the admin screen, with approve, merge into an existing species, and reject.
-- [ ] After a merge, the plant shows the existing species. After a rejection, the collector is asked to choose a listed species or submit a corrected name, and the plant stays usable.
-- [ ] Every collection change (plants, photos, care log, deleting) refused for suspended collectors, using Accounts' shared account-status check, while they can still view their plants.
-- [ ] Tests for this step written and passing.
-
-**Done when:** a collector can add a plant with a custom name and use it straight away. An admin can approve, merge or reject it, and the collector's plant updates to match each outcome. A suspended collector can view their collection but can't change anything in it.
-
-### Step 7 — Public plants, photo reports and privacy (LEA-15)
-
-**Depends on:** Accounts Steps 4 and 5 (public profile, shared permission rules and reports queue).
-
-**Goal:** public plants appear on the collector's profile, public photos can be reported, and private plants stay private.
-
-**Checklist**
-- [ ] Plant access moved into the shared permission rules from Accounts Step 4, with separate public and private versions of plant data.
-- [ ] Public plants appear as cards on the collector's public profile, showing only their public details, with no individual plant pages.
-- [ ] A Report option on publicly visible plant photos, with reports grouped by photo in the admin reports queue.
-- [ ] Privacy tests covering the owner, another collector, a visitor who isn't signed in, and an admin.
-- [ ] Tests for this step written and passing.
-
-**Done when:** a plant a collector makes public appears on their public profile without its nickname, notes, prices or care log, and its photos can be reported. Private plants never appear to anyone else.
-
-### Step 8 — End-to-end journey and polish (LEA-16)
-
-**Depends on:** Steps 1–7.
-
-**Goal:** the whole feature works smoothly as one journey, on desktop, tablet and phone.
-
-**Checklist**
-- [ ] A Playwright test of the full journey: add a plant with a custom name, upload photos, add care-log entries, make it public, check it on the public profile, approve the name as an admin, and delete the plant.
-- [ ] Sample plants for the demo collectors, using approved real photos from free-to-use libraries.
-- [ ] An "About this demo" note crediting the photographers.
-- [ ] Layouts that work well on phones and tablets.
-- [ ] An accessibility pass: keyboard use, labels, focus and contrast on every page in this feature.
-- [ ] Error states, such as a failed upload, a failed save, and an empty collection.
-
-**Done when:** the end-to-end test passes in CI, the collection pages work well at phone width, and every page in this feature works by keyboard and passes the contrast checks.
+**Done when:** a collector sees their plants with the two statistics, and can search, sort and filter them.
