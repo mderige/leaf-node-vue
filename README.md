@@ -125,7 +125,8 @@ npm run db:migrate           # apply pending migrations to DATABASE_URL
 npm run db:seed              # load or update the species list
 npm run jobs:run -- <job name>           # run a background job once, e.g. clean-up-photo-uploads
 npm run models:prepare       # rebuild the 3D plant models from assets/models-source/
-npm run test:e2e -w @leaf-node/frontend  # Playwright (run `npx playwright install` first)
+npm run test:e2e -w @leaf-node/frontend  # Playwright in Chromium (run `npx playwright install` first)
+npm run test:e2e:all-browsers -w @leaf-node/frontend  # adds Firefox and WebKit, before a release
 ```
 
 ## How accounts work
