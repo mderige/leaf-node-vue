@@ -5,13 +5,11 @@ import { cn } from '@/lib/utils'
 withDefaults(
   defineProps<{
     tone?: 'light' | 'dark'
-    to?: string
     /** Below 360px wide, show only the mark. Screen readers still get the name. */
     markOnlyWhenNarrow?: boolean
   }>(),
   {
     tone: 'dark',
-    to: '/discover',
     markOnlyWhenNarrow: false,
   },
 )
@@ -19,7 +17,7 @@ withDefaults(
 
 <template>
   <RouterLink
-    :to="to"
+    :to="{ name: 'discover' }"
     :class="
       cn(
         'inline-flex shrink-0 items-center gap-2 rounded-md font-heading text-xl font-semibold tracking-tight whitespace-nowrap',
@@ -27,14 +25,7 @@ withDefaults(
       )
     "
   >
-    <span
-      :class="
-        cn(
-          'flex size-8 items-center justify-center rounded-lg',
-          tone === 'dark' ? 'bg-forest-700 text-ivory' : 'bg-forest-700 text-ivory',
-        )
-      "
-    >
+    <span class="flex size-8 items-center justify-center rounded-lg bg-forest-700 text-ivory">
       <Sprout class="size-4.5" aria-hidden="true" />
     </span>
     <span :class="markOnlyWhenNarrow && 'max-[360px]:sr-only'">Leaf Node</span>

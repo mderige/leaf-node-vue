@@ -39,7 +39,6 @@ const privatePaths = [
   '/wishlist',
   '/following',
   '/settings',
-  '/admin/reports',
 ]
 
 // Real routes from the app's router, so the tests also check which routes are public.

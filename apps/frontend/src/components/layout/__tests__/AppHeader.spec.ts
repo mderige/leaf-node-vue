@@ -59,12 +59,13 @@ afterEach(() => vi.unstubAllGlobals())
 async function mountHeader() {
   const router = createRouter({
     history: createMemoryHistory(),
-    routes: ['/', '/discover', '/collection', '/greenhouse', '/inbox'].map((path) => ({
-      path,
+    routes: ['discover', 'collection', 'greenhouse', 'inbox'].map((name) => ({
+      path: `/${name}`,
+      name,
       component: { render: () => null },
     })),
   })
-  await router.push('/')
+  await router.push('/discover')
   const wrapper = mount(AppHeader, {
     global: { plugins: [router], stubs: { UserMenu: true } },
   })
