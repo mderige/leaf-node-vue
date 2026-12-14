@@ -15,7 +15,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - Clerk for auth (`@clerk/vue`, themed with `@clerk/ui`; `@clerk/express` in the backend)
 - Backend: Node + TypeScript + Express 5, Zod, Drizzle ORM on PostgreSQL (`pg` driver) with versioned migrations
 - Vitest for unit tests: `@vue/test-utils` (jsdom) in the frontend, Supertest + PGlite (in-memory Postgres) in the backend. Playwright for e2e
-- oxlint + ESLint for linting, Prettier for formatting
+- ESLint for linting, Prettier for formatting
 
 # Commands
 Run these from the repo root (Node `^22.18.0 || >=24.12.0`). `dev`, `build` and `preview` forward to the frontend; `type-check`, `lint`, `format` and `test:unit` run in every workspace that has the script.
@@ -85,7 +85,7 @@ Linear (team **Leaf Node**, key `LEA`, through the `mcp__linear__*` tools) track
 # Verification
 After making all changes, always run the following checks and fix any issues before considering work complete:
 
-1. **Lint**: `npm run lint` (oxlint, then ESLint; both run with `--fix`, so they rewrite files)
+1. **Lint**: `npm run lint` (ESLint with `--fix`, so it rewrites files)
 2. **Type check**: `npm run type-check` (`vue-tsc --build`. Plain `vue-tsc --noEmit` checks nothing here, because `tsconfig.json` only holds project references)
 3. **Tests**: `npm run test:unit` (Vitest)
 
