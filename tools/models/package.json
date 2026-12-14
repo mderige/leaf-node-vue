@@ -8,8 +8,7 @@
     "models:prepare": "node prepare-models.ts",
     "test:unit": "vitest",
     "type-check": "tsc",
-    "lint": "eslint . --fix --cache",
-    "format": "prettier --write --experimental-cli ."
+    "lint": "eslint . --fix --cache"
   },
   "dependencies": {
     "@leaf-node/shared": "*"
@@ -25,7 +24,6 @@
     "eslint-config-prettier": "^10.1.9",
     "jiti": "^2.7.0",
     "meshoptimizer": "^1.1.1",
-    "prettier": "3.9.6",
     "typescript": "~6.0.0",
     "typescript-eslint": "^8.75.0",
     "vitest": "^4.1.12"

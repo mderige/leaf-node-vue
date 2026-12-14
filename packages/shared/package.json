@@ -10,8 +10,7 @@
   "scripts": {
     "test:unit": "vitest",
     "type-check": "tsc",
-    "lint": "eslint . --fix --cache",
-    "format": "prettier --write --experimental-cli src/"
+    "lint": "eslint . --fix --cache"
   },
   "dependencies": {
     "zod": "^4.6.7"
@@ -22,7 +21,6 @@
     "eslint": "^10.10.0",
     "eslint-config-prettier": "^10.1.8",
     "jiti": "^2.7.0",
-    "prettier": "3.9.6",
     "typescript": "~6.0.0",
     "typescript-eslint": "^8.74.0",
     "vitest": "^4.1.12"
