@@ -12,7 +12,6 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { useSignOut } from '@/composables/useSignOut'
-import { currentUser } from '@/data/placeholder'
 import { useProfileStore } from '@/stores/profile'
 
 const { user } = useUser()
@@ -26,13 +25,21 @@ const secondaryLine = computed(() =>
   profileStore.username ? `@${profileStore.username}` : email.value,
 )
 
-// Collector profiles are still placeholder data, so Profile keeps pointing at the sample collector.
-const links = [
-  { label: 'Profile', icon: User, to: `/collectors/${currentUser.username}` },
-  { label: 'Wishlist', icon: Heart, to: '/wishlist' },
-  { label: 'Following', icon: Users, to: '/following' },
-  { label: 'Settings', icon: Settings, to: '/settings' },
-]
+// Profile waits for the username, which the collector chooses after signing up.
+const links = computed(() => [
+  ...(profileStore.username
+    ? [
+        {
+          label: 'Profile',
+          icon: User,
+          to: { name: 'collector', params: { username: profileStore.username } },
+        },
+      ]
+    : []),
+  { label: 'Wishlist', icon: Heart, to: { name: 'wishlist' } },
+  { label: 'Following', icon: Users, to: { name: 'following' } },
+  { label: 'Settings', icon: Settings, to: { name: 'settings' } },
+])
 </script>
 
 <template>
@@ -41,7 +48,11 @@ const links = [
       class="rounded-full focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-amber"
       aria-label="Open account menu"
     >
-      <CollectorAvatar :avatar-id="profileStore.avatarId" size="sm" class="size-9 ring-2 ring-ivory/30" />
+      <CollectorAvatar
+        :avatar-id="profileStore.avatarId"
+        size="sm"
+        class="size-9 ring-2 ring-ivory/30"
+      />
     </DropdownMenuTrigger>
     <DropdownMenuContent align="end" class="w-56">
       <DropdownMenuLabel class="flex flex-col gap-0.5 py-2">
@@ -53,7 +64,7 @@ const links = [
         >
       </DropdownMenuLabel>
       <DropdownMenuSeparator />
-      <DropdownMenuItem v-for="link in links" :key="link.to" as-child>
+      <DropdownMenuItem v-for="link in links" :key="link.label" as-child>
         <RouterLink :to="link.to">
           <component :is="link.icon" aria-hidden="true" />
           {{ link.label }}

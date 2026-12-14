@@ -4,12 +4,6 @@
  */
 import type { CollectorSummary, ListingSummary, PlantSummary } from '@/types'
 
-export const currentUser: CollectorSummary = {
-  username: 'fernwood',
-  displayName: 'Mara Lindqvist',
-  location: 'Portland, OR',
-}
-
 export const collectors: CollectorSummary[] = [
   { username: 'aroidhollow', displayName: 'Theo Achterberg', location: 'Asheville, NC' },
   { username: 'velvetleaf', displayName: 'Priya Raman', location: 'Austin, TX' },
@@ -81,7 +75,7 @@ export const listings: ListingSummary[] = [
   },
   {
     id: 'l-107',
-    name: "Philodendron spiritus-sancti",
+    name: 'Philodendron spiritus-sancti',
     genus: 'Philodendron',
     growthStage: 'Juvenile',
     priceUsd: 420,
