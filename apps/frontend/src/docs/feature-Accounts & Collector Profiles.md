@@ -1,7 +1,5 @@
 # Accounts & Collector Profiles
 
-**Linear:** [Accounts & Collector Profiles](https://linear.app/leaf-node/project/accounts-and-collector-profiles-58f3127e2e89) — the source of truth; this file mirrors it.
-
 ## Summary
 
 Accounts & Collector Profiles is how a collector joins Leaf Node and presents themselves to other collectors. A collector creates an account, chooses a unique username, and keeps a simple profile with a name, avatar, and short bio. The profile is their public face: it shows the plants, greenhouse, and listings they have chosen to make public. Everything starts private, and the collector stays in control of what others can see, which units temperatures appear in, and whether their account exists at all.
@@ -232,21 +230,7 @@ The feature is built in seven steps, in this order. Each step ends with somethin
 
 Some parts of this feature show content owned by later features: public plants, greenhouses, listings, chats and sales. Until those features exist, the steps below build the hooks for them and show empty states.
 
-### Progress
-
-- [x] Step 1 — Sign up, sign in and profile creation
-- [x] Step 2 — Choose a username
-- [x] Step 3 — Edit profile and settings
-- [ ] Step 4 — Public profile and privacy rules
-- [ ] Step 5 — Reporting, admin review and suspension
-- [ ] Step 6 — Account deletion
-- [ ] Step 7 — End-to-end journey and polish
-
-### Step 1 — Sign up, sign in and profile creation
-
-**Status:** Completed
-
-**Linear:** [LEA-2](https://linear.app/leaf-node/issue/LEA-2)
+### Step 1 — Sign up, sign in and profile creation (LEA-2)
 
 **Goal:** a new collector can create an account, sign in and sign out, and gets a profile record.
 
@@ -261,11 +245,7 @@ Some parts of this feature show content owned by later features: public plants, 
 
 **Done when:** a new collector can sign up, their profile record appears, they can sign out and back in from another browser, and private pages redirect to sign-in when signed out.
 
-### Step 2 — Choose a username
-
-**Status:** Completed
-
-**Linear:** [LEA-3](https://linear.app/leaf-node/issue/LEA-3)
+### Step 2 — Choose a username (LEA-3)
 
 **Goal:** every collector has a valid, unique username before using the app.
 
@@ -278,11 +258,7 @@ Some parts of this feature show content owned by later features: public plants, 
 
 **Done when:** a new collector can't reach the app until they've chosen a valid username, taken and reserved names are refused with a clear message, and "FernQueen" can't be registered if "fernqueen" exists.
 
-### Step 3 — Edit profile and settings
-
-**Status:** Completed
-
-**Linear:** [LEA-4](https://linear.app/leaf-node/issue/LEA-4)
+### Step 3 — Edit profile and settings (LEA-4)
 
 **Goal:** collectors can manage their own profile and preferences.
 
@@ -296,11 +272,7 @@ Some parts of this feature show content owned by later features: public plants, 
 
 **Done when:** a collector can edit their name, bio, avatar and unit, and see the changes after a refresh. Their username is shown but can't be changed.
 
-### Step 4 — Public profile and privacy rules
-
-**Status:** Not started
-
-**Linear:** [LEA-5](https://linear.app/leaf-node/issue/LEA-5)
+### Step 4 — Public profile and privacy rules (LEA-5)
 
 **Goal:** anyone can view a collector's public profile, and private content is protected on the server.
 
@@ -314,11 +286,7 @@ Some parts of this feature show content owned by later features: public plants, 
 
 **Done when:** a visitor who isn't signed in can open a collector's profile by username, an unknown username shows not found, and the privacy tests show private fields are never returned to anyone but the owner.
 
-### Step 5 — Reporting, admin review and suspension
-
-**Status:** Not started
-
-**Linear:** [LEA-6](https://linear.app/leaf-node/issue/LEA-6)
+### Step 5 — Reporting, admin review and suspension (LEA-6)
 
 **Goal:** profiles can be reported, and administrators can act on reports.
 
@@ -332,11 +300,7 @@ Some parts of this feature show content owned by later features: public plants, 
 
 **Done when:** reporting a profile twice shows one grouped item with a count of 2, an admin can suspend that account, and the suspended collector can still sign in and browse their own content but can't save changes, while their profile shows not found to others.
 
-### Step 6 — Account deletion
-
-**Status:** Not started
-
-**Linear:** [LEA-7](https://linear.app/leaf-node/issue/LEA-7)
+### Step 6 — Account deletion (LEA-7)
 
 **Goal:** a collector can delete their account and everything in it.
 
@@ -352,11 +316,7 @@ Some parts of this feature show content owned by later features: public plants, 
 
 **Done when:** a collector with no pending sale can delete their account, can no longer sign in, their profile shows not found, and no one can choose their username again. A test with a simulated pending sale shows deletion is refused with the explanation.
 
-### Step 7 — End-to-end journey and polish
-
-**Status:** Not started
-
-**Linear:** [LEA-8](https://linear.app/leaf-node/issue/LEA-8)
+### Step 7 — End-to-end journey and polish (LEA-8)
 
 **Goal:** the whole feature works smoothly as one journey.
 

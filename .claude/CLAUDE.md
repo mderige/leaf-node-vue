@@ -6,9 +6,10 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - Prefer simple solutions over clever ones.
 - Write code that is clear and self-explanatory.
 - Build with the long term in mind.
+- Build only what the current step needs. Don't add hooks, statuses, tables or flags for features that aren't built yet: the feature that needs them adds them.
 
 # Stack
-- npm workspaces monorepo: `apps/frontend`, `apps/backend`, `packages/shared`
+- npm workspaces monorepo: `apps/frontend`, `apps/backend`, `packages/shared`, `tools/models`
 - Frontend: Vue 3 + TypeScript + Vite, Vue Router, Pinia
 - Tailwind CSS v4 + shadcn-vue (reka-ui primitives), icons from `@lucide/vue`
 - Clerk for auth (`@clerk/vue`, themed with `@clerk/ui`; `@clerk/express` in the backend)
@@ -20,18 +21,19 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 Run these from the repo root (Node `^22.18.0 || >=24.12.0`). `dev`, `build` and `preview` forward to the frontend; `type-check`, `lint`, `format` and `test:unit` run in every workspace that has the script.
 
 - `npm run dev`: Vite dev server on http://localhost:5173. Extra args go to Vite, e.g. `npm run dev -- --port 5174`. It proxies `/api` to the backend on port 3000.
-- `npm run dev:backend`: the API on http://localhost:3000 (`node --watch`), reading `apps/backend/.env`. It needs the database running: `docker compose up -d --wait` (Docker Desktop must be running), then `npm run db:migrate` the first time.
+- `npm run dev:backend`: the API on http://localhost:3000 (`node --watch`), reading `apps/backend/.env`. It needs the database running: `docker compose up -d --wait` (Docker Desktop must be running), then `npm run db:migrate` and `npm run db:seed` (the species list; safe to run again) the first time.
 - `npm run build`: frontend type-check and production build, run in parallel.
 - `npm run test:unit -- HealthBadge`: run test files whose path matches, in every workspace (workspaces without a match still pass). `npm run test:unit -- -t "renders healthy"` filters by test name.
 - `npm run test:e2e -w @leaf-node/frontend`: Playwright across Chromium, Firefox and WebKit. It reuses the dev servers on 5173 and 3000 or starts them, and runs headed unless `CI` is set. Don't set `CI` locally to run headless: it also serves the app with `vite preview` on port 4173, and the API only accepts sessions from `FRONTEND_ORIGIN` (5173 in `apps/backend/.env`), so every signed-in test fails with "The e2e collector has no profile". Run `npx playwright install` first. It needs the database running and migrated, and the Clerk keys in both env files: `e2e/global.setup.ts` creates a test user (`leaf-node-e2e+clerk_test@example.com`) in the Clerk dev instance if missing, and gives it a profile by sending a signed `user.created` event to the local webhook route. Tests sign in with `@clerk/testing` through `e2e/support/collector.ts`.
 - `npm run jobs:run -- <job name>` (e.g. `clean-up-photo-uploads`): run a background job once, now, against `DATABASE_URL`, without the API running.
+- `npm run models:prepare`: rebuild the greenhouse's 3D plant models from `assets/models-source/` into `apps/frontend/src/assets/models/` (the `tools/models` workspace). Run it only when the source models or the palette change, and commit the output.
 - `npm run format`: Prettier over each workspace's `src/` (no semicolons, single quotes, 100 columns). Some frontend files, like `router/index.ts`, aren't Prettier-clean, so to avoid unrelated diffs run `npx prettier --write <files>` on just the files you changed.
 - `npm run db:generate -- --name <change>`: write a migration for changes to `apps/backend/src/db/schema.ts`. `npm run db:migrate` applies pending migrations to `DATABASE_URL`. Migrations in `apps/backend/drizzle/` are generated: commit them, never edit them.
 - `npm install <pkg> -w @leaf-node/frontend` (or `@leaf-node/backend`, `@leaf-node/shared`): add a dependency to one workspace.
 - `npx shadcn-vue@latest add <name>` (from `apps/frontend`): add a shadcn-vue component.
 
 # Architecture
-Three workspaces: `apps/frontend` (the Vue app), `apps/backend` (the Express API) and `packages/shared` (Zod schemas and types used by both, such as the `GET /api/me` response). Workspace packages are used as TypeScript source (`exports` points at `src/index.ts`), so nothing needs building. Each app has its own gitignored env file, with a committed `.env.example`: `apps/frontend/.env.local` and `apps/backend/.env`.
+Four workspaces: `apps/frontend` (the Vue app), `apps/backend` (the Express API), `packages/shared` (Zod schemas and types used by both, such as the `GET /api/me` response) and `tools/models` (the script that prepares the 3D plant models). Workspace packages are used as TypeScript source (`exports` points at `src/index.ts`), so nothing needs building. Each app has its own gitignored env file, with a committed `.env.example`: `apps/frontend/.env.local` and `apps/backend/.env`.
 
 **Routing and layouts** (`src/router/index.ts`): pages are grouped under sibling parent routes that all sit at `/`, and the parent decides the layout: `AppLayout` (header, centered content, footer), `GreenhouseLayout` (header plus full-bleed stage, no footer), `AuthLayout` (centered card, no nav) or `AdminLayout` (own sidebar, under `/admin`). Put a new page in the group whose layout it needs. Views are lazy-loaded, `meta.title` becomes `document.title`, and the 404 catch-all renders inside `AppLayout`. The main nav is `mainNav` in `components/layout/navigation.ts`; each item's `matches` path prefixes decide when it shows as active.
 
@@ -52,30 +54,20 @@ Three workspaces: `apps/frontend` (the Vue app), `apps/backend` (the Express API
 
 **Components**: `components/ui/` holds shadcn-vue primitives generated by the CLI (config in `apps/frontend/components.json`); regenerate or wrap them instead of rewriting them. `components/common/` holds props-only building blocks, `components/layout/` the app chrome, and `listings/`, `plants/`, `greenhouse/` the domain components. `cn()` from `@/lib/utils` re-exports the `cn` package, a clsx + tailwind-merge drop-in, so a class passed later overrides a conflicting one.
 
-**Data**: apart from accounts, the UI is a static scaffold. Views import sample data from `src/data/placeholder.ts`, typed by the view models in `src/types/`, which will move to `packages/shared`. Backend calls go through `src/api/`: `apiFetch()` adds the Clerk session token and calls the relative `/api/...` path, which the Vite dev server proxies to the backend.
+**Data**: accounts, plants, photos and the greenhouse use the API. Pages for features not built yet (Discover, Following, Wishlist, collector profiles, and the user menu's profile link) still show sample data from `src/data/placeholder.ts`, typed by the view models in `src/types/`; each feature replaces its sample data when it's built. Backend calls go through `src/api/`: `apiFetch()` adds the Clerk session token and calls the relative `/api/...` path, which the Vite dev server proxies to the backend.
 
 **TypeScript and tests**: `noUncheckedIndexedAccess` is on in every workspace, so indexed lookups are `T | undefined`. Unit tests are `*.spec.ts` files in a `__tests__/` folder next to the code they test. Frontend tests are type-checked through `tsconfig.vitest.json`, separately from app code, and e2e specs are in `apps/frontend/e2e/`. Backend tests run the Express app with Supertest against PGlite with the real migrations (`src/testing/database.ts`). `vi.mock('@clerk/express', () => import('../../testing/fakeClerk.ts'))` replaces Clerk's auth with an `x-test-clerk-user-id` header, and `src/testing/webhooks.ts` signs webhook payloads. Tests never call Clerk.
 
 # Product docs
-Linear is the source of truth for the product plan (see Tracking below). The docs in `apps/frontend/src/docs/` mirror it, so the plan can be read offline and in code review: the product specification and the feature list (imported below), and each feature's detailed spec with its build steps in `feature-<name>.md` (for example `feature-Virtual_Greenhouse.md`). Before working on a step, read its Linear issue and its feature's project overview (`get_issue`, `get_project`), and check the work against them.
-
-@../apps/frontend/src/docs/Leaf_Node_Specification.md
-@../apps/frontend/src/docs/features.md
+The plan lives in `apps/frontend/src/docs/`, and it's the only full copy: the product specification (`Leaf_Node_Specification.md`), the feature list (`features.md`), and each feature's spec with its build steps and checklists (`feature-<name>.md`, for example `feature-Virtual_Greenhouse.md`). Before working on a step, read the specification and the feature's spec. Change requirements and steps in the docs, in the same PR as the code they describe.
 
 # Tracking (Linear)
-Work is tracked in the Linear team **Leaf Node** (key `LEA`), through the Linear MCP server (`mcp__linear__*` tools, user-scoped). **Linear is the source of truth; the docs mirror it and must always say the same thing.**
+Linear (team **Leaf Node**, key `LEA`, through the `mcp__linear__*` tools) tracks status only. Each feature is a project, and each step is an issue titled `<Feature> Step N — <step name>`, whose description is the step's goal and a link to its feature's spec. The step's heading in the spec ends with its issue ID: `### Step 4 — Arranging plants in 3D (LEA-20)`.
 
-- **Projects**: each feature in `features.md` is a Linear project with the same name. Its overview holds the whole feature spec except the steps: User flow and UI overview from `features.md`, then everything in `feature-<name>.md` (Summary, Goals, Requirements, Technical and Not included as collapsible sections, and the Implementation Steps intro without the `### Progress` list). A feature with no spec yet holds its `features.md` entry and its section from `Leaf_Node_Specification.md`.
-- **Issues**: each implementation step is one issue in its feature's project, titled `<Feature> Step N — <step name>` (e.g. `Virtual Greenhouse Step 4 — Arranging plants in 3D`). It holds the whole step except its heading and **Status** line: Goal, the full checklist, Depends on and Done when. Linear's status field replaces the Status line.
-- **Links**: every Linear page starts with a note linking to its doc. Each doc has a `**Linear:**` link under its title, `features.md` has one under each feature, and each step has one under its **Status** line. These link lines exist only in the docs.
-- **Keeping them in sync**: before starting a step, compare its issue and project overview with the doc. If they differ, Linear wins: update the doc on the same branch. Make any change to requirements, checklists or the plan (a step added, split, renamed or dropped) in Linear first, then in the doc, in the same session. Linear writes lists with `*` and `[X]`, so compare content, not formatting.
-- **Starting a step**: move its issue to In Progress. Put the issue ID at the start of the branch name, keeping the usual naming after it: `lea-20-greenhouse-step-4-arranging-plants`.
-- **While working**: tick each checklist item in the issue and in the doc together.
-- **Opening the PR**: in the spec, set the step's **Status** to `In review` in the step's own commit, with no PR number, so the PR needs no separate status commit. Put `Closes LEA-<n>` in the description and move the issue to In Review.
-- **Before merging**: when the project owner says the PR is ready to merge, close out the step in the PR itself, so `main` never needs a follow-up docs PR. Add one last commit to the step's branch that ticks the step in `### Progress`, sets its **Status** to `Completed (merged)`, sets the next step's **Status** to ready to start if nothing else blocks it, and updates "Where things stand". Make the same "Where things stand" update in the project overview at the same time. Every checklist item must already be ticked in the issue and the doc. If the PR changes again or isn't merged, revert that commit.
-- **When the PR is merged**: Linear moves the issue to Done on its own, through `Closes LEA-<n>`. Check that it did. Pushing to a PR's branch can move the issue back to In Progress, and the merge fixes that.
-- **Writing a new feature spec**: put its content into the project overview, create one full issue per step, add the `**Linear:**` links to the doc, and move the project from Backlog to In Progress when its first step starts.
-- Before creating an issue, check with `list_issues` that it doesn't already exist.
+- **Starting a step**: move its issue to In Progress, and start the branch name with the issue ID: `lea-20-greenhouse-step-4-arranging-plants`.
+- **In the step's commit**: tick its checklist items in the spec, and add the step to the feature's "Where things stand".
+- **Opening the PR**: put `Closes LEA-<n>` in the description. Linear's GitHub automation moves the issue to In Review when the PR opens and to Done when it merges.
+- **Writing a feature spec**: write it just before the feature starts, in about a page: a summary, the requirements the product specification doesn't already cover, and steps with a goal, a checklist and "Done when". Decide each step's design when planning that step, against the code. Create one issue per step (check `list_issues` first so none is duplicated), and set the project's description to the feature's one-paragraph description and a link to the spec.
 
 # Conventions
 - Always use the Composition API with `<script setup>`. Never use the Options API.

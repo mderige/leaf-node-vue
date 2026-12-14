@@ -1,7 +1,5 @@
 # Virtual Greenhouse
 
-**Linear:** [Virtual Greenhouse](https://linear.app/leaf-node/project/virtual-greenhouse-5714379d8564) — the source of truth; this file mirrors it.
-
 ## Summary
 
 Every collector has a personal 3D greenhouse where they display plants from their collection. It's set inside a cozy house sunroom, with one wooden shelf of two tiers holding 12 fixed slots. Collectors place, rotate and remove plants without changing their collection records, and the layout is saved, so it looks the same on every visit.
@@ -280,20 +278,7 @@ The greenhouse pages are private routes, so they're already protected by the sig
 - A plant whose custom species name is pending review doesn't get the default model yet: custom names come with Personal Collection Step 6, which adds that check to `modelKeyForSpecies`. Until then, only a species with no growth habit uses the default model.
 - The cache headers for the model files and other assets, in `customHttp.yml`, are checked on the first Amplify deploy ([LEA-23](https://linear.app/leaf-node/issue/LEA-23)).
 
-### Progress
-
-- [x] Step 1 — Greenhouse layout and List view
-- [x] Step 2 — 3D greenhouse scene
-- [x] Step 3 — Plant models
-- [x] Step 4 — Arranging plants in 3D
-- [ ] Step 5 — Public greenhouse and sharing
-- [ ] Step 6 — Connections, end-to-end journey and polish
-
-### Step 1 — Greenhouse layout and List view
-
-**Status:** Completed (merged)
-
-**Linear:** [LEA-17](https://linear.app/leaf-node/issue/LEA-17)
+### Step 1 — Greenhouse layout and List view (LEA-17)
 
 **Goal:** a collector can arrange plants from their collection on 12 shelf slots, shown as cards, and the layout is saved.
 
@@ -321,11 +306,7 @@ The greenhouse pages are private routes, so they're already protected by the sig
 
 **Done when:** a collector can place plants in slots, move one to another slot, remove one, and press Done, and the layout is the same after a refresh and on another device. Cancel puts everything back. Saving from a second tab with an older version shows the "layout changed" message. Deleting a placed plant leaves its slot empty.
 
-### Step 2 — 3D greenhouse scene
-
-**Status:** Completed
-
-**Linear:** [LEA-18](https://linear.app/leaf-node/issue/LEA-18)
+### Step 2 — 3D greenhouse scene (LEA-18)
 
 **Goal:** the collector's greenhouse appears as a 3D space they can look around, with the List view as a toggle and fallback.
 
@@ -347,11 +328,7 @@ The greenhouse pages are private routes, so they're already protected by the sig
 
 **Done when:** a collector opens `/greenhouse`, finds themselves in a cozy sunroom facing a two-tier shelf with their placed plants as pots, can look around and step closer or back by mouse, touch or keyboard, and can open any plant's panel. The List view shows the same two rows of 6. The marketplace and collection pages don't download any 3D code. A browser with 3D turned off shows the card view.
 
-### Step 3 — Plant models
-
-**Status:** Completed (merged)
-
-**Linear:** [LEA-19](https://linear.app/leaf-node/issue/LEA-19)
+### Step 3 — Plant models (LEA-19)
 
 **Goal:** each plant appears as a recognisable potted-plant model that matches its growth habit and growth stage.
 
@@ -370,11 +347,7 @@ The greenhouse pages are private routes, so they're already protected by the sig
 
 **Done when:** a greenhouse with a trailing pothos, an upright sansevieria and a plant with a pending custom name shows the matching models, all in terracotta pots, with a Cutting (and its pot) visibly smaller than a Mature plant of the same habit, and two plants of the same habit looking slightly different. Mature plants fit their tier. All the model files together are under about 1.5 MB.
 
-### Step 4 — Arranging plants in 3D
-
-**Status:** Completed (merged)
-
-**Linear:** [LEA-20](https://linear.app/leaf-node/issue/LEA-20)
+### Step 4 — Arranging plants in 3D (LEA-20)
 
 **Goal:** collectors can arrange their greenhouse directly in the 3D view, including rotating plants.
 
@@ -389,11 +362,9 @@ The greenhouse pages are private routes, so they're already protected by the sig
 
 **Done when:** in 3D, a collector can turn on Edit layout, place a plant in an empty slot, move another, rotate one through all 8 directions, remove one, and press Done, and the result is the same in the card view and after a refresh. All of this also works by keyboard and on a phone.
 
-### Step 5 — Public greenhouse and sharing
+### Step 5 — Public greenhouse and sharing (LEA-21)
 
-**Status:** Not started · **Waits for Accounts Steps 4–5 and Personal Collection Steps 4 and 7**
-
-**Linear:** [LEA-21](https://linear.app/leaf-node/issue/LEA-21)
+**Depends on:** Step 4, Accounts Steps 4–5, and Personal Collection Steps 4 and 7.
 
 **Goal:** collectors can make their greenhouse public and share it, and visitors see it read-only without anything private.
 
@@ -414,11 +385,9 @@ The greenhouse pages are private routes, so they're already protected by the sig
 
 **Done when:** a collector makes their greenhouse public, and a visitor who isn't signed in can open the share link and see only the public plants, with no nicknames, notes, prices or readings. Making it private, or suspending the collector, makes the link show not found. Making it public again brings the same link back.
 
-### Step 6 — Connections, end-to-end journey and polish
+### Step 6 — Connections, end-to-end journey and polish (LEA-22)
 
-**Status:** Not started · **Waits for Steps 1–5** (connections also wait for Personal Collection Step 5 and Accounts Step 6)
-
-**Linear:** [LEA-22](https://linear.app/leaf-node/issue/LEA-22)
+**Depends on:** Steps 1–5 (connections also wait for Personal Collection Step 5 and Accounts Step 6).
 
 **Goal:** the greenhouse stays correct as plants are deleted, sold and accounts removed, and the whole feature works smoothly as one journey.
 
