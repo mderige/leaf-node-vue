@@ -44,7 +44,10 @@ function prefetchFor(item: MainNavItem, event: Event) {
             <Menu class="size-5" aria-hidden="true" />
           </Button>
         </SheetTrigger>
-        <SheetContent side="left" class="w-72 bg-forest-900 text-ivory border-forest-700 [&>[data-slot=sheet-close]]:text-ivory [&>[data-slot=sheet-close]]:hover:bg-ivory/10">
+        <SheetContent
+          side="left"
+          class="w-72 bg-forest-900 text-ivory border-forest-700 [&>[data-slot=sheet-close]]:text-ivory [&>[data-slot=sheet-close]]:hover:bg-ivory/10"
+        >
           <SheetHeader class="pt-5">
             <SheetTitle class="sr-only">Navigation</SheetTitle>
             <SheetDescription class="sr-only">Main sections of Leaf Node</SheetDescription>

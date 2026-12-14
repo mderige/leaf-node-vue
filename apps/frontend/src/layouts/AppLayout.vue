@@ -12,7 +12,10 @@ import AppHeader from '@/components/layout/AppHeader.vue'
       Skip to content
     </a>
     <AppHeader />
-    <main id="main" class="mx-auto w-full max-w-[1440px] flex-1 px-4 py-8 sm:px-6 lg:px-10 lg:py-12">
+    <main
+      id="main"
+      class="mx-auto w-full max-w-[1440px] flex-1 px-4 py-8 sm:px-6 lg:px-10 lg:py-12"
+    >
       <RouterView />
     </main>
     <AppFooter />

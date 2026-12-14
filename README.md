@@ -118,14 +118,15 @@ npm run dev:backend          # backend, restarting when files change
 npm run build                # frontend type-check + production build
 npm run type-check           # all workspaces
 npm run lint                 # all workspaces, applying fixes
-npm run format               # all workspaces (Prettier)
+npm run format               # Prettier over the whole repo; format:check only reports
 npm run test:unit            # all workspaces; filter by file name: npm run test:unit -- webhooks
 npm run db:generate -- --name <change>   # write a migration for changes to apps/backend/src/db/schema.ts
 npm run db:migrate           # apply pending migrations to DATABASE_URL
 npm run db:seed              # load or update the species list
 npm run jobs:run -- <job name>           # run a background job once, e.g. clean-up-photo-uploads
 npm run models:prepare       # rebuild the 3D plant models from assets/models-source/
-npm run test:e2e -w @leaf-node/frontend  # Playwright (run `npx playwright install` first)
+npm run test:e2e -w @leaf-node/frontend  # Playwright in Chromium (run `npx playwright install` first)
+npm run test:e2e:all-browsers -w @leaf-node/frontend  # adds Firefox and WebKit, before a release
 ```
 
 ## How accounts work

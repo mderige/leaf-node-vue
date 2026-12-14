@@ -15,19 +15,19 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - Clerk for auth (`@clerk/vue`, themed with `@clerk/ui`; `@clerk/express` in the backend)
 - Backend: Node + TypeScript + Express 5, Zod, Drizzle ORM on PostgreSQL (`pg` driver) with versioned migrations
 - Vitest for unit tests: `@vue/test-utils` (jsdom) in the frontend, Supertest + PGlite (in-memory Postgres) in the backend. Playwright for e2e
-- oxlint + ESLint for linting, Prettier for formatting
+- ESLint for linting, Prettier for formatting
 
 # Commands
-Run these from the repo root (Node `^22.18.0 || >=24.12.0`). `dev`, `build` and `preview` forward to the frontend; `type-check`, `lint`, `format` and `test:unit` run in every workspace that has the script.
+Run these from the repo root (Node `^22.18.0 || >=24.12.0`). `dev`, `build` and `preview` forward to the frontend; `type-check`, `lint` and `test:unit` run in every workspace that has the script.
 
 - `npm run dev`: Vite dev server on http://localhost:5173. Extra args go to Vite, e.g. `npm run dev -- --port 5174`. It proxies `/api` to the backend on port 3000.
 - `npm run dev:backend`: the API on http://localhost:3000 (`node --watch`), reading `apps/backend/.env`. It needs the database running: `docker compose up -d --wait` (Docker Desktop must be running), then `npm run db:migrate` and `npm run db:seed` (the species list; safe to run again) the first time.
 - `npm run build`: frontend type-check and production build, run in parallel.
 - `npm run test:unit -- HealthBadge`: run test files whose path matches, in every workspace (workspaces without a match still pass). `npm run test:unit -- -t "renders healthy"` filters by test name.
-- `npm run test:e2e -w @leaf-node/frontend`: Playwright across Chromium, Firefox and WebKit. It reuses the dev servers on 5173 and 3000 or starts them, and runs headed unless `CI` is set. Don't set `CI` locally to run headless: it also serves the app with `vite preview` on port 4173, and the API only accepts sessions from `FRONTEND_ORIGIN` (5173 in `apps/backend/.env`), so every signed-in test fails with "The e2e collector has no profile". Run `npx playwright install` first. It needs the database running and migrated, and the Clerk keys in both env files: `e2e/global.setup.ts` creates a test user (`leaf-node-e2e+clerk_test@example.com`) in the Clerk dev instance if missing, and gives it a profile by sending a signed `user.created` event to the local webhook route. Tests sign in with `@clerk/testing` through `e2e/support/collector.ts`.
+- `npm run test:e2e -w @leaf-node/frontend`: Playwright in Chromium, with the browser showing. `test:e2e:all-browsers` adds Firefox and WebKit, for a check before a release. Extra args go to Playwright, e.g. `npm run test:e2e -w @leaf-node/frontend -- e2e/photos.spec.ts`. It reuses the dev servers on 5173 and 3000 or starts them. Run `npx playwright install` first. It needs the database running and migrated, and the Clerk keys in both env files: `e2e/global.setup.ts` creates a test user (`leaf-node-e2e+clerk_test@example.com`) in the Clerk dev instance if missing, and gives it a profile by sending a signed `user.created` event to the local webhook route. Tests sign in with `@clerk/testing` through `e2e/support/collector.ts`; after a `page.goto`, wait for Clerk's session before calling the API from the page.
 - `npm run jobs:run -- <job name>` (e.g. `clean-up-photo-uploads`): run a background job once, now, against `DATABASE_URL`, without the API running.
 - `npm run models:prepare`: rebuild the greenhouse's 3D plant models from `assets/models-source/` into `apps/frontend/src/assets/models/` (the `tools/models` workspace). Run it only when the source models or the palette change, and commit the output.
-- `npm run format`: Prettier over each workspace's `src/` (no semicolons, single quotes, 100 columns). Some frontend files, like `router/index.ts`, aren't Prettier-clean, so to avoid unrelated diffs run `npx prettier --write <files>` on just the files you changed.
+- `npm run format`: Prettier over the whole repo (no semicolons, single quotes, 100 columns). `.prettierignore` skips Markdown, whose tables Prettier would re-pad on every edit, and generated files, kept exactly as written (the Drizzle migrations, the prepared 3D models and the shadcn-vue primitives in `components/ui/`). `npm run format:check` only reports files that aren't formatted.
 - `npm run db:generate -- --name <change>`: write a migration for changes to `apps/backend/src/db/schema.ts`. `npm run db:migrate` applies pending migrations to `DATABASE_URL`. Migrations in `apps/backend/drizzle/` are generated: commit them, never edit them.
 - `npm install <pkg> -w @leaf-node/frontend` (or `@leaf-node/backend`, `@leaf-node/shared`): add a dependency to one workspace.
 - `npx shadcn-vue@latest add <name>` (from `apps/frontend`): add a shadcn-vue component.
@@ -85,8 +85,9 @@ Linear (team **Leaf Node**, key `LEA`, through the `mcp__linear__*` tools) track
 # Verification
 After making all changes, always run the following checks and fix any issues before considering work complete:
 
-1. **Lint**: `npm run lint` (oxlint, then ESLint; both run with `--fix`, so they rewrite files)
-2. **Type check**: `npm run type-check` (`vue-tsc --build`. Plain `vue-tsc --noEmit` checks nothing here, because `tsconfig.json` only holds project references)
-3. **Tests**: `npm run test:unit` (Vitest)
+1. **Format**: `npm run format` (Prettier, which rewrites files)
+2. **Lint**: `npm run lint` (ESLint with `--fix`, so it rewrites files)
+3. **Type check**: `npm run type-check` (`vue-tsc --build`. Plain `vue-tsc --noEmit` checks nothing here, because `tsconfig.json` only holds project references)
+4. **Tests**: `npm run test:unit` (Vitest)
 
-GitHub Actions (`.github/workflows/ci.yml`) runs the same three checks, then the production build (which also runs the greenhouse models check), on every pull request and push to `main`. It fails if lint's `--fix` changes any file. E2E tests don't run in CI.
+GitHub Actions (`.github/workflows/ci.yml`) runs the format check and the same three checks, then the production build (which also runs the greenhouse models check), on every pull request and push to `main`. It fails if a file isn't formatted, or if lint's `--fix` changes any file. E2E tests don't run in CI.

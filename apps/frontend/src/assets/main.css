@@ -1,6 +1,6 @@
-@import "tailwindcss";
-@import "tw-animate-css";
-@import "@clerk/ui/themes/shadcn.css";
+@import 'tailwindcss';
+@import 'tw-animate-css';
+@import '@clerk/ui/themes/shadcn.css';
 
 /*
  * Leaf Node is light-only for now. Pinning `dark:` to a `.dark` ancestor keeps
@@ -68,8 +68,8 @@
 }
 
 @theme inline {
-  --font-sans: "Geist", ui-sans-serif, system-ui, sans-serif;
-  --font-heading: "Fraunces", ui-serif, Georgia, serif;
+  --font-sans: 'Geist', ui-sans-serif, system-ui, sans-serif;
+  --font-heading: 'Fraunces', ui-serif, Georgia, serif;
 
   /* Brand utilities: bg-forest-900, text-ink, bg-healthy, ring-amber ... */
   --color-forest-900: var(--forest-900);

@@ -14,7 +14,10 @@ const counts = [
 </script>
 
 <template>
-  <PageHeader title="Following" subtitle="Collectors whose plants and listings you keep an eye on." />
+  <PageHeader
+    title="Following"
+    subtitle="Collectors whose plants and listings you keep an eye on."
+  />
   <ul class="divide-y rounded-xl border bg-card">
     <li
       v-for="(collector, i) in collectors"

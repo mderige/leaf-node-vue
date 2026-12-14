@@ -77,4 +77,3 @@ async function checkProfile() {
     <Button v-if="slow" variant="link" class="mt-4" @click="signOut">Sign out</Button>
   </section>
 </template>
- 

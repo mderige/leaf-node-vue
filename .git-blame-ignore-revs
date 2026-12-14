@@ -1,0 +1,5 @@
+# Commits git blame skips, because they only reformatted code. GitHub reads this file by itself;
+# for local blame, run once: git config blame.ignoreRevsFile .git-blame-ignore-revs
+
+# Format the whole repo with Prettier
+380db6539c27e6a612bcead894f1fcb459a97a1d

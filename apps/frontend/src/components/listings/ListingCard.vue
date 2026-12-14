@@ -26,12 +26,7 @@ const price = computed(() => formatUsdCents(props.listing.priceCents))
         :label="`Photo of ${listing.name}`"
         :class="size === 'featured' ? 'aspect-[4/3]' : 'aspect-square'"
       />
-      <Badge
-        v-if="listing.sold"
-        class="absolute top-3 left-3 bg-ink text-ivory"
-      >
-        Sold
-      </Badge>
+      <Badge v-if="listing.sold" class="absolute top-3 left-3 bg-ink text-ivory"> Sold </Badge>
     </div>
 
     <div class="flex flex-1 flex-col gap-1 p-4">

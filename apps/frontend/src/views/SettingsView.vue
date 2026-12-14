@@ -15,7 +15,14 @@ import CollectorAvatar from '@/components/common/CollectorAvatar.vue'
 import PageHeader from '@/components/common/PageHeader.vue'
 import AvatarPicker from '@/components/profile/AvatarPicker.vue'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card'
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
@@ -24,9 +31,24 @@ import { Textarea } from '@/components/ui/textarea'
 import { useProfileStore } from '@/stores/profile'
 
 const privacy = [
-  { id: 'public-profile', label: 'Public profile', description: 'Anyone can view your profile and listings.', on: true },
-  { id: 'public-collection', label: 'Show collection publicly', description: 'Plants marked public appear on your profile.', on: true },
-  { id: 'public-greenhouse', label: 'Show greenhouse publicly', description: 'Visitors see plants on display, never sensor readings.', on: false },
+  {
+    id: 'public-profile',
+    label: 'Public profile',
+    description: 'Anyone can view your profile and listings.',
+    on: true,
+  },
+  {
+    id: 'public-collection',
+    label: 'Show collection publicly',
+    description: 'Plants marked public appear on your profile.',
+    on: true,
+  },
+  {
+    id: 'public-greenhouse',
+    label: 'Show greenhouse publicly',
+    description: 'Visitors see plants on display, never sensor readings.',
+    on: false,
+  },
 ]
 
 const sections = [
@@ -52,7 +74,9 @@ const nameLength = computed(() => form.name.trim().length)
 const bioLength = computed(() => form.bio.trim().length)
 
 // Errors from the server for the last save, by field. Editing a field clears its own.
-const serverErrors = ref<Partial<Record<'name' | 'bio' | 'avatarId' | 'temperatureUnit', string>>>({})
+const serverErrors = ref<Partial<Record<'name' | 'bio' | 'avatarId' | 'temperatureUnit', string>>>(
+  {},
+)
 
 function problemWith(schema: typeof nameSchema | typeof bioSchema, value: string) {
   const result = schema.safeParse(value)
@@ -100,7 +124,10 @@ async function save() {
   if (saving.value) return
   saveStatus.value = null
   if (nameError.value || bioError.value) {
-    saveStatus.value = { kind: 'invalid', text: 'Please fix the highlighted fields, then save again.' }
+    saveStatus.value = {
+      kind: 'invalid',
+      text: 'Please fix the highlighted fields, then save again.',
+    }
     focusFirstError()
     return
   }
@@ -129,7 +156,10 @@ async function save() {
       }
       focusFirstError()
     } else {
-      saveStatus.value = { kind: 'failed', text: 'We couldn’t save your changes. Please try again.' }
+      saveStatus.value = {
+        kind: 'failed',
+        text: 'We couldn’t save your changes. Please try again.',
+      }
     }
   } catch (error) {
     console.error(error)
@@ -150,7 +180,10 @@ async function save() {
     <nav aria-label="Settings sections" class="hidden lg:block">
       <ul class="sticky top-24 space-y-1">
         <li v-for="s in sections" :key="s.id">
-          <a :href="`#${s.id}`" class="block rounded-lg px-3 py-2 text-sm text-muted-foreground hover:bg-muted hover:text-ink">
+          <a
+            :href="`#${s.id}`"
+            class="block rounded-lg px-3 py-2 text-sm text-muted-foreground hover:bg-muted hover:text-ink"
+          >
             {{ s.label }}
           </a>
         </li>
@@ -158,7 +191,12 @@ async function save() {
     </nav>
 
     <div class="max-w-3xl space-y-6">
-      <form class="space-y-6" novalidate aria-label="Profile and preferences" @submit.prevent="save">
+      <form
+        class="space-y-6"
+        novalidate
+        aria-label="Profile and preferences"
+        @submit.prevent="save"
+      >
         <Card id="profile" class="scroll-mt-24">
           <CardHeader>
             <CardTitle class="font-heading text-xl">Profile</CardTitle>
@@ -179,7 +217,11 @@ async function save() {
             <div class="space-y-2">
               <div class="flex items-baseline justify-between gap-4">
                 <Label for="name">Name</Label>
-                <span id="name-count" class="text-xs text-muted-foreground tabular-nums" :class="{ 'text-destructive': nameLength > NAME_MAX_LENGTH }">
+                <span
+                  id="name-count"
+                  class="text-xs text-muted-foreground tabular-nums"
+                  :class="{ 'text-destructive': nameLength > NAME_MAX_LENGTH }"
+                >
                   {{ nameLength }}/{{ NAME_MAX_LENGTH }}
                 </span>
               </div>
@@ -196,13 +238,27 @@ async function save() {
               <p id="name-hint" class="text-xs text-muted-foreground">
                 Optional. Without one, collectors see your username.
               </p>
-              <p id="name-error" class="flex items-start gap-1.5 text-sm text-destructive empty:hidden" aria-live="polite"><template v-if="nameError"><CircleAlert class="mt-0.5 size-4 shrink-0" aria-hidden="true" />{{ nameError }}</template></p>
+              <p
+                id="name-error"
+                class="flex items-start gap-1.5 text-sm text-destructive empty:hidden"
+                aria-live="polite"
+              >
+                <template v-if="nameError"
+                  ><CircleAlert class="mt-0.5 size-4 shrink-0" aria-hidden="true" />{{
+                    nameError
+                  }}</template
+                >
+              </p>
             </div>
 
             <div class="space-y-2">
               <div class="flex items-baseline justify-between gap-4">
                 <Label for="bio">Bio</Label>
-                <span id="bio-count" class="text-xs text-muted-foreground tabular-nums" :class="{ 'text-destructive': bioLength > BIO_MAX_LENGTH }">
+                <span
+                  id="bio-count"
+                  class="text-xs text-muted-foreground tabular-nums"
+                  :class="{ 'text-destructive': bioLength > BIO_MAX_LENGTH }"
+                >
                   {{ bioLength }}/{{ BIO_MAX_LENGTH }}
                 </span>
               </div>
@@ -217,8 +273,20 @@ async function save() {
                 aria-describedby="bio-hint bio-count bio-error"
                 @update:model-value="clearServerError('bio')"
               />
-              <p id="bio-hint" class="text-xs text-muted-foreground">Optional. Plain text, no links or formatting.</p>
-              <p id="bio-error" class="flex items-start gap-1.5 text-sm text-destructive empty:hidden" aria-live="polite"><template v-if="bioError"><CircleAlert class="mt-0.5 size-4 shrink-0" aria-hidden="true" />{{ bioError }}</template></p>
+              <p id="bio-hint" class="text-xs text-muted-foreground">
+                Optional. Plain text, no links or formatting.
+              </p>
+              <p
+                id="bio-error"
+                class="flex items-start gap-1.5 text-sm text-destructive empty:hidden"
+                aria-live="polite"
+              >
+                <template v-if="bioError"
+                  ><CircleAlert class="mt-0.5 size-4 shrink-0" aria-hidden="true" />{{
+                    bioError
+                  }}</template
+                >
+              </p>
             </div>
 
             <dl class="space-y-1">
@@ -235,10 +303,17 @@ async function save() {
         <Card id="preferences" class="scroll-mt-24">
           <CardHeader>
             <CardTitle class="font-heading text-xl">Preferences</CardTitle>
-            <CardDescription>Temperatures appear in this unit everywhere, including live readings and care ranges.</CardDescription>
+            <CardDescription
+              >Temperatures appear in this unit everywhere, including live readings and care
+              ranges.</CardDescription
+            >
           </CardHeader>
           <CardContent>
-            <RadioGroup v-model="form.temperatureUnit" aria-label="Temperature unit" class="flex gap-6">
+            <RadioGroup
+              v-model="form.temperatureUnit"
+              aria-label="Temperature unit"
+              class="flex gap-6"
+            >
               <div class="flex items-center gap-2">
                 <RadioGroupItem id="unit-fahrenheit" value="fahrenheit" />
                 <Label for="unit-fahrenheit" class="font-normal">Fahrenheit (°F)</Label>
@@ -251,23 +326,39 @@ async function save() {
           </CardContent>
         </Card>
 
-        <div class="flex flex-col-reverse items-stretch gap-3 sm:flex-row sm:items-center sm:justify-end">
+        <div
+          class="flex flex-col-reverse items-stretch gap-3 sm:flex-row sm:items-center sm:justify-end"
+        >
           <p
             v-if="saveStatus?.kind === 'saved' || saveStatus?.kind === 'unchanged'"
             role="status"
             class="flex items-center gap-1.5 text-sm"
             :class="saveStatus.kind === 'saved' ? 'text-forest-700' : 'text-muted-foreground'"
           >
-            <CircleCheck v-if="saveStatus.kind === 'saved'" class="size-4 shrink-0" aria-hidden="true" />
+            <CircleCheck
+              v-if="saveStatus.kind === 'saved'"
+              class="size-4 shrink-0"
+              aria-hidden="true"
+            />
             {{ saveStatus.text }}
           </p>
-          <p v-else-if="saveStatus" role="alert" class="flex items-center gap-1.5 text-sm text-destructive">
+          <p
+            v-else-if="saveStatus"
+            role="alert"
+            class="flex items-center gap-1.5 text-sm text-destructive"
+          >
             <CircleAlert class="size-4 shrink-0" aria-hidden="true" />
             {{ saveStatus.text }}
           </p>
-          <p v-else-if="hasChanges" class="text-sm text-muted-foreground">You have unsaved changes.</p>
+          <p v-else-if="hasChanges" class="text-sm text-muted-foreground">
+            You have unsaved changes.
+          </p>
           <Button type="submit" :aria-disabled="saving">
-            <LoaderCircle v-if="saving" class="animate-spin motion-reduce:animate-none" aria-hidden="true" />
+            <LoaderCircle
+              v-if="saving"
+              class="animate-spin motion-reduce:animate-none"
+              aria-hidden="true"
+            />
             {{ saving ? 'Saving…' : 'Save changes' }}
           </Button>
         </div>
@@ -280,12 +371,22 @@ async function save() {
         </CardHeader>
         <CardContent>
           <ul class="divide-y">
-            <li v-for="item in privacy" :key="item.id" class="flex items-start justify-between gap-6 py-4 first:pt-0 last:pb-0">
+            <li
+              v-for="item in privacy"
+              :key="item.id"
+              class="flex items-start justify-between gap-6 py-4 first:pt-0 last:pb-0"
+            >
               <div>
                 <Label :for="item.id" class="text-sm font-medium text-ink">{{ item.label }}</Label>
-                <p :id="`${item.id}-desc`" class="mt-1 text-sm text-muted-foreground">{{ item.description }}</p>
+                <p :id="`${item.id}-desc`" class="mt-1 text-sm text-muted-foreground">
+                  {{ item.description }}
+                </p>
               </div>
-              <Switch :id="item.id" :default-value="item.on" :aria-describedby="`${item.id}-desc`" />
+              <Switch
+                :id="item.id"
+                :default-value="item.on"
+                :aria-describedby="`${item.id}-desc`"
+              />
             </li>
           </ul>
         </CardContent>
@@ -295,11 +396,14 @@ async function save() {
         <CardHeader>
           <CardTitle class="font-heading text-xl text-attention">Danger zone</CardTitle>
           <CardDescription>
-            Deleting your account removes your collection, listings and messages. This can’t be undone.
+            Deleting your account removes your collection, listings and messages. This can’t be
+            undone.
           </CardDescription>
         </CardHeader>
         <CardFooter>
-          <Button type="button" class="bg-attention text-white hover:bg-attention/90">Delete account</Button>
+          <Button type="button" class="bg-attention text-white hover:bg-attention/90"
+            >Delete account</Button
+          >
         </CardFooter>
       </Card>
     </div>

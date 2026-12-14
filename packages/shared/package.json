@@ -10,10 +10,7 @@
   "scripts": {
     "test:unit": "vitest",
     "type-check": "tsc",
-    "lint": "run-s \"lint:*\"",
-    "lint:oxlint": "oxlint . --fix",
-    "lint:eslint": "eslint . --fix --cache",
-    "format": "prettier --write --experimental-cli src/"
+    "lint": "eslint . --fix --cache"
   },
   "dependencies": {
     "zod": "^4.6.7"
@@ -23,11 +20,7 @@
     "@vitest/eslint-plugin": "^1.6.28",
     "eslint": "^10.10.0",
     "eslint-config-prettier": "^10.1.8",
-    "eslint-plugin-oxlint": "~1.82.0",
     "jiti": "^2.7.0",
-    "npm-run-all2": "^9.0.3",
-    "oxlint": "~1.82.0",
-    "prettier": "3.9.6",
     "typescript": "~6.0.0",
     "typescript-eslint": "^8.74.0",
     "vitest": "^4.1.12"

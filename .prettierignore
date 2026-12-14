@@ -1,0 +1,12 @@
+# Prettier also skips everything in .gitignore.
+
+# Prose. Prettier pads tables to line up their columns, so one edited cell would rewrite the table.
+*.md
+
+# Generated, and kept exactly as written, so regenerating one shows only real changes:
+# - drizzle-kit writes the migrations;
+# - `npm run models:prepare` writes the prepared 3D models;
+# - the shadcn-vue CLI writes the UI primitives (`npx shadcn-vue add <name>`).
+apps/backend/drizzle/
+apps/frontend/src/assets/models/
+apps/frontend/src/components/ui/
