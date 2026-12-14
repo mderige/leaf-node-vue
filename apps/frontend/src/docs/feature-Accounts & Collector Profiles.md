@@ -123,17 +123,15 @@ Technical details gathered for this feature. Everything here is in the specifica
 - Suspensions have no end date; an administrator lifts them.
 
 **Account deletion**
-- The pending-sale check runs when the collector confirms deletion.
-- Once deletion starts, no new sale can begin for that account.
-- The deletion removes follows of the account and closes open reports about it, marking them "account deleted", in the same all-or-nothing operation.
+- The pending-sale check runs when the collector confirms deletion, in the same transaction as the deletion, so no new sale can begin in between.
+- Features built after account deletion add their own clean-up to it: Community removes follows of the account, and Administration closes open reports about it, marking them "account deleted".
 
 **Account setup and status**
 - Clerk's sign-up webhook creates the profile without a username. Choosing a username is a required first step: the app sends the collector to a "Choose your username" screen until they have one.
 - Until the profile exists, the app shows a short "Setting up your account" screen and checks again every few seconds.
-- Each account has a status of **active**, **suspended** or **deleting**:
+- Administration adds an account status of **active** or **suspended**:
   - One shared check on the server refuses any change by a suspended collector, while still letting them read their own content.
-  - The deleting status stops new sales from starting once deletion has begun.
-  - Suspended accounts and accounts being deleted are left out of every public query.
+  - Suspended accounts are left out of every public query.
 - The admin role is stored on our own profile record, not in Clerk, so all permission checks live in one place.
 
 **Profile fields**
@@ -226,9 +224,14 @@ Extras that are easy to add while building this feature but are **not** wanted. 
 
 ## Implementation Steps
 
-The feature is built in seven steps, in this order. Each step ends with something a person can use and test, and each is small enough to review as one piece of work. Every step includes its own tests.
+Each step ends with something a person can use and test, and each is small enough to review as one piece of work. Every step includes its own tests. The remaining steps are built in the order set by the build order in `features.md`.
 
-Some parts of this feature show content owned by later features: public plants, greenhouses, listings, chats and sales. Until those features exist, the steps below build the hooks for them and show empty states.
+**Where things stand:** Steps 1–3 (sign-up, usernames, and profile settings) are complete and merged. Step 4 comes after Sensors & Telemetry. Step 5 comes after Listing Chat & Sales, so that it can check for sales waiting on the buyer.
+
+**Built elsewhere:**
+- Reporting profiles, admin review and suspension are built with Administration.
+- The profile's public greenhouse section comes with Virtual Greenhouse Step 5, its listings with the Marketplace, and its Follow button with Community.
+- The end-to-end test and final polish are part of the v1 demo journey step in `features.md`.
 
 ### Step 1 — Sign up, sign in and profile creation (LEA-2)
 
@@ -272,57 +275,35 @@ Some parts of this feature show content owned by later features: public plants, 
 
 **Done when:** a collector can edit their name, bio, avatar and unit, and see the changes after a refresh. Their username is shown but can't be changed.
 
-### Step 4 — Public profile and privacy rules (LEA-5)
+### Step 4 — Public profile, public plants and privacy rules (LEA-5)
 
-**Goal:** anyone can view a collector's public profile, and private content is protected on the server.
+**Depends on:** Personal Collection Step 4, for the collection page that gains the public/private filter.
+
+**Goal:** anyone can view a collector's public profile and the plants they've made public, and private content is protected on the server.
 
 **Checklist**
 - [ ] The public profile page at a link based on the username, showing name, avatar and bio.
-- [ ] Sections for public plants, the public greenhouse and current listings, with empty states until those features exist. The greenhouse section uses its permanent share link.
-- [ ] A Follow button connected to the Community feature, or left inactive until that feature exists.
-- [ ] One set of server-side permission rules used by every route, with separate public and private versions of profile data.
+- [ ] One set of server-side permission rules used by every route, with separate public and private versions of profile and plant data. The "must own this plant" check from Personal Collection Step 1 moves into these rules.
+- [ ] A public/private setting on each plant, private by default, on the plant record, with a public or private filter on the collection page.
+- [ ] Public plants shown as cards on the profile, with only their public details and no individual plant pages.
 - [ ] A not-found page for unknown usernames.
-- [ ] Tests covering every combination of profile owner, another collector, a visitor who isn't signed in, and an admin.
-
-**Done when:** a visitor who isn't signed in can open a collector's profile by username, an unknown username shows not found, and the privacy tests show private fields are never returned to anyone but the owner.
-
-### Step 5 — Reporting, admin review and suspension (LEA-6)
-
-**Goal:** profiles can be reported, and administrators can act on reports.
-
-**Checklist**
-- [ ] The Report option on every public profile, with a short reason, open to anyone viewing it, limited to once per profile and 10 reports a day per person.
-- [ ] The reports table, and the admin role stored on our profile record.
-- [ ] The admin reports queue, grouping reports by profile with a count and each reason.
-- [ ] Admin actions: remove profile content, suspend accounts until an admin lifts the suspension, and unsuspend them.
-- [ ] The account status (active or suspended), with one shared check that blocks changes by suspended collectors and hides their profile and listings from everyone else.
+- [ ] Privacy tests covering the owner, another collector, and a visitor who isn't signed in.
 - [ ] Tests for this step written and passing.
 
-**Done when:** reporting a profile twice shows one grouped item with a count of 2, an admin can suspend that account, and the suspended collector can still sign in and browse their own content but can't save changes, while their profile shows not found to others.
+**Done when:** a visitor who isn't signed in can open a collector's profile by username and see the plants they've made public, without nicknames, notes, prices or care logs. An unknown username shows not found, and private plants and fields never reach anyone but the owner.
 
-### Step 6 — Account deletion (LEA-7)
+### Step 5 — Account deletion (LEA-7)
+
+**Depends on:** Listing Chat & Sales, so the check for pending sales is real.
 
 **Goal:** a collector can delete their account and everything in it.
 
 **Checklist**
 - [ ] A "Delete account" option in settings with a clear confirmation step.
-- [ ] The pending-sale check when the collector confirms, built as a hook that finds nothing until the Listing Chat & Sales feature exists.
-- [ ] The "deleting" account status, which stops new sales from starting.
+- [ ] Deletion refused while a sale the collector is part of is waiting for the buyer, with a message explaining why.
 - [ ] The deleted collector's username added to the retired list in the same operation.
-- [ ] Follows of the account removed, and open reports about it closed and marked "account deleted", in the same operation.
-- [ ] Removing the profile, plants, greenhouse, listings, history and chat messages in one all-or-nothing operation, with the "user has left" note in chats once chats exist.
-- [ ] A background job that then deletes the Clerk user, retrying if it fails. Photos are in the database in v1, so they're removed in the deletion itself.
+- [ ] Removing the profile, plants, photos, greenhouse, listings, history and chat messages in one all-or-nothing operation, with a "user has left" note in their chats.
+- [ ] A background job that then deletes the Clerk user, retrying if it fails.
 - [ ] Tests for this step written and passing.
 
-**Done when:** a collector with no pending sale can delete their account, can no longer sign in, their profile shows not found, and no one can choose their username again. A test with a simulated pending sale shows deletion is refused with the explanation.
-
-### Step 7 — End-to-end journey and polish (LEA-8)
-
-**Goal:** the whole feature works smoothly as one journey.
-
-**Checklist**
-- [ ] A Playwright test of the full journey: sign up, choose a username, edit the profile, view it as a visitor, report it, suspend it as an admin, and delete it.
-- [ ] An accessibility pass: keyboard use, labels, focus and contrast on every page in this feature.
-- [ ] Error states, such as a taken username on save, a failed save, and a profile that is still being set up.
-
-**Done when:** the end-to-end test passes in CI, and every page in this feature works by keyboard and passes the contrast checks.
+**Done when:** a collector with no pending sale can delete their account, can no longer sign in, their profile shows not found, and no one can choose their username again. A collector with a sale waiting on the buyer is refused, with the explanation.
