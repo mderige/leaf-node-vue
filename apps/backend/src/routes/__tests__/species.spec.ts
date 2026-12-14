@@ -2,34 +2,27 @@ import request from 'supertest'
 import { eq } from 'drizzle-orm'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { SPECIES_SEARCH_LIMIT } from '@leaf-node/shared'
-import { createApp } from '../../app.ts'
-import { profiles, species } from '../../db/schema.ts'
+import { species } from '../../db/schema.ts'
 import { seedSpecies } from '../../seed/seedSpecies.ts'
 import { STARTER_SPECIES } from '../../seed/starterSpecies.ts'
 import { createTestDatabase } from '../../testing/database.ts'
+import { as, createTestApp, resetCollectors } from '../../testing/fixtures.ts'
 import { SIGNED_IN_AS } from '../../testing/fakeClerk.ts'
-import { TEST_SIGNING_SECRET } from '../../testing/webhooks.ts'
 
 // Clerk's auth is faked: a request is signed in as whoever its SIGNED_IN_AS header names.
 vi.mock('@clerk/express', () => import('../../testing/fakeClerk.ts'))
 
 const { db, close } = await createTestDatabase()
-const app = createApp({ db, authorizedParties: [], webhookSigningSecret: TEST_SIGNING_SECRET })
+const app = createTestApp(db)
 
 beforeAll(async () => {
   await seedSpecies(db, STARTER_SPECIES)
-  await db
-    .insert(profiles)
-    .values([
-      { clerkUserId: 'user_fern', username: 'FernQueen', temperatureUnit: 'celsius' },
-      { clerkUserId: 'user_new' },
-    ])
+  await resetCollectors(db)
 })
 afterAll(() => close())
 
-function search(q: string, as: string | null = 'user_fern') {
-  const req = request(app).get('/api/species').query({ q })
-  return as ? req.set(SIGNED_IN_AS, as) : req
+function search(q: string, who: string | null = 'user_fern') {
+  return as(who, request(app).get('/api/species').query({ q }))
 }
 
 async function botanicalNamesFor(q: string) {

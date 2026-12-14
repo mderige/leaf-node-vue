@@ -2,17 +2,16 @@ import express from 'express'
 import request from 'supertest'
 import { eq } from 'drizzle-orm'
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import { createApp } from '../../app.ts'
 import { profiles, retiredUsernames } from '../../db/schema.ts'
 import { createTestDatabase } from '../../testing/database.ts'
+import { createTestApp } from '../../testing/fixtures.ts'
 import { SIGNED_IN_AS } from '../../testing/fakeClerk.ts'
-import { TEST_SIGNING_SECRET } from '../../testing/webhooks.ts'
 
 // Clerk's auth is faked: a request is signed in as whoever its SIGNED_IN_AS header names.
 vi.mock('@clerk/express', () => import('../../testing/fakeClerk.ts'))
 
 const { db, close } = await createTestDatabase()
-const app = createApp({ db, authorizedParties: [], webhookSigningSecret: TEST_SIGNING_SECRET })
+const app = createTestApp(db)
 
 beforeEach(async () => {
   await db.delete(profiles)

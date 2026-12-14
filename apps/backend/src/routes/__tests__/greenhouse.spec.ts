@@ -1,25 +1,22 @@
 import request from 'supertest'
 import { eq } from 'drizzle-orm'
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import { createApp } from '../../app.ts'
-import {
-  greenhouseSlots,
-  greenhouses,
-  plantPhotos,
-  plants,
-  profiles,
-  species,
-} from '../../db/schema.ts'
+import { greenhouseSlots, greenhouses, plantPhotos, plants, species } from '../../db/schema.ts'
 import { seedSpecies } from '../../seed/seedSpecies.ts'
 import { createTestDatabase } from '../../testing/database.ts'
-import { SIGNED_IN_AS } from '../../testing/fakeClerk.ts'
-import { TEST_SIGNING_SECRET } from '../../testing/webhooks.ts'
+import {
+  as,
+  createTestApp,
+  MONSTERA,
+  resetCollectors,
+  testSpecies,
+} from '../../testing/fixtures.ts'
 
-// Clerk's auth is faked: a request is signed in as whoever its SIGNED_IN_AS header names.
+// Clerk's auth is faked: `as(clerkUserId, request)` signs a request in.
 vi.mock('@clerk/express', () => import('../../testing/fakeClerk.ts'))
 
 const { db, close } = await createTestDatabase()
-const app = createApp({ db, authorizedParties: [], webhookSigningSecret: TEST_SIGNING_SECRET })
+const app = createTestApp(db)
 
 const profileIds = { fern: '', moss: '' }
 let monsteraId = ''
@@ -27,45 +24,19 @@ const speciesIds = { upright: '', trailing: '' }
 
 beforeAll(async () => {
   await seedSpecies(db, [
-    {
-      genus: 'Monstera',
-      speciesName: 'deliciosa',
-      commonName: 'Monstera',
-      growthHabit: 'climbing',
-      care: {
-        soilMoisturePct: [40, 70],
-        airTemperatureF: [65, 85],
-        humidityPct: [50, 80],
-        dailyLightMol: [6, 15],
-      },
-      cultivars: [],
-    },
-    {
+    MONSTERA,
+    testSpecies({
       genus: 'Dracaena',
       speciesName: 'trifasciata',
       commonName: 'Snake plant',
       growthHabit: 'upright',
-      care: {
-        soilMoisturePct: [10, 40],
-        airTemperatureF: [60, 85],
-        humidityPct: [30, 60],
-        dailyLightMol: [3, 15],
-      },
-      cultivars: [],
-    },
-    {
+    }),
+    testSpecies({
       genus: 'Epipremnum',
       speciesName: 'aureum',
       commonName: 'Pothos',
       growthHabit: 'trailing',
-      care: {
-        soilMoisturePct: [30, 60],
-        airTemperatureF: [60, 85],
-        humidityPct: [40, 70],
-        dailyLightMol: [3, 12],
-      },
-      cultivars: [],
-    },
+    }),
   ])
   const seeded = await db.select().from(species)
   const idOf = (genus: string) => seeded.find((row) => row.genus === genus)!.id
@@ -75,25 +46,12 @@ beforeAll(async () => {
 })
 
 beforeEach(async () => {
-  await db.delete(greenhouses)
-  await db.delete(plants)
-  await db.delete(profiles)
-  const rows = await db
-    .insert(profiles)
-    .values([
-      { clerkUserId: 'user_fern', username: 'FernQueen', temperatureUnit: 'celsius' },
-      { clerkUserId: 'user_moss', username: 'MossKing', temperatureUnit: 'fahrenheit' },
-      { clerkUserId: 'user_new' },
-    ])
-    .returning()
-  profileIds.fern = rows[0]!.id
-  profileIds.moss = rows[1]!.id
+  const { fern, moss } = await resetCollectors(db)
+  profileIds.fern = fern.id
+  profileIds.moss = moss.id
 })
 afterAll(() => close())
 
-function as(clerkUserId: string | null, req: request.Test) {
-  return clerkUserId ? req.set(SIGNED_IN_AS, clerkUserId) : req
-}
 function get(who: string | null = 'user_fern') {
   return as(who, request(app).get('/api/greenhouse'))
 }

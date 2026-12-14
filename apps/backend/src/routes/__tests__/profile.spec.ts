@@ -1,30 +1,22 @@
 import request from 'supertest'
 import { eq } from 'drizzle-orm'
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import { createApp } from '../../app.ts'
 import { profiles } from '../../db/schema.ts'
 import { createTestDatabase } from '../../testing/database.ts'
+import { as, createTestApp, resetCollectors } from '../../testing/fixtures.ts'
 import { SIGNED_IN_AS } from '../../testing/fakeClerk.ts'
-import { TEST_SIGNING_SECRET } from '../../testing/webhooks.ts'
 
 // Clerk's auth is faked: a request is signed in as whoever its SIGNED_IN_AS header names.
 vi.mock('@clerk/express', () => import('../../testing/fakeClerk.ts'))
 
 const { db, close } = await createTestDatabase()
-const app = createApp({ db, authorizedParties: [], webhookSigningSecret: TEST_SIGNING_SECRET })
+const app = createTestApp(db)
 
-beforeEach(async () => {
-  await db.delete(profiles)
-  await db.insert(profiles).values([
-    { clerkUserId: 'user_fern', username: 'FernQueen', temperatureUnit: 'celsius' },
-    { clerkUserId: 'user_moss', username: 'MossKing', temperatureUnit: 'fahrenheit' },
-  ])
-})
+beforeEach(() => resetCollectors(db))
 afterAll(() => close())
 
-function updateProfile(body: unknown, as: string | null = 'user_fern') {
-  const req = request(app).patch('/api/me/profile')
-  return as ? req.set(SIGNED_IN_AS, as).send(body as object) : req.send(body as object)
+function updateProfile(body: unknown, who: string | null = 'user_fern') {
+  return as(who, request(app).patch('/api/me/profile')).send(body as object)
 }
 
 async function rowOf(clerkUserId: string) {
@@ -183,8 +175,6 @@ describe('PATCH /api/me/profile', () => {
   })
 
   it('refuses a collector who has not chosen a username', async () => {
-    await db.insert(profiles).values({ clerkUserId: 'user_new' })
-
     const response = await updateProfile({ name: 'Newcomer' }, 'user_new')
 
     expect(response.status).toBe(409)
