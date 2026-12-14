@@ -46,7 +46,12 @@ const featured = listings.slice(0, 3)
       <p class="text-sm text-muted-foreground">Hand-picked this week</p>
     </div>
     <div class="grid gap-6 md:grid-cols-3">
-      <ListingCard v-for="listing in featured" :key="listing.id" :listing="listing" size="featured" />
+      <ListingCard
+        v-for="listing in featured"
+        :key="listing.id"
+        :listing="listing"
+        size="featured"
+      />
     </div>
   </section>
 

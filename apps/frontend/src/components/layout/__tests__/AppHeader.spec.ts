@@ -12,7 +12,10 @@ const { fetchGreenhouse, sceneImported } = vi.hoisted(() => ({
   fetchGreenhouse: vi.fn<() => Promise<Greenhouse>>(),
   sceneImported: vi.fn<() => void>(),
 }))
-vi.mock('@/api/greenhouse', () => ({ fetchGreenhouse, putGreenhouseLayout: vi.fn<() => Promise<never>>() }))
+vi.mock('@/api/greenhouse', () => ({
+  fetchGreenhouse,
+  putGreenhouseLayout: vi.fn<() => Promise<never>>(),
+}))
 // The 3D bundle: counts the prefetch's import instead of loading Three.js.
 vi.mock('@/components/greenhouse/scene/GreenhouseScene.vue', () => {
   sceneImported()

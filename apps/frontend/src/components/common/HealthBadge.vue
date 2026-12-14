@@ -41,7 +41,13 @@ const label = computed(() => labels[props.status])
     "
   >
     <span
-      :class="cn('inline-block shrink-0 rounded-full', size === 'sm' ? 'size-2' : 'size-2.5', dotClass[status])"
+      :class="
+        cn(
+          'inline-block shrink-0 rounded-full',
+          size === 'sm' ? 'size-2' : 'size-2.5',
+          dotClass[status],
+        )
+      "
       aria-hidden="true"
     />
     {{ label }}

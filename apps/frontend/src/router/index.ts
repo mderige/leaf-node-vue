@@ -31,19 +31,84 @@ const router = createRouter({
       path: '/',
       component: AppLayout,
       children: [
-        { path: 'discover', name: 'discover', component: () => import('@/views/DiscoverView.vue'), meta: { title: 'Discover', public: true } },
-        { path: 'listings/:id', name: 'listing', component: () => import('@/views/ListingDetailView.vue'), meta: { title: 'Listing', public: true } },
-        { path: 'collection', name: 'collection', component: () => import('@/views/CollectionView.vue'), meta: { title: 'My Collection' } },
-        { path: 'collection/new', name: 'plant-new', component: () => import('@/views/AddPlantView.vue'), meta: { title: 'Add plant' } },
-        { path: 'collection/:id', name: 'plant', component: () => import('@/views/PlantRecordView.vue'), meta: { title: 'Plant record' } },
-        { path: 'collection/:id/edit', name: 'plant-edit', component: () => import('@/views/EditPlantView.vue'), meta: { title: 'Edit plant' } },
-        { path: 'inbox', name: 'inbox', component: () => import('@/views/InboxView.vue'), meta: { title: 'Inbox' } },
-        { path: 'wishlist', name: 'wishlist', component: () => import('@/views/WishlistView.vue'), meta: { title: 'Wishlist' } },
-        { path: 'following', name: 'following', component: () => import('@/views/FollowingView.vue'), meta: { title: 'Following' } },
-        { path: 'collectors/:username', name: 'collector', component: () => import('@/views/CollectorProfileView.vue'), meta: { title: 'Collector', public: true } },
-        { path: 'settings', name: 'settings', component: () => import('@/views/SettingsView.vue'), meta: { title: 'Settings' } },
-        { path: 'terms', name: 'terms', component: () => import('@/views/legal/TermsView.vue'), meta: { title: 'Terms of service', public: true, beforeUsername: true } },
-        { path: 'privacy', name: 'privacy', component: () => import('@/views/legal/PrivacyView.vue'), meta: { title: 'Privacy policy', public: true, beforeUsername: true } },
+        {
+          path: 'discover',
+          name: 'discover',
+          component: () => import('@/views/DiscoverView.vue'),
+          meta: { title: 'Discover', public: true },
+        },
+        {
+          path: 'listings/:id',
+          name: 'listing',
+          component: () => import('@/views/ListingDetailView.vue'),
+          meta: { title: 'Listing', public: true },
+        },
+        {
+          path: 'collection',
+          name: 'collection',
+          component: () => import('@/views/CollectionView.vue'),
+          meta: { title: 'My Collection' },
+        },
+        {
+          path: 'collection/new',
+          name: 'plant-new',
+          component: () => import('@/views/AddPlantView.vue'),
+          meta: { title: 'Add plant' },
+        },
+        {
+          path: 'collection/:id',
+          name: 'plant',
+          component: () => import('@/views/PlantRecordView.vue'),
+          meta: { title: 'Plant record' },
+        },
+        {
+          path: 'collection/:id/edit',
+          name: 'plant-edit',
+          component: () => import('@/views/EditPlantView.vue'),
+          meta: { title: 'Edit plant' },
+        },
+        {
+          path: 'inbox',
+          name: 'inbox',
+          component: () => import('@/views/InboxView.vue'),
+          meta: { title: 'Inbox' },
+        },
+        {
+          path: 'wishlist',
+          name: 'wishlist',
+          component: () => import('@/views/WishlistView.vue'),
+          meta: { title: 'Wishlist' },
+        },
+        {
+          path: 'following',
+          name: 'following',
+          component: () => import('@/views/FollowingView.vue'),
+          meta: { title: 'Following' },
+        },
+        {
+          path: 'collectors/:username',
+          name: 'collector',
+          component: () => import('@/views/CollectorProfileView.vue'),
+          meta: { title: 'Collector', public: true },
+        },
+        {
+          path: 'settings',
+          name: 'settings',
+          component: () => import('@/views/SettingsView.vue'),
+          meta: { title: 'Settings' },
+        },
+        {
+          path: 'terms',
+          name: 'terms',
+          component: () => import('@/views/legal/TermsView.vue'),
+          meta: { title: 'Terms of service', public: true, beforeUsername: true },
+        },
+        {
+          path: 'privacy',
+          name: 'privacy',
+          component: () => import('@/views/legal/PrivacyView.vue'),
+          meta: { title: 'Privacy policy', public: true, beforeUsername: true },
+        },
       ],
     },
 
@@ -52,7 +117,12 @@ const router = createRouter({
       path: '/',
       component: () => import('@/layouts/GreenhouseLayout.vue'),
       children: [
-        { path: 'greenhouse', name: 'greenhouse', component: () => import('@/views/GreenhouseView.vue'), meta: { title: 'My Greenhouse' } },
+        {
+          path: 'greenhouse',
+          name: 'greenhouse',
+          component: () => import('@/views/GreenhouseView.vue'),
+          meta: { title: 'My Greenhouse' },
+        },
         {
           path: 'collectors/:username/greenhouse',
           name: 'public-greenhouse',
@@ -69,8 +139,18 @@ const router = createRouter({
       path: '/',
       component: () => import('@/layouts/AuthLayout.vue'),
       children: [
-        { path: 'sign-in/:pathMatch(.*)*', name: 'sign-in', component: () => import('@/views/auth/SignInView.vue'), meta: { title: 'Sign in', public: true, beforeUsername: true } },
-        { path: 'sign-up/:pathMatch(.*)*', name: 'sign-up', component: () => import('@/views/auth/SignUpView.vue'), meta: { title: 'Sign up', public: true, beforeUsername: true } },
+        {
+          path: 'sign-in/:pathMatch(.*)*',
+          name: 'sign-in',
+          component: () => import('@/views/auth/SignInView.vue'),
+          meta: { title: 'Sign in', public: true, beforeUsername: true },
+        },
+        {
+          path: 'sign-up/:pathMatch(.*)*',
+          name: 'sign-up',
+          component: () => import('@/views/auth/SignUpView.vue'),
+          meta: { title: 'Sign up', public: true, beforeUsername: true },
+        },
         // Signed in, waiting for Clerk's sign-up webhook to create the profile
         {
           path: 'setting-up',
@@ -92,7 +172,14 @@ const router = createRouter({
     {
       path: '/:pathMatch(.*)*',
       component: AppLayout,
-      children: [{ path: '', name: 'not-found', component: () => import('@/views/NotFoundView.vue'), meta: { title: 'Page not found', public: true } }],
+      children: [
+        {
+          path: '',
+          name: 'not-found',
+          component: () => import('@/views/NotFoundView.vue'),
+          meta: { title: 'Page not found', public: true },
+        },
+      ],
     },
   ],
 })
@@ -104,9 +191,7 @@ router.beforeEach(async (to) => {
   if (to.meta.public) return profileStore.me ? decideAccess(to, profileStore.me) : true
   // If the backend can't be reached, treat the profile as not ready yet: the setting-up screen
   // keeps checking and says so while the API stays unreachable.
-  const me = await profileStore
-    .load()
-    .catch((): MeResponse => ({ status: 'profile-pending' }))
+  const me = await profileStore.load().catch((): MeResponse => ({ status: 'profile-pending' }))
   return decideAccess(to, me)
 })
 

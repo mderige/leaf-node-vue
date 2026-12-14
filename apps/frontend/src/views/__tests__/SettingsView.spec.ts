@@ -200,7 +200,9 @@ describe('SettingsView', () => {
     showSaved({ ...savedProfile, avatarId: null, name: null })
     const wrapper = openSettings()
 
-    expect(wrapper.findAll('[aria-labelledby="avatar-label"] [aria-checked="true"]')).toHaveLength(0)
+    expect(wrapper.findAll('[aria-labelledby="avatar-label"] [aria-checked="true"]')).toHaveLength(
+      0,
+    )
     expect(wrapper.text()).toContain('Default sprout')
   })
 

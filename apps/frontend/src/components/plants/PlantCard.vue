@@ -25,7 +25,9 @@ withDefaults(
       <Badge v-if="plant.forSale" class="absolute top-3 left-3 bg-amber text-ink">For sale</Badge>
     </div>
     <div class="flex flex-1 flex-col gap-1 p-4">
-      <p class="text-xs font-medium tracking-wide text-muted-foreground uppercase">{{ plant.genus }}</p>
+      <p class="text-xs font-medium tracking-wide text-muted-foreground uppercase">
+        {{ plant.genus }}
+      </p>
       <h3 class="font-heading text-lg leading-snug font-medium text-ink">
         <RouterLink
           v-if="linked"

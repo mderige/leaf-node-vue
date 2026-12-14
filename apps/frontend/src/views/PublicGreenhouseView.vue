@@ -22,7 +22,10 @@ const onDisplay = [
 </script>
 
 <template>
-  <GreenhouseStage :title="`@${username}’s greenhouse`" subtitle="A read-only view of this collector’s featured plants.">
+  <GreenhouseStage
+    :title="`@${username}’s greenhouse`"
+    subtitle="A read-only view of this collector’s featured plants."
+  >
     <template #eyebrow>
       <p class="inline-flex items-center gap-1.5 text-sm text-ivory/75">
         <Eye class="size-4" aria-hidden="true" />

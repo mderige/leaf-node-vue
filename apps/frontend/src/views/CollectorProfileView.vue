@@ -32,8 +32,8 @@ const currentListings = listings.slice(0, 3)
         Asheville, NC
       </p>
       <p class="max-w-2xl leading-relaxed text-ink/90">
-        Aroid grower for ten years, mostly Anthurium and Philodendron. I propagate from my own mother plants and
-        ship carefully in all seasons.
+        Aroid grower for ten years, mostly Anthurium and Philodendron. I propagate from my own
+        mother plants and ship carefully in all seasons.
       </p>
     </div>
     <div class="flex flex-wrap gap-2 sm:flex-col">

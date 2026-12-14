@@ -26,7 +26,12 @@ const listing = {
   shipsTo: 'United States and Canada',
   description:
     'Healthy juvenile with four fully unfurled leaves and a fifth on the way. Grown under lights at 65% humidity in a chunky aroid mix. Ships bare-root with a heat pack when needed.',
-  seller: { displayName: 'Theo Achterberg', username: 'aroidhollow', memberSince: '2022', sales: 48 },
+  seller: {
+    displayName: 'Theo Achterberg',
+    username: 'aroidhollow',
+    memberSince: '2022',
+    sales: 48,
+  },
 }
 
 const thumbs = ['fern', 'moss', 'sand', 'clay'] as const
@@ -37,7 +42,11 @@ const thumbs = ['fern', 'moss', 'sand', 'clay'] as const
 
   <div class="grid gap-10 lg:grid-cols-[1.15fr_1fr]">
     <section aria-label="Photos" class="space-y-3">
-      <PhotoPlaceholder tone="fern" :label="`Main photo of ${listing.name}`" class="aspect-[4/3] rounded-2xl" />
+      <PhotoPlaceholder
+        tone="fern"
+        :label="`Main photo of ${listing.name}`"
+        class="aspect-[4/3] rounded-2xl"
+      />
       <div class="grid grid-cols-4 gap-3">
         <PhotoPlaceholder
           v-for="(tone, i) in thumbs"
@@ -51,7 +60,9 @@ const thumbs = ['fern', 'moss', 'sand', 'clay'] as const
 
     <div class="space-y-8">
       <div class="space-y-3">
-        <p class="text-sm font-medium tracking-wide text-muted-foreground uppercase">{{ listing.genus }}</p>
+        <p class="text-sm font-medium tracking-wide text-muted-foreground uppercase">
+          {{ listing.genus }}
+        </p>
         <h1 class="text-3xl font-medium text-ink sm:text-4xl">{{ listing.name }}</h1>
         <ul class="flex flex-wrap gap-2" aria-label="Traits">
           <li v-for="trait in listing.traits" :key="trait">
@@ -61,7 +72,9 @@ const thumbs = ['fern', 'moss', 'sand', 'clay'] as const
       </div>
 
       <div class="space-y-4">
-        <p class="font-heading text-4xl font-medium text-ink">{{ formatUsdCents(listing.priceCents) }}</p>
+        <p class="font-heading text-4xl font-medium text-ink">
+          {{ formatUsdCents(listing.priceCents) }}
+        </p>
         <div class="flex flex-wrap gap-3">
           <Button size="lg" class="px-6">I’m interested</Button>
           <Button size="lg" variant="outline" class="bg-card px-4">
