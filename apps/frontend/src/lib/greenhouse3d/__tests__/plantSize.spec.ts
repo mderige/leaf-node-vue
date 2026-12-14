@@ -13,7 +13,6 @@ import {
   plantVariation,
   STAGE_SCALES,
   stageScale,
-  tallestPossiblePlant,
 } from '../plantSize'
 
 const plantIds = Array.from(
@@ -65,8 +64,14 @@ describe('the Mature fit', () => {
   })
 
   it('leaves a margin under the tighter tier for the tallest plant there could be', () => {
+    // The tallest fitted model, Mature, at its largest variation.
+    const tallest = Math.max(
+      ...Object.values(MODEL_SIZES).map(
+        (size) => size.height * fitScale(size) * (1 + MAX_SIZE_VARIATION),
+      ),
+    )
     expect(TIER_CLEAR_HEIGHT.bottom).toBeLessThanOrEqual(TIER_CLEAR_HEIGHT.top)
-    expect(tallestPossiblePlant()).toBeLessThan(TIER_CLEAR_HEIGHT.bottom - 0.02)
+    expect(tallest).toBeLessThan(TIER_CLEAR_HEIGHT.bottom - 0.02)
   })
 })
 

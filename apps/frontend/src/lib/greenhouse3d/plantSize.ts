@@ -124,12 +124,3 @@ export function plantTopHeight(
   const size = MODEL_SIZES[modelKey]
   return size.height * plantScale(size, stage, plantId)
 }
-
-/** How tall the tallest plant could ever be: the tallest fitted model, Mature, at its largest. */
-export function tallestPossiblePlant(): number {
-  return Math.max(
-    ...Object.values(MODEL_SIZES).map(
-      (size) => size.height * fitScale(size) * (1 + MAX_SIZE_VARIATION),
-    ),
-  )
-}
