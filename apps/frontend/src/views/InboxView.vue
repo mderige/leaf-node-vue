@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Send } from '@lucide/vue'
 import PageHeader from '@/components/common/PageHeader.vue'
-import UserAvatar from '@/components/common/UserAvatar.vue'
+import CollectorAvatar from '@/components/common/CollectorAvatar.vue'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -44,7 +44,7 @@ const messages = [
             :aria-current="c.active ? 'true' : undefined"
             :class="cn('flex w-full gap-3 px-4 py-4 text-left hover:bg-muted/60', c.active && 'bg-muted')"
           >
-            <UserAvatar :name="c.name" />
+            <CollectorAvatar :avatar-id="null" />
             <span class="min-w-0 flex-1">
               <span class="flex items-baseline justify-between gap-2">
                 <span class="truncate text-sm font-medium text-ink">{{ c.name }}</span>
@@ -64,7 +64,7 @@ const messages = [
     <!-- Thread -->
     <section aria-labelledby="thread-heading" class="flex min-h-[480px] flex-col">
       <header class="flex items-center gap-3 border-b px-5 py-4">
-        <UserAvatar name="Priya Raman" />
+        <CollectorAvatar :avatar-id="null" />
         <div class="min-w-0 flex-1">
           <h2 id="thread-heading" class="font-sans text-sm font-medium tracking-normal text-ink">Priya Raman</h2>
           <p class="truncate text-xs text-muted-foreground">About: Philodendron gloriosum</p>

@@ -2,17 +2,17 @@
 import { Heart, MapPin, Truck } from '@lucide/vue'
 import BackLink from '@/components/common/BackLink.vue'
 import PhotoPlaceholder from '@/components/common/PhotoPlaceholder.vue'
-import UserAvatar from '@/components/common/UserAvatar.vue'
+import CollectorAvatar from '@/components/common/CollectorAvatar.vue'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Separator } from '@/components/ui/separator'
-import { formatUsd } from '@/lib/format'
+import { formatUsdCents } from '@/lib/format'
 
 // Static sample; the route's :id will select a real listing later.
 const listing = {
   name: "Monstera deliciosa 'Thai Constellation'",
   genus: 'Monstera',
-  priceUsd: 185,
+  priceCents: 18500,
   traits: ['Variegated', 'Rooted', 'Tissue culture origin'],
   details: [
     ['Genus', 'Monstera'],
@@ -61,7 +61,7 @@ const thumbs = ['fern', 'moss', 'sand', 'clay'] as const
       </div>
 
       <div class="space-y-4">
-        <p class="font-heading text-4xl font-medium text-ink">{{ formatUsd(listing.priceUsd) }}</p>
+        <p class="font-heading text-4xl font-medium text-ink">{{ formatUsdCents(listing.priceCents) }}</p>
         <div class="flex flex-wrap gap-3">
           <Button size="lg" class="px-6">I’m interested</Button>
           <Button size="lg" variant="outline" class="bg-card px-4">
@@ -91,7 +91,7 @@ const thumbs = ['fern', 'moss', 'sand', 'clay'] as const
       <section aria-labelledby="seller-heading" class="rounded-xl border bg-card p-5">
         <h2 id="seller-heading" class="sr-only">Seller</h2>
         <div class="flex items-center gap-4">
-          <UserAvatar :name="listing.seller.displayName" size="lg" />
+          <CollectorAvatar :avatar-id="null" size="lg" />
           <div class="min-w-0 flex-1">
             <p class="font-medium text-ink">{{ listing.seller.displayName }}</p>
             <p class="text-sm text-muted-foreground">

@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import { useRoute } from 'vue-router'
 import { MapPin, Warehouse } from '@lucide/vue'
-import UserAvatar from '@/components/common/UserAvatar.vue'
+import CollectorAvatar from '@/components/common/CollectorAvatar.vue'
 import ListingCard from '@/components/listings/ListingCard.vue'
 import PlantCard from '@/components/plants/PlantCard.vue'
 import { Button } from '@/components/ui/button'
@@ -21,7 +21,7 @@ const currentListings = listings.slice(0, 3)
     aria-labelledby="profile-name"
     class="mb-10 flex flex-col gap-6 rounded-2xl border bg-card p-6 sm:flex-row sm:items-start lg:p-8"
   >
-    <UserAvatar name="Theo Achterberg" size="xl" />
+    <CollectorAvatar :avatar-id="null" size="xl" />
     <div class="min-w-0 flex-1 space-y-3">
       <div>
         <h1 id="profile-name" class="text-3xl font-medium text-ink sm:text-4xl">Theo Achterberg</h1>

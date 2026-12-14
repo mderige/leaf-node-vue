@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import PhotoPlaceholder from '@/components/common/PhotoPlaceholder.vue'
 import { Badge } from '@/components/ui/badge'
-import { formatUsd } from '@/lib/format'
+import { formatUsdCents } from '@/lib/format'
 import type { ListingSummary } from '@/types'
 
 const props = withDefaults(
@@ -13,7 +13,7 @@ const props = withDefaults(
   { size: 'default' },
 )
 
-const price = computed(() => formatUsd(props.listing.priceUsd))
+const price = computed(() => formatUsdCents(props.listing.priceCents))
 </script>
 
 <template>
