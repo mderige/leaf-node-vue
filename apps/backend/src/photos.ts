@@ -2,7 +2,6 @@ import { randomUUID } from 'node:crypto'
 import { and, asc, count, eq, gt, inArray, lt, sql } from 'drizzle-orm'
 import {
   PHOTO_LIMIT_PER_PLANT,
-  PHOTO_MAX_BYTES,
   PHOTO_UPLOAD_TTL_MINUTES,
   type Photo,
   type PhotoConfirmResponse,
@@ -189,9 +188,11 @@ export async function storeUploadedFile(
 // ---------------------------------------------------------------------------------------------
 
 /**
- * Attaches an uploaded file to the plant as its last photo, checking the limit again and that the
- * stored file is what was declared. The upload address is used up: its row is deleted, so every
- * row left in `photo_uploads` is an upload not attached to a plant.
+ * Attaches an uploaded file to the plant as its last photo. The file was checked against the
+ * upload address when it arrived. The limit is checked again: a file sent in time can be attached
+ * after its address has expired, and an expired address no longer holds its place. The upload
+ * address is used up: its row is deleted, so every row left in `photo_uploads` is an upload not
+ * attached to a plant.
  */
 export async function attachUploadedPhoto(
   db: Database,
@@ -200,7 +201,6 @@ export async function attachUploadedPhoto(
 ): Promise<PhotoConfirmResponse> {
   return db.transaction(async (tx) => {
     await lockPlant(tx, plantId)
-    const files = storage.within(tx)
 
     const [upload] = await tx
       .select()
@@ -214,21 +214,7 @@ export async function attachUploadedPhoto(
       )
       .limit(1)
     if (!upload) return { status: 'not-found' }
-
-    const stored = upload.uploadedAt ? await files.describe(upload.storageKey) : null
-    if (!stored) return { status: 'not-uploaded' }
-
-    if (stored.contentType !== upload.contentType || stored.sizeBytes > PHOTO_MAX_BYTES) {
-      await files.delete([upload.storageKey])
-      await tx.delete(photoUploads).where(eq(photoUploads.id, upload.id))
-      return {
-        status: 'invalid',
-        errors: {
-          formErrors: ['The uploaded file isn’t the photo that was declared.'],
-          fieldErrors: {},
-        },
-      }
-    }
+    if (!upload.uploadedAt) return { status: 'not-uploaded' }
 
     const position = await attachedCount(tx, plantId)
     if (position >= PHOTO_LIMIT_PER_PLANT) {
@@ -241,7 +227,7 @@ export async function attachUploadedPhoto(
         plantId,
         storageKey: upload.storageKey,
         position,
-        sizeBytes: stored.sizeBytes,
+        sizeBytes: upload.sizeBytes,
         contentType: upload.contentType,
       })
       .returning()

@@ -5,7 +5,7 @@ import type { PhotoStorage } from './photoStorage/photoStorage.ts'
 import { PostgresPhotoStorage } from './photoStorage/postgres.ts'
 import { greenhouseRouter } from './routes/greenhouse.ts'
 import { meRouter } from './routes/me.ts'
-import { postgresPhotoFilesRouter } from './routes/photoFiles.ts'
+import { photoFilesRouter } from './routes/photoFiles.ts'
 import { photosRouter } from './routes/photos.ts'
 import { plantsRouter } from './routes/plants.ts'
 import { profileRouter } from './routes/profile.ts'
@@ -58,10 +58,7 @@ export function createApp({
   app.use('/api', plantsRouter({ db, storage: photoStorage }))
   app.use('/api', photosRouter({ db, storage: photoStorage }))
   app.use('/api', greenhouseRouter({ db, storage: photoStorage }))
-  // v1 sends and serves photo files through our own API. With S3 the browser talks to S3 instead.
-  if (photoStorage instanceof PostgresPhotoStorage) {
-    app.use('/api', postgresPhotoFilesRouter({ db, storage: photoStorage }))
-  }
+  app.use('/api', photoFilesRouter({ db, storage: photoStorage }))
 
   app.use((_req, res) => {
     res.status(404).json({ error: 'Not found' })

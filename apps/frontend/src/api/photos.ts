@@ -36,17 +36,17 @@ export async function requestPhotoUpload(
 
 /**
  * Upload step 2: sends the file to its upload address. In v1 the address is on our own API, so
- * the request carries the collector's session; an S3 upload link (after v1) is complete as it is.
+ * the request carries the collector's session.
  */
 export async function sendPhotoFile(
   address: PhotoUploadAddress,
   file: Blob,
 ): Promise<PhotoFileUploadResponse> {
-  const init: RequestInit = { method: address.method, headers: address.headers, body: file }
-  const ownApi = address.url.startsWith('/api/')
-  const response = ownApi
-    ? await apiFetch(address.url.slice('/api'.length), init)
-    : await fetch(address.url, init)
+  const response = await apiFetch(address.url.slice('/api'.length), {
+    method: address.method,
+    headers: address.headers,
+    body: file,
+  })
   check(response, 'Sending a photo', [400, 404, 409, 410, 413])
   return photoFileUploadResponseSchema.parse(await response.json())
 }

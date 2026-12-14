@@ -162,7 +162,7 @@ Technical details gathered for this feature. Everything here is in the specifica
 - Before upload, the browser:
   - converts HEIC (iPhone) photos to JPEG, using a small browser library;
   - re-saves every image, which removes location data and other camera details.
-- The API accepts only JPEG, PNG and WebP files. It checks the limits of 10 photos per plant and 10 MB per photo when the upload address is requested, and again when the photo is attached.
+- The API accepts only JPEG, PNG and WebP files. It checks the limits of 10 photos per plant and 10 MB per photo when the upload address is requested, checks the file when it arrives, and checks the photo limit again when the photo is attached.
 - Photos are served through the API, which checks permission on every request: private photos only to their owner.
 - There's no resizing in v1; photos are shown as uploaded.
 - A daily cleanup job on the PostgreSQL job queue deletes uploads that were never attached to a plant and are more than 24 hours old.
