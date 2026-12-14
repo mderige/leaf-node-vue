@@ -22,7 +22,7 @@ Each feature's spec (`feature-<name>.md`) is written just before the feature sta
 | 6 | Marketplace & Listings | It needs the visitor rules and seller profiles, and covers success criterion 4. It adds "Mark available for sale" to the plant record, and closes a plant's listing when the plant is deleted. |
 | 7 | Listing Chat & Sales | It reuses the live channel and covers success criteria 4 and 5. It builds the sale transfer, and blocks deleting a plant while its sale is waiting for the buyer. |
 | 8 | Demo Content | It needs profiles, public greenhouses and listings to fill. It replaces `data/placeholder.ts` and the placeholder pages, and picks Discover's featured row until Administration exists. |
-| 9 | v1 demo journey and polish (below) | One Playwright test of the six success criteria, then a final polish pass over every page. |
+| 9 | v1 demo journey and polish (LEA-24, below) | One Playwright test of the six success criteria, then a final polish pass over every page. |
 
 **After the demo journey works**
 
@@ -33,7 +33,7 @@ Each feature's spec (`feature-<name>.md`) is written just before the feature sta
 | 12 | Community & Public Greenhouses | It adds follows, and the Follow button on profiles. |
 | 13 | Administration | It adds reports (on profiles, photos, listings and chats) and suspension (LEA-6), custom species names and their review (LEA-14), the species list, and featured content. |
 
-### v1 demo journey and polish
+### v1 demo journey and polish (LEA-24)
 
 **Goal:** the six success criteria in the specification work end to end, and every page built so far is polished.
 
