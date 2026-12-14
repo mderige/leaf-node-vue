@@ -132,7 +132,7 @@ Technical details gathered for this feature. Everything here is in the specifica
 - One shared "must own this plant" check is used by every plant, photo and care-log route, rather than each route checking for itself. It moves into the shared permission rules once Accounts Step 4 builds them.
 - Requests for another collector's plant get **not found**, the same as a plant that doesn't exist, so the app never reveals that it exists.
 - Public and private versions of plant data are kept separate in API responses. The public version never includes nickname, notes, prices or the care log, so private fields can't leak through a public page.
-- A suspended collector can view their plants but can't add, change or delete anything, using the shared account-status check from Accounts.
+- Administration adds the suspension rule: a suspended collector can view their plants but can't add, change or delete anything.
 
 **Plant details**
 - Species is required. Cultivar, nickname, growth stage, node count, variegation and note, acquisition date and source, prices and notes are optional.

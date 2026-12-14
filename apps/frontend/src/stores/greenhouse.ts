@@ -11,7 +11,7 @@ import {
 import { fetchGreenhouse, putGreenhouseLayout } from '@/api/greenhouse'
 
 /** What happened to a save: the outcomes the page explains to the collector. */
-export type GreenhouseSaveOutcome = 'saved' | 'version-conflict' | 'invalid' | 'suspended'
+export type GreenhouseSaveOutcome = 'saved' | 'version-conflict' | 'invalid'
 
 /** Which way to turn a plant: left is anticlockwise seen from above, right is clockwise. */
 export type RotationDirection = 'left' | 'right'
@@ -156,7 +156,7 @@ export const useGreenhouseStore = defineStore('greenhouse', () => {
   /**
    * Done: sends the whole draft. On success, or when the greenhouse was changed somewhere else
    * (the server then sends the current layout), Edit layout ends and the layout from the server
-   * shows. If the save is refused for another reason, or fails, the draft stays so nothing is lost.
+   * shows. If the layout is refused as invalid, or saving fails, the draft stays so nothing is lost.
    */
   async function save(): Promise<GreenhouseSaveOutcome> {
     const current = draftSlots.value

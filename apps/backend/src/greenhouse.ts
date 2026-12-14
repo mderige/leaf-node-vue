@@ -11,16 +11,11 @@ import {
   greenhouses,
   plants,
   type GreenhouseRow,
-  type PlantRow,
   type ProfileRow,
 } from './db/schema.ts'
 import { canManagePlant } from './permissions.ts'
 import type { PhotoStorage } from './photoStorage/photoStorage.ts'
 import { listPlantsByIds } from './plants.ts'
-import {
-  WHEN_PLANT_LEAVES_GREENHOUSE,
-  type WhenPlantLeavesGreenhouseStep,
-} from './whenPlantLeavesGreenhouse.ts'
 
 /**
  * Each collector's greenhouse and its layout. Callers must have checked who is signed in; these
@@ -88,16 +83,16 @@ async function toOwnerGreenhouse(
 }
 
 /**
- * The rows of those plants the collector owns, by id, by the shared ownership rule. Call it in
- * the saving transaction: the rows are held until it ends, so none of them can be deleted between
- * this check and saving the layout.
+ * The ids of those plants the collector owns, by the shared ownership rule. Call it in the saving
+ * transaction: the rows are held until it ends, so none of them can be deleted between this check
+ * and saving the layout.
  */
-async function lockOwnedPlantRows(
+async function lockOwnedPlants(
   tx: Database,
   profile: ProfileRow,
   plantIds: readonly string[],
-): Promise<Map<string, PlantRow>> {
-  if (plantIds.length === 0) return new Map()
+): Promise<Set<string>> {
+  if (plantIds.length === 0) return new Set()
   const rows = await tx
     .select()
     .from(plants)
@@ -105,9 +100,7 @@ async function lockOwnedPlantRows(
     // Always lock in the same order, so two saves can't wait on each other.
     .orderBy(asc(plants.id))
     .for('key share')
-  return new Map(
-    rows.filter((plant) => canManagePlant(profile, plant)).map((plant) => [plant.id, plant]),
-  )
+  return new Set(rows.filter((plant) => canManagePlant(profile, plant)).map((plant) => plant.id))
 }
 
 /** The signed-in collector's greenhouse, created on first use. */
@@ -124,10 +117,8 @@ export async function loadOwnGreenhouse(
  * one all-or-nothing transaction:
  * - If the greenhouse has been saved since `version`, nothing changes and the current greenhouse
  *   comes back as a version conflict.
- * - Plants that aren't the collector's now (deleted, sold, or someone else's) are quietly left
- *   out, and the rest is saved.
- * - The "when a plant leaves the greenhouse" steps run for each of the collector's plants that was
- *   in the saved layout and isn't in the new one. If a step throws, nothing is saved.
+ * - Plants that aren't the collector's now (deleted, or someone else's) are quietly left out, and
+ *   the rest is saved.
  * - Otherwise the slots are replaced and the version goes up by one.
  */
 export async function saveGreenhouseLayout(
@@ -135,7 +126,6 @@ export async function saveGreenhouseLayout(
   storage: PhotoStorage,
   profile: ProfileRow,
   layout: GreenhouseLayoutSave,
-  whenPlantLeaves: readonly WhenPlantLeavesGreenhouseStep[] = WHEN_PLANT_LEAVES_GREENHOUSE,
 ): Promise<Extract<GreenhouseSaveResponse, { status: 'saved' | 'version-conflict' }>> {
   const greenhouse = await ensureGreenhouse(db, profile.id)
 
@@ -149,24 +139,12 @@ export async function saveGreenhouseLayout(
       .returning()
     if (!claimed) return null
 
-    const previous = await tx
-      .select({ plantId: greenhouseSlots.plantId })
-      .from(greenhouseSlots)
-      .where(eq(greenhouseSlots.greenhouseId, greenhouse.id))
-    const owned = await lockOwnedPlantRows(
+    const owned = await lockOwnedPlants(
       tx,
       profile,
-      [...layout.slots, ...previous].map((slot) => slot.plantId),
+      layout.slots.map((slot) => slot.plantId),
     )
-
     const kept = layout.slots.filter((entry) => owned.has(entry.plantId))
-    const keptIds = new Set(kept.map((entry) => entry.plantId))
-    // Only the collector's own plants leave through a save; a deleted or sold plant has already
-    // left through its deletion or sale.
-    const leaving = previous.flatMap(({ plantId }) => {
-      const plant = owned.get(plantId)
-      return plant && !keptIds.has(plantId) ? [plant] : []
-    })
 
     await tx.delete(greenhouseSlots).where(eq(greenhouseSlots.greenhouseId, greenhouse.id))
     if (kept.length > 0) {
@@ -174,10 +152,6 @@ export async function saveGreenhouseLayout(
         .insert(greenhouseSlots)
         .values(kept.map((entry) => ({ greenhouseId: greenhouse.id, ...entry })))
     }
-    for (const plant of leaving) {
-      for (const step of whenPlantLeaves) await step({ tx, plant })
-    }
-
     return toOwnerGreenhouse(tx, storage, profile, claimed)
   })
 

@@ -204,11 +204,6 @@ async function done() {
     } else if (outcome === 'version-conflict') {
       notice.value = { tone: 'info', text: CONFLICT_MESSAGE }
       void focusEditButton()
-    } else if (outcome === 'suspended') {
-      notice.value = {
-        tone: 'error',
-        text: 'Your account is suspended, so changes to your greenhouse can’t be saved.',
-      }
     } else {
       notice.value = {
         tone: 'error',

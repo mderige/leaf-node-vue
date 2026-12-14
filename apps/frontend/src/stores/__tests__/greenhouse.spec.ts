@@ -250,13 +250,16 @@ describe('greenhouse store', () => {
     expect(store.greenhouse).toEqual(latest)
   })
 
-  it('keeps the draft when saving is refused or fails', async () => {
+  it('keeps the draft when the layout is refused or saving fails', async () => {
     const store = await loadedStore()
     store.startEditing()
     store.place(5, hoya)
 
-    putGreenhouseLayout.mockResolvedValueOnce({ status: 'suspended' })
-    expect(await store.save()).toBe('suspended')
+    putGreenhouseLayout.mockResolvedValueOnce({
+      status: 'invalid',
+      errors: { formErrors: ['Two plants share slot 5'], fieldErrors: {} },
+    })
+    expect(await store.save()).toBe('invalid')
     putGreenhouseLayout.mockRejectedValueOnce(new Error('offline'))
     await expect(store.save()).rejects.toThrow('offline')
 

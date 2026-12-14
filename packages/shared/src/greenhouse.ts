@@ -173,13 +173,11 @@ export type Greenhouse = z.infer<typeof greenhouseSchema>
  * - `invalid` (HTTP 400): the layout breaks the rules; nothing was saved.
  * - `version-conflict` (HTTP 409): the greenhouse was saved elsewhere since this layout was
  *   loaded; nothing was saved, and the current greenhouse comes back.
- * - `suspended` (HTTP 403): suspended collectors can view their greenhouse but not change it.
  */
 export const greenhouseSaveResponseSchema = z.discriminatedUnion('status', [
   z.object({ status: z.literal('saved'), greenhouse: greenhouseSchema }),
   z.object({ status: z.literal('invalid'), errors: validationErrorsSchema }),
   z.object({ status: z.literal('version-conflict'), greenhouse: greenhouseSchema }),
-  z.object({ status: z.literal('suspended') }),
 ])
 export type GreenhouseSaveResponse = z.infer<typeof greenhouseSaveResponseSchema>
 

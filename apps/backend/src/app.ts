@@ -12,10 +12,6 @@ import { profileRouter } from './routes/profile.ts'
 import { speciesRouter } from './routes/species.ts'
 import { usernameRouter } from './routes/username.ts'
 import { clerkWebhookRouter } from './routes/webhooks.ts'
-import {
-  WHEN_PLANT_LEAVES_GREENHOUSE,
-  type WhenPlantLeavesGreenhouseStep,
-} from './whenPlantLeavesGreenhouse.ts'
 
 export interface AppOptions {
   db: Database
@@ -25,8 +21,6 @@ export interface AppOptions {
   webhookSigningSecret: string
   /** Where photo files live: PostgreSQL in v1 (the default), S3 after v1. */
   photoStorage?: PhotoStorage
-  /** The "when a plant leaves the greenhouse" steps. Tests pass simulated ones. */
-  whenPlantLeavesGreenhouse?: readonly WhenPlantLeavesGreenhouseStep[]
 }
 
 const handleErrors: ErrorRequestHandler = (error, _req, res, next) => {
@@ -45,7 +39,6 @@ export function createApp({
   authorizedParties,
   webhookSigningSecret,
   photoStorage = new PostgresPhotoStorage(db),
-  whenPlantLeavesGreenhouse = WHEN_PLANT_LEAVES_GREENHOUSE,
 }: AppOptions) {
   const app = express()
   app.disable('x-powered-by')
@@ -64,14 +57,7 @@ export function createApp({
   app.use('/api', speciesRouter({ db }))
   app.use('/api', plantsRouter({ db, storage: photoStorage }))
   app.use('/api', photosRouter({ db, storage: photoStorage }))
-  app.use(
-    '/api',
-    greenhouseRouter({
-      db,
-      storage: photoStorage,
-      whenPlantLeaves: whenPlantLeavesGreenhouse,
-    }),
-  )
+  app.use('/api', greenhouseRouter({ db, storage: photoStorage }))
   // v1 sends and serves photo files through our own API. With S3 the browser talks to S3 instead.
   if (photoStorage instanceof PostgresPhotoStorage) {
     app.use('/api', postgresPhotoFilesRouter({ db, storage: photoStorage }))

@@ -19,6 +19,6 @@ export async function putGreenhouseLayout(
   layout: GreenhouseLayoutSave,
 ): Promise<GreenhouseSaveResponse> {
   const response = await apiFetch('/greenhouse/layout', jsonBody('PUT', layout))
-  check(response, 'PUT /api/greenhouse/layout', [400, 403, 409])
+  check(response, 'PUT /api/greenhouse/layout', [400, 409])
   return greenhouseSaveResponseSchema.parse(await response.json())
 }

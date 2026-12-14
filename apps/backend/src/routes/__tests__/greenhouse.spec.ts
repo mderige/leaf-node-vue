@@ -9,27 +9,17 @@ import {
   plants,
   profiles,
   species,
-  type PlantRow,
 } from '../../db/schema.ts'
 import { seedSpecies } from '../../seed/seedSpecies.ts'
 import { createTestDatabase } from '../../testing/database.ts'
 import { SIGNED_IN_AS } from '../../testing/fakeClerk.ts'
 import { TEST_SIGNING_SECRET } from '../../testing/webhooks.ts'
-import type { WhenPlantLeavesGreenhouseStep } from '../../whenPlantLeavesGreenhouse.ts'
 
 // Clerk's auth is faked: a request is signed in as whoever its SIGNED_IN_AS header names.
 vi.mock('@clerk/express', () => import('../../testing/fakeClerk.ts'))
 
-// The shared account-status check, with a list of suspended profiles the tests control. (Until
-// Accounts Step 5 adds account status, the real check never finds anyone suspended.)
-const suspended = vi.hoisted(() => new Set<string>())
-vi.mock('../../accountStatus.ts', () => ({
-  isSuspended: (profile: { id: string }) => suspended.has(profile.id),
-}))
-
 const { db, close } = await createTestDatabase()
-const options = { db, authorizedParties: [], webhookSigningSecret: TEST_SIGNING_SECRET }
-const app = createApp(options)
+const app = createApp({ db, authorizedParties: [], webhookSigningSecret: TEST_SIGNING_SECRET })
 
 const profileIds = { fern: '', moss: '' }
 let monsteraId = ''
@@ -85,7 +75,6 @@ beforeAll(async () => {
 })
 
 beforeEach(async () => {
-  suspended.clear()
   await db.delete(greenhouses)
   await db.delete(plants)
   await db.delete(profiles)
@@ -105,11 +94,11 @@ afterAll(() => close())
 function as(clerkUserId: string | null, req: request.Test) {
   return clerkUserId ? req.set(SIGNED_IN_AS, clerkUserId) : req
 }
-function get(who: string | null = 'user_fern', on = app) {
-  return as(who, request(on).get('/api/greenhouse'))
+function get(who: string | null = 'user_fern') {
+  return as(who, request(app).get('/api/greenhouse'))
 }
-function save(body: object, who: string | null = 'user_fern', on = app) {
-  return as(who, request(on).put('/api/greenhouse/layout')).send(body)
+function save(body: object, who: string | null = 'user_fern') {
+  return as(who, request(app).put('/api/greenhouse/layout')).send(body)
 }
 
 /** Adds plants to a collector's collection, nicknamed as given. */
@@ -384,20 +373,6 @@ describe('PUT /api/greenhouse/layout', () => {
     expect((await save({ version: 0, slots: [] }, 'user_new')).status).toBe(409)
     expect(await db.select().from(greenhouses)).toHaveLength(0)
   })
-
-  it('refuses suspended collectors, who can still view their greenhouse', async () => {
-    const [fern, pothos] = await addPlants('fern', 'Fern', 'Pothos')
-    await save({ version: 0, slots: [place(1, fern!)] })
-    suspended.add(profileIds.fern)
-
-    const response = await save({ version: 1, slots: [place(2, pothos!)] })
-
-    expect(response.status).toBe(403)
-    expect(response.body).toEqual({ status: 'suspended' })
-    const viewed = await get()
-    expect(viewed.status).toBe(200)
-    expect(layoutOf(viewed.body)).toEqual([[1, 'Fern', 0]])
-  })
 })
 
 describe('deleting a placed plant', () => {
@@ -410,99 +385,5 @@ describe('deleting a placed plant', () => {
     expect(deleted.status).toBe(200)
     expect((await slotRows()).map((row) => row.plantId)).toEqual([pothos!.id])
     expect(layoutOf((await get()).body)).toEqual([[2, 'Pothos', 0]])
-  })
-})
-
-describe('the "when a plant leaves the greenhouse" steps', () => {
-  /** An app whose leave steps are these, with every call recorded. */
-  function appWithSteps(...steps: WhenPlantLeavesGreenhouseStep[]) {
-    return createApp({ ...options, whenPlantLeavesGreenhouse: steps })
-  }
-
-  it('run, in order, only for the plants a save takes off the shelves', async () => {
-    const [stays, moves, leaves, arrives] = await addPlants(
-      'fern',
-      'Stays',
-      'Moves',
-      'Leaves',
-      'Arrives',
-    )
-    const calls: string[] = []
-    const withSteps = appWithSteps(
-      async ({ plant }) => void calls.push(`first: ${plant.nickname}`),
-      async ({ plant }) => void calls.push(`second: ${plant.nickname}`),
-    )
-    await save(
-      { version: 0, slots: [place(1, stays!), place(2, moves!), place(3, leaves!)] },
-      'user_fern',
-      withSteps,
-    )
-    expect(calls).toEqual([])
-
-    await save(
-      { version: 1, slots: [place(1, stays!), place(9, moves!), place(4, arrives!)] },
-      'user_fern',
-      withSteps,
-    )
-
-    expect(calls).toEqual(['first: Leaves', 'second: Leaves'])
-  })
-
-  it('get the transaction and the plant, and save their work with the layout', async () => {
-    const [leaves] = await addPlants('fern', 'Leaves')
-    let seen: PlantRow | null = null
-    const withSteps = appWithSteps(async ({ tx, plant }) => {
-      seen = plant
-      await tx.update(plants).set({ notes: 'Left the greenhouse' }).where(eq(plants.id, plant.id))
-    })
-    await save({ version: 0, slots: [place(1, leaves!)] }, 'user_fern', withSteps)
-
-    const response = await save({ version: 1, slots: [] }, 'user_fern', withSteps)
-
-    expect(response.status).toBe(200)
-    expect(seen).toMatchObject({ id: leaves!.id, profileId: profileIds.fern })
-    const [row] = await db.select().from(plants).where(eq(plants.id, leaves!.id))
-    expect(row!.notes).toBe('Left the greenhouse')
-  })
-
-  it('roll the whole save back when a step throws', async () => {
-    const [fern, pothos] = await addPlants('fern', 'Fern', 'Pothos')
-    const withSteps = appWithSteps(
-      async ({ tx, plant }) => {
-        await tx.update(plants).set({ notes: 'Should not stay' }).where(eq(plants.id, plant.id))
-      },
-      async () => {
-        throw new Error('The sensor could not be disconnected')
-      },
-    )
-    await save({ version: 0, slots: [place(1, fern!)] }, 'user_fern', withSteps)
-    vi.spyOn(console, 'error').mockImplementation(() => {})
-
-    const response = await save({ version: 1, slots: [place(2, pothos!)] }, 'user_fern', withSteps)
-
-    expect(response.status).toBe(500)
-    const greenhouse = (await get()).body
-    expect(greenhouse.version).toBe(1)
-    expect(layoutOf(greenhouse)).toEqual([[1, 'Fern', 0]])
-    const [row] = await db.select().from(plants).where(eq(plants.id, fern!.id))
-    expect(row!.notes).toBeNull()
-  })
-
-  it("don't run for plants that left the collection some other way", async () => {
-    const [sold, kept] = await addPlants('fern', 'Sold', 'Kept')
-    const calls: string[] = []
-    const withSteps = appWithSteps(async ({ plant }) => void calls.push(plant.nickname ?? ''))
-    await save({ version: 0, slots: [place(1, sold!), place(2, kept!)] }, 'user_fern', withSteps)
-    // The plant now belongs to someone else, as after a sale, before the sale transfer (a later
-    // step) empties its slot. Its slot is no longer shown to the seller.
-    await db.update(plants).set({ profileId: profileIds.moss }).where(eq(plants.id, sold!.id))
-    expect(layoutOf((await get()).body)).toEqual([[2, 'Kept', 0]])
-
-    // Saved from a tab that still has it, and from one that doesn't.
-    await save({ version: 1, slots: [place(1, sold!), place(2, kept!)] }, 'user_fern', withSteps)
-    await save({ version: 2, slots: [place(2, kept!)] }, 'user_fern', withSteps)
-
-    expect(calls).toEqual([])
-    expect((await slotRows()).map((row) => row.plantId)).toEqual([kept!.id])
   })
 })
