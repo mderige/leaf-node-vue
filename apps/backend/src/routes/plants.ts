@@ -29,7 +29,7 @@ const sendSaved = responder(plantSaveResponseSchema)
  * - `GET /api/plants` lists their own plants, newest first.
  * - `POST /api/plants` adds a plant, always owned by whoever is signed in.
  * - `GET`, `PATCH` and `DELETE /api/plants/:plantId` read, change or delete one of their plants.
- *   Deleting a plant deletes its photos and their files too.
+ *   Deleting a plant deletes its photos and their files, and its care log, too.
  *
  * Every route about one plant goes through `requireOwnedPlant`, so another collector's plant
  * answers 404, exactly like one that doesn't exist.

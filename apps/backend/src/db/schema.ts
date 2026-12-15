@@ -19,6 +19,7 @@ import {
   uuid,
 } from 'drizzle-orm/pg-core'
 import {
+  CARE_TYPES,
   GREENHOUSE_SLOT_COUNT,
   GROWTH_HABITS,
   GROWTH_STAGES,
@@ -267,6 +268,36 @@ export const plantPhotos = pgTable(
 )
 
 export type PlantPhotoRow = typeof plantPhotos.$inferSelect
+
+export const careType = pgEnum('care_type', CARE_TYPES)
+
+/**
+ * Each plant's care log, private to its owner: what care the plant had (watering, feeding…) and on
+ * which day, a plain date with no time of day. Deleting the plant deletes its entries.
+ */
+export const careLogEntries = pgTable(
+  'care_log_entries',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    plantId: uuid('plant_id')
+      .notNull()
+      .references(() => plants.id, { onDelete: 'cascade' }),
+    type: careType('type').notNull(),
+    occurredOn: date('occurred_on', { mode: 'string' }).notNull(),
+    note: text('note'),
+    ...timestamps,
+  },
+  (table) => [
+    index('care_log_entries_plant_id_idx').on(table.plantId),
+    // The API checks this first; the database backs it up.
+    check(
+      'care_log_entries_other_has_note',
+      sql`${table.type} <> 'other' or ${table.note} is not null`,
+    ),
+  ],
+)
+
+export type CareLogEntryRow = typeof careLogEntries.$inferSelect
 
 /**
  * Upload addresses: one row per address handed to the browser, tied to one collector and one plant.

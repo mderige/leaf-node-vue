@@ -50,6 +50,13 @@
       "when": 1796688099680,
       "tag": "0006_add_greenhouses",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1797291131965,
+      "tag": "0007_add_care_log",
+      "breakpoints": true
     }
   ]
 }

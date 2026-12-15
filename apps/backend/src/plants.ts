@@ -158,9 +158,9 @@ export async function updatePlant(
 }
 
 /**
- * Deletes a plant with its photos and their files, all in one operation, and returns whether it
- * existed. Ownership must have been checked. A later step adds the rest of the deletion rules:
- * care log, greenhouse slot, sensor and listing.
+ * Deletes a plant with its photos and their files, and its care log, all in one operation, and
+ * returns whether it existed. Ownership must have been checked. A later step adds the rest of the
+ * deletion rules: greenhouse slot, sensor and listing.
  */
 export async function deletePlant(
   db: Database,

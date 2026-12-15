@@ -19,6 +19,9 @@ const store = await vi.hoisted(async () => {
 })
 vi.mock('@/stores/collection', () => ({ useCollectionStore: () => store }))
 
+// The care log loads empty; CareLog.spec tests it.
+vi.mock('@/api/careLog', () => ({ fetchCareLog: async () => [] }))
+
 const loadPlant = vi.fn<(plantId: string) => Promise<PlantResponse>>()
 const removePlant = vi.fn<(plantId: string) => Promise<PlantDeleteResponse>>()
 
