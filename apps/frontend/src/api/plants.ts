@@ -1,11 +1,14 @@
 import {
+  collectionSummarySchema,
   plantDeleteResponseSchema,
   plantListResponseSchema,
   plantResponseSchema,
   plantSaveResponseSchema,
-  type Plant,
+  type CollectionSummary,
   type PlantCreate,
   type PlantDeleteResponse,
+  type PlantListQuery,
+  type PlantListResponse,
   type PlantResponse,
   type PlantSaveResponse,
   type PlantUpdate,
@@ -16,11 +19,28 @@ export function plantPath(plantId: string) {
   return `/plants/${encodeURIComponent(plantId)}`
 }
 
-/** The signed-in collector's plants, newest first. */
-export async function fetchPlants(): Promise<Plant[]> {
-  const response = await apiFetch('/plants')
-  check(response, 'GET /api/plants')
-  return plantListResponseSchema.parse(await response.json()).plants
+/**
+ * A page of the signed-in collector's plants, searched, filtered and sorted as the query asks
+ * (see `plantListQuerySchema`). "not-found" if the `after` plant is no longer in the collection.
+ */
+export async function fetchPlants(
+  query: PlantListQuery,
+  signal?: AbortSignal,
+): Promise<PlantListResponse> {
+  const params = new URLSearchParams()
+  for (const [name, value] of Object.entries(query)) {
+    if (value !== undefined) params.set(name, value)
+  }
+  const response = await apiFetch(`/plants?${params}`, { signal })
+  check(response, 'GET /api/plants', [404])
+  return plantListResponseSchema.parse(await response.json())
+}
+
+/** Statistics for the signed-in collector's whole collection. */
+export async function fetchCollectionSummary(): Promise<CollectionSummary> {
+  const response = await apiFetch('/plants/summary')
+  check(response, 'GET /api/plants/summary')
+  return collectionSummarySchema.parse(await response.json())
 }
 
 /** One of the collector's plants; "not-found" for any other plant, theirs or nobody's. */

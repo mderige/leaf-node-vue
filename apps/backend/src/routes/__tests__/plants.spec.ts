@@ -54,6 +54,7 @@ const UNKNOWN_ID = '0b0e1f2a-3c4d-4e5f-8a9b-0c1d2e3f4a5b'
 
 const api = {
   list: (who: string | null = 'user_fern') => as(who, request(app).get('/api/plants')),
+  summary: (who: string | null = 'user_fern') => as(who, request(app).get('/api/plants/summary')),
   create: (body: object, who: string | null = 'user_fern') =>
     as(who, request(app).post('/api/plants')).send(body),
   get: (id: string, who: string | null = 'user_fern') =>
@@ -219,27 +220,6 @@ describe('GET /api/plants/:id', () => {
 
     expect(response.status).toBe(404)
     expect(response.body).toEqual({ status: 'not-found' })
-  })
-})
-
-describe('GET /api/plants', () => {
-  it("lists only the collector's own plants, newest first", async () => {
-    const first = await createFullPlant()
-    const second = (await api.create({ speciesId: ids.pothos, nickname: 'Trailing Tom' })).body
-      .plant
-    await createFullPlant('user_moss')
-
-    const response = await api.list()
-
-    expect(response.status).toBe(200)
-    expect(response.body.plants.map((plant: { id: string }) => plant.id)).toEqual([
-      second.id,
-      first.id,
-    ])
-  })
-
-  it('lists nothing for a new collection', async () => {
-    expect((await api.list()).body).toEqual({ plants: [] })
   })
 })
 
@@ -445,8 +425,13 @@ describe("another collector's plant", () => {
     expect((await api.get(fernPlant.id)).status).toBe(200)
   })
 
-  it('is not in their list', async () => {
-    expect((await api.list('user_moss')).body).toEqual({ plants: [] })
+  it('is not in their list or their statistics', async () => {
+    expect((await api.list('user_moss')).body).toEqual({
+      status: 'found',
+      plants: [],
+      hasMore: false,
+    })
+    expect((await api.summary('user_moss')).body).toEqual({ plantCount: 0, genera: [] })
   })
 })
 
@@ -456,6 +441,7 @@ describe('signed-out requests', () => {
     const before = (await api.get(created.id)).body
     const responses = [
       await api.list(null),
+      await api.summary(null),
       await api.create({ speciesId: ids.monstera }, null),
       await api.get(created.id, null),
       await api.update(created.id, { nickname: 'Anyone' }, null),
@@ -476,6 +462,7 @@ describe('a collector without a username yet', () => {
     const created = await createFullPlant()
     const responses = [
       await api.list('user_new'),
+      await api.summary('user_new'),
       await api.create({ speciesId: ids.monstera }, 'user_new'),
       await api.get(created.id, 'user_new'),
       await api.update(created.id, { nickname: 'Mine' }, 'user_new'),

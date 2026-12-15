@@ -28,3 +28,10 @@ export function formatPlainDate(date: string): string {
   const [year = 0, month = 1, day = 1] = date.split('-').map(Number)
   return plainDateFormat.format(new Date(Date.UTC(year, month - 1, day)))
 }
+
+const wholeNumber = new Intl.NumberFormat('en-US')
+
+/** A count with its noun, singular or plural to match: "1 plant", "0 genera", "1,204 plants". */
+export function formatCount(count: number, one: string, many: string): string {
+  return `${wholeNumber.format(count)} ${count === 1 ? one : many}`
+}

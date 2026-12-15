@@ -344,10 +344,6 @@ export type Plant = z.infer<typeof plantSchema>
 
 const notFound = z.object({ status: z.literal('not-found') })
 
-/** The answer from `GET /api/plants`: the signed-in collector's plants, newest first. */
-export const plantListResponseSchema = z.object({ plants: z.array(plantSchema) })
-export type PlantListResponse = z.infer<typeof plantListResponseSchema>
-
 /**
  * The answer from `GET /api/plants/:id`. `not-found` (HTTP 404) also answers for another
  * collector's plant, so the API never reveals that it exists.

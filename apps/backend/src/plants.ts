@@ -1,7 +1,17 @@
-import { and, desc, eq, inArray } from 'drizzle-orm'
-import type { Plant, PlantChanges, PlantCreateValues } from '@leaf-node/shared'
+import { and, asc, count, desc, eq, inArray, sql, type AnyColumn, type SQL } from 'drizzle-orm'
+import { alias } from 'drizzle-orm/pg-core'
+import {
+  PLANT_PAGE_SIZE,
+  type CollectionSummary,
+  type Plant,
+  type PlantChanges,
+  type PlantCreateValues,
+  type PlantListOptions,
+  type PlantSort,
+} from '@leaf-node/shared'
 import type { Database } from './db/client.ts'
 import { cultivars, plantPhotos, plants, species, type PlantRow } from './db/schema.ts'
+import { fuzzyMatch, withFuzzySearch } from './fuzzySearch.ts'
 import { deletePhotoFilesOfPlants } from './photos.ts'
 import type { PhotoStorage } from './photoStorage/photoStorage.ts'
 import { speciesSummaryColumns } from './species.ts'
@@ -69,16 +79,129 @@ export async function findPlant(
   return row && toPlantResponse(row, storage)
 }
 
-/** A collector's plants, newest first. */
-export async function listPlants(
+/** The columns a plant's sort values come from, in the tables or in aliases of them. */
+type SortColumns = {
+  plant: { id: AnyColumn; createdAt: AnyColumn; nickname: AnyColumn }
+  species: { genus: AnyColumn; commonName: AnyColumn }
+  cultivar: { name: AnyColumn }
+}
+
+/**
+ * The name the app shows for a plant, lowercased for sorting. It must build the name exactly as
+ * `plantDisplayName` does: the nickname, or else the common name plus the cultivar in single
+ * quotes. (In SQL, '' within quotes is one single quote, so ' ''' is a space and a quote.)
+ */
+function sortName({ plant, species, cultivar }: SortColumns): SQL {
+  return sql`lower(coalesce(${plant.nickname}, ${species.commonName} || coalesce(' ''' || ${cultivar.name} || '''', '')))`
+}
+
+/**
+ * The values a sort order compares, most important first. The plant's id comes last, so no two
+ * plants tie and each has one place in the order.
+ */
+function sortValues(sort: PlantSort, columns: SortColumns): SQL[] {
+  const id = sql`${columns.plant.id}`
+  switch (sort) {
+    case 'newest':
+      return [sql`${columns.plant.createdAt}`, id]
+    case 'name':
+      return [sortName(columns), id]
+    case 'genus':
+      return [sql`lower(${columns.species.genus})`, sortName(columns), id]
+  }
+}
+
+const afterPlant = alias(plants, 'after_plant')
+const afterSpecies = alias(species, 'after_species')
+const afterCultivar = alias(cultivars, 'after_cultivar')
+
+/** A subquery for the sort values of one of the collector's plants. */
+function sortValuesOf(db: Database, sort: PlantSort, profileId: string, plantId: string) {
+  const values = sortValues(sort, {
+    plant: afterPlant,
+    species: afterSpecies,
+    cultivar: afterCultivar,
+  })
+  return db
+    .select(Object.fromEntries(values.map((value, index) => [`value${index}`, value])))
+    .from(afterPlant)
+    .innerJoin(afterSpecies, eq(afterSpecies.id, afterPlant.speciesId))
+    .leftJoin(afterCultivar, eq(afterCultivar.id, afterPlant.cultivarId))
+    .where(and(eq(afterPlant.id, plantId), eq(afterPlant.profileId, profileId)))
+}
+
+/**
+ * A page of a collector's plants, searched, filtered and sorted as asked: up to PLANT_PAGE_SIZE
+ * plants, and whether there are more.
+ *
+ * With `after`, the page continues from that plant by comparing sort values rather than counting,
+ * so plants added or removed in the meantime don't make the list skip or repeat plants. Returns
+ * null if the `after` plant isn't one of the collector's, for example because it was deleted.
+ */
+export async function listPlantsPage(
   db: Database,
   storage: PhotoStorage,
   profileId: string,
-): Promise<Plant[]> {
-  const rows = await selectPlants(db)
+  { q = '', sort, genus, growthStage, after }: PlantListOptions,
+): Promise<{ plants: Plant[]; hasMore: boolean } | null> {
+  if (after !== undefined) {
+    const [found] = await db
+      .select({ id: plants.id })
+      .from(plants)
+      .where(and(eq(plants.id, after), eq(plants.profileId, profileId)))
+      .limit(1)
+    if (!found) return null
+  }
+
+  const values = sortValues(sort, { plant: plants, species, cultivar: cultivars })
+  const newestFirst = sort === 'newest'
+  const page = (tx: Database) =>
+    selectPlants(tx)
+      .where(
+        and(
+          eq(plants.profileId, profileId),
+          genus === undefined ? undefined : eq(species.genus, genus),
+          growthStage === undefined ? undefined : eq(plants.growthStage, growthStage),
+          q === ''
+            ? undefined
+            : fuzzyMatch(q, [
+                plants.nickname,
+                species.commonName,
+                species.botanicalName,
+                cultivars.name,
+              ]),
+          after === undefined
+            ? undefined
+            : sql`(${sql.join(values, sql`, `)}) ${newestFirst ? sql`<` : sql`>`} ${sortValuesOf(tx, sort, profileId, after)}`,
+        ),
+      )
+      .orderBy(...values.map((value) => (newestFirst ? desc(value) : asc(value))))
+      // One more than a page, to know whether there are more.
+      .limit(PLANT_PAGE_SIZE + 1)
+
+  const rows = await (q === '' ? page(db) : withFuzzySearch(db, page))
+  return {
+    plants: rows.slice(0, PLANT_PAGE_SIZE).map((row) => toPlantResponse(row, storage)),
+    hasMore: rows.length > PLANT_PAGE_SIZE,
+  }
+}
+
+/** Statistics for a collector's whole collection: how many plants, and their genera, A–Z. */
+export async function summarizeCollection(
+  db: Database,
+  profileId: string,
+): Promise<CollectionSummary> {
+  const [counted] = await db
+    .select({ plantCount: count() })
+    .from(plants)
     .where(eq(plants.profileId, profileId))
-    .orderBy(desc(plants.createdAt), desc(plants.id))
-  return rows.map((row) => toPlantResponse(row, storage))
+  const genera = await db
+    .selectDistinct({ genus: species.genus })
+    .from(plants)
+    .innerJoin(species, eq(plants.speciesId, species.id))
+    .where(eq(plants.profileId, profileId))
+    .orderBy(asc(species.genus))
+  return { plantCount: counted?.plantCount ?? 0, genera: genera.map(({ genus }) => genus) }
 }
 
 /**

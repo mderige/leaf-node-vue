@@ -1,8 +1,10 @@
 import express, { Router } from 'express'
 import { z } from 'zod'
 import {
+  collectionSummarySchema,
   plantCreateSchema,
   plantDeleteResponseSchema,
+  plantListQuerySchema,
   plantListResponseSchema,
   plantResponseSchema,
   plantSaveResponseSchema,
@@ -15,7 +17,8 @@ import {
   deletePlant,
   findPlant,
   findSpeciesProblems,
-  listPlants,
+  listPlantsPage,
+  summarizeCollection,
   updatePlant,
 } from '../plants.ts'
 import { requireOwnedPlant } from './requireOwnedPlant.ts'
@@ -23,10 +26,13 @@ import { requireCollector } from './requireProfile.ts'
 import { responder } from './responder.ts'
 
 const sendSaved = responder(plantSaveResponseSchema)
+const sendList = responder(plantListResponseSchema)
 
 /**
  * The signed-in collector's plants:
- * - `GET /api/plants` lists their own plants, newest first.
+ * - `GET /api/plants` lists their own plants a page at a time, searched, filtered and sorted as
+ *   the query string asks (see `plantListQuerySchema`).
+ * - `GET /api/plants/summary` gives the statistics for their whole collection.
  * - `POST /api/plants` adds a plant, always owned by whoever is signed in.
  * - `GET`, `PATCH` and `DELETE /api/plants/:plantId` read, change or delete one of their plants.
  *   Deleting a plant deletes its photos and their files, and its care log, too.
@@ -40,8 +46,26 @@ export function plantsRouter({ db, storage }: { db: Database; storage: PhotoStor
   router.get('/plants', async (req, res) => {
     const signedIn = await requireCollector(db, req, res)
     if (!signedIn) return
-    const plants = await listPlants(db, storage, signedIn.profile.id)
-    res.json(plantListResponseSchema.parse({ plants }))
+
+    const options = plantListQuerySchema.safeParse(req.query)
+    if (!options.success) {
+      sendList(res, 400, { status: 'invalid', errors: z.flattenError(options.error) })
+      return
+    }
+    const page = await listPlantsPage(db, storage, signedIn.profile.id, options.data)
+    if (!page) {
+      sendList(res, 404, { status: 'not-found' })
+      return
+    }
+    sendList(res, 200, { status: 'found', ...page })
+  })
+
+  // Before `/plants/:plantId`, which would otherwise take "summary" for a plant id.
+  router.get('/plants/summary', async (req, res) => {
+    const signedIn = await requireCollector(db, req, res)
+    if (!signedIn) return
+    const summary = await summarizeCollection(db, signedIn.profile.id)
+    res.json(collectionSummarySchema.parse(summary))
   })
 
   router.post('/plants', express.json(), async (req, res) => {
