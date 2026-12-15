@@ -1,19 +1,21 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
 import { createMemoryHistory, createRouter } from 'vue-router'
-import type { Plant } from '@leaf-node/shared'
+import {
+  plantDisplayName,
+  type Plant,
+  type PlantListQuery,
+  type PlantListResponse,
+} from '@leaf-node/shared'
 import { pinkPrincessSpecies, samplePlant } from '@/__tests__/plantFixtures'
+import { PLANT_SEARCH_DELAY_MS } from '@/composables/usePlantList'
 import GreenhousePlantPicker from '../GreenhousePlantPicker.vue'
 
-// The collection store as the picker uses it: the loaded plants, and loading them.
-const store = await vi.hoisted(async () => {
-  const { reactive } = await import('vue')
-  return reactive({
-    plants: null as Plant[] | null,
-    loadPlants: (async () => []) as () => Promise<Plant[]>,
-  })
-})
-vi.mock('@/stores/collection', () => ({ useCollectionStore: () => store }))
+// The collection's plant list, as the server answers it.
+const fetchPlants = vi.hoisted(() =>
+  vi.fn<(query: PlantListQuery, signal?: AbortSignal) => Promise<PlantListResponse>>(),
+)
+vi.mock('@/api/plants', () => ({ fetchPlants }))
 
 const bigMon = samplePlant({ id: '00000000-0000-4000-8000-000000000001', nickname: 'Big Mon' })
 const pinkPrincess = samplePlant({
@@ -51,37 +53,66 @@ function optionFor(plant: Plant) {
   if (!option) throw new Error(`No option for ${plant.id}`)
   return option
 }
+/** Types in the search box, and waits for typing to count as paused. */
 async function search(text: string) {
   const input = document.querySelector<HTMLInputElement>('input[type="search"]')!
   input.value = text
   input.dispatchEvent(new Event('input'))
+  await vi.advanceTimersByTimeAsync(PLANT_SEARCH_DELAY_MS)
   await flushPromises()
 }
+function namesShown() {
+  return options().map((option) => option.querySelector('.font-medium')?.textContent)
+}
+function buttonNamed(name: string) {
+  const button = [...document.querySelectorAll('button')].find(
+    (b) => b.textContent?.trim() === name,
+  )
+  if (!button) throw new Error(`No "${name}" button`)
+  return button
+}
+
+/** The collection the fake server holds, newest first. */
+let collection: Plant[] = []
+const found = (plants: Plant[], hasMore = false): PlantListResponse => ({
+  status: 'found',
+  plants,
+  hasMore,
+})
 
 beforeEach(() => {
-  store.plants = null
-  store.loadPlants = vi.fn<() => Promise<Plant[]>>(async () => {
-    store.plants = [bigMon, pinkPrincess, plainMonstera]
-    return store.plants
-  })
+  // Only timeouts are faked, for the search's pause; promises still settle by themselves.
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+  collection = [bigMon, pinkPrincess, plainMonstera]
+  fetchPlants.mockReset()
+  // A server that finds plants whose name has the search text in it.
+  fetchPlants.mockImplementation(async ({ q }) =>
+    found(
+      q
+        ? collection.filter((plant) => plantDisplayName(plant).toLowerCase().includes(q))
+        : collection,
+    ),
+  )
 })
 afterEach(() => {
+  vi.useRealTimers()
   vi.restoreAllMocks()
   document.body.innerHTML = ''
 })
 enableAutoUnmount(afterEach)
 
 describe('GreenhousePlantPicker', () => {
-  it('lists the whole collection for the chosen spot', async () => {
+  it('lists the collection, newest first, for the chosen spot', async () => {
     await openPicker()
 
     expect(document.body.textContent).toContain('Choose a plant for top shelf, spot 5')
-    expect(options().map((option) => option.querySelector('.font-medium')?.textContent)).toEqual([
+    expect(namesShown()).toEqual([
       'Big Mon',
       "Blushing philodendron 'Pink Princess'",
       'Swiss cheese plant',
     ])
-    expect(store.loadPlants).toHaveBeenCalledOnce()
+    expect(fetchPlants).toHaveBeenCalledOnce()
+    expect(fetchPlants.mock.calls[0]![0]).toEqual({ q: undefined, after: undefined })
   })
 
   it('labels plants already on the shelf with their spot, saying choosing them moves them', async () => {
@@ -97,21 +128,60 @@ describe('GreenhousePlantPicker', () => {
     expect(optionFor(plainMonstera).querySelector('[data-placed-note]')).toBeNull()
   })
 
-  it('searches by name, species and cultivar, ignoring letter case', async () => {
+  it('searches the collection once typing pauses', async () => {
     await openPicker()
+    const input = document.querySelector<HTMLInputElement>('input[type="search"]')!
+    input.value = 'pin'
+    input.dispatchEvent(new Event('input'))
+    await vi.advanceTimersByTimeAsync(PLANT_SEARCH_DELAY_MS - 50)
+    expect(fetchPlants).toHaveBeenCalledOnce()
 
-    await search('big')
-    expect(options()).toEqual([optionFor(bigMon)])
-    await search('philodendron')
+    await search('pink')
+    expect(fetchPlants).toHaveBeenLastCalledWith({ q: 'pink', after: undefined }, expect.anything())
     expect(options()).toEqual([optionFor(pinkPrincess)])
-    await search('PINK prin')
-    expect(options()).toEqual([optionFor(pinkPrincess)])
-    await search('deliciosa')
-    expect(options()).toEqual([optionFor(bigMon), optionFor(plainMonstera)])
 
     await search('orchid')
     expect(options()).toEqual([])
     expect(document.body.textContent).toContain('No plants match “orchid”.')
+  })
+
+  it('loads more plants, continuing from the last one shown', async () => {
+    fetchPlants.mockResolvedValueOnce(found([bigMon, pinkPrincess], true))
+    await openPicker()
+    expect(namesShown()).toHaveLength(2)
+
+    fetchPlants.mockResolvedValueOnce(found([plainMonstera]))
+    buttonNamed('Load more').click()
+    await flushPromises()
+
+    expect(fetchPlants).toHaveBeenLastCalledWith(
+      { q: undefined, after: pinkPrincess.id },
+      expect.anything(),
+    )
+    expect(options()).toEqual([
+      optionFor(bigMon),
+      optionFor(pinkPrincess),
+      optionFor(plainMonstera),
+    ])
+    expect(document.body.textContent).not.toContain('Load more')
+  })
+
+  it('starts afresh, without the last search, each time it opens', async () => {
+    const wrapper = await openPicker()
+    await search('pink')
+
+    await wrapper.setProps({ open: false })
+    await flushPromises()
+    collection = [plainMonstera]
+    await wrapper.setProps({ open: true })
+    await flushPromises()
+
+    expect(document.querySelector<HTMLInputElement>('input[type="search"]')!.value).toBe('')
+    expect(fetchPlants).toHaveBeenLastCalledWith(
+      { q: undefined, after: undefined },
+      expect.anything(),
+    )
+    expect(options()).toEqual([optionFor(plainMonstera)])
   })
 
   it('emits the plant the collector chooses', async () => {
@@ -122,11 +192,24 @@ describe('GreenhousePlantPicker', () => {
     expect(wrapper.emitted('choose')).toEqual([[pinkPrincess]])
   })
 
+  it('offers to try again when the plants can’t be loaded', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    fetchPlants.mockRejectedValueOnce(new Error('offline'))
+    await openPicker()
+
+    expect(document.querySelector('[role="alert"]')?.textContent).toContain(
+      'We couldn’t load your plants.',
+    )
+
+    buttonNamed('Try again').click()
+    await flushPromises()
+
+    expect(document.querySelector('[role="alert"]')).toBeNull()
+    expect(namesShown()).toHaveLength(3)
+  })
+
   it('invites a collector with no plants to add one', async () => {
-    store.loadPlants = vi.fn<() => Promise<Plant[]>>(async () => {
-      store.plants = []
-      return []
-    })
+    collection = []
     await openPicker()
 
     expect(document.body.textContent).toContain('Your collection has no plants yet.')

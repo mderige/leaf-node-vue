@@ -15,24 +15,19 @@ import type {
   PlantUpdate,
 } from '@leaf-node/shared'
 import { confirmPhoto, deletePhoto, fetchPhotos, putPhotoOrder } from '@/api/photos'
-import { deletePlant, fetchPlant, fetchPlants, patchPlant, postPlant } from '@/api/plants'
+import { deletePlant, fetchPlant, patchPlant, postPlant } from '@/api/plants'
 
 /**
- * The signed-in collector's plants: the list for My Collection, the plant being viewed, and that
- * plant's photos. All are kept with the Clerk user they were fetched for, so nobody ever sees the
- * previous collector's plants after a change of account.
+ * The signed-in collector's plant being viewed, and that plant's photos. Both are kept with the
+ * Clerk user they were fetched for, so nobody ever sees the previous collector's plant after a
+ * change of account. Lists of plants are loaded where they're shown (see `usePlantList`).
  */
 export const useCollectionStore = defineStore('collection', () => {
   const { userId } = useAuth()
 
-  const list = shallowRef<{ userId: string; plants: Plant[] } | null>(null)
   const viewed = shallowRef<{ userId: string; plant: Plant } | null>(null)
   const viewedPhotos = shallowRef<{ userId: string; plantId: string; photos: Photo[] } | null>(null)
 
-  /** The collector's plants, newest first; null until loaded. */
-  const plants = computed(() =>
-    list.value && list.value.userId === userId.value ? list.value.plants : null,
-  )
   /** The plant last opened, added or saved; null until there is one. */
   const plant = computed(() =>
     viewed.value && viewed.value.userId === userId.value ? viewed.value.plant : null,
@@ -44,39 +39,22 @@ export const useCollectionStore = defineStore('collection', () => {
       : null,
   )
 
-  /** Keeps a plant the server returned, in the list (if loaded) and as the plant being viewed. */
+  /** Keeps a plant the server returned as the plant being viewed. */
   function keep(saved: Plant) {
     const owner = userId.value
     if (!owner) return
     viewed.value = { userId: owner, plant: saved }
-    if (plants.value) {
-      const others = plants.value.filter((other) => other.id !== saved.id)
-      const isNew = others.length === plants.value.length
-      list.value = {
-        userId: owner,
-        plants: isNew
-          ? [saved, ...others]
-          : plants.value.map((other) => (other.id === saved.id ? saved : other)),
-      }
-    }
   }
 
   function forget(plantId: string) {
-    const owner = userId.value
-    if (!owner) return
-    if (plants.value) {
-      list.value = { userId: owner, plants: plants.value.filter((other) => other.id !== plantId) }
-    }
     if (plant.value?.id === plantId) viewed.value = null
   }
 
-  /** Gives a plant its cover, in the list and as the plant being viewed. */
+  /** Gives the plant being viewed its new cover. */
   function setCover(plantId: string, coverPhoto: CoverPhoto | null) {
     const owner = userId.value
-    if (!owner) return
-    const withCover = (other: Plant) => (other.id === plantId ? { ...other, coverPhoto } : other)
-    if (plant.value?.id === plantId) viewed.value = { userId: owner, plant: withCover(plant.value) }
-    if (plants.value) list.value = { userId: owner, plants: plants.value.map(withCover) }
+    if (!owner || plant.value?.id !== plantId) return
+    viewed.value = { userId: owner, plant: { ...plant.value, coverPhoto } }
   }
 
   /** Keeps a plant's photos as the server has them; the first is the plant's cover. */
@@ -90,13 +68,6 @@ export const useCollectionStore = defineStore('collection', () => {
 
   function photosOf(plantId: string): Photo[] {
     return photos.value?.plantId === plantId ? photos.value.photos : []
-  }
-
-  async function loadPlants(): Promise<Plant[]> {
-    const owner = userId.value
-    const loaded = await fetchPlants()
-    if (owner) list.value = { userId: owner, plants: loaded }
-    return loaded
   }
 
   async function loadPlant(plantId: string): Promise<PlantResponse> {
@@ -168,10 +139,8 @@ export const useCollectionStore = defineStore('collection', () => {
   }
 
   return {
-    plants,
     plant,
     photos,
-    loadPlants,
     loadPlant,
     addPlant,
     updatePlant,

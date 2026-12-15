@@ -1,7 +1,7 @@
 import type request from 'supertest'
 import { createApp } from '../app.ts'
 import type { Database } from '../db/client.ts'
-import { profiles } from '../db/schema.ts'
+import { plants, profiles } from '../db/schema.ts'
 import type { SpeciesEntry } from '../seed/speciesEntry.ts'
 import { SIGNED_IN_AS } from './fakeClerk.ts'
 import { TEST_SIGNING_SECRET } from './webhooks.ts'
@@ -56,4 +56,30 @@ export async function resetCollectors(db: Database) {
     .returning()
   if (!fern || !moss || !newcomer) throw new Error('The test collectors could not be added')
   return { fern, moss, newcomer }
+}
+
+/** When the first plant `insertPlants` adds was added; each after it is a minute later. */
+const FIRST_ADDED = Date.UTC(2026, 0, 1)
+
+/**
+ * Adds plants to a collector's collection straight in the database, for tests that need many.
+ * Each plant was added a minute after the one before it, so newest first is always the reverse of
+ * this order, and any plant added through the API afterwards is newer than all of them. Returns
+ * the rows in the order given.
+ */
+export async function insertPlants(
+  db: Database,
+  profileId: string,
+  values: Omit<typeof plants.$inferInsert, 'profileId' | 'createdAt'>[],
+) {
+  return db
+    .insert(plants)
+    .values(
+      values.map((value, index) => ({
+        ...value,
+        profileId,
+        createdAt: new Date(FIRST_ADDED + index * 60_000),
+      })),
+    )
+    .returning()
 }

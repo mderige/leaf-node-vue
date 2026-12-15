@@ -187,8 +187,12 @@ Technical details gathered for this feature. Everything here is in the specifica
 - Plants load 24 at a time with a "Load more" button, with sorting (newest, name, genus) and filters (genus, growth stage, public/private) handled by the server.
 - "Load more" continues from the last plant shown rather than from a page number, so the list stays correct if plants are added in the meantime.
 - Search covers nickname, species, cultivar and common name, using the same fuzzy matching as the species picker, and works together with the sorting and filters.
+- Sorting by name uses the name the app shows for each plant (its nickname, or else its species and cultivar), ignoring letter case. Sorting by genus sorts by name within each genus.
+- If the last plant shown has been deleted, for example in another tab, "Load more" starts the list again from the top.
+- The search, sort and filters are kept in the page address, so they can be bookmarked and Back from a plant returns to them. Back shows the first 24 plants again; pages added with "Load more" aren't kept.
+- The greenhouse's plant picker uses the same search, a page at a time with its own "Load more".
 - There is no cap on plants per collection; paging keeps large collections fast.
-- Collection statistics are worked out when the page loads, not stored separately.
+- Collection statistics are worked out when the page loads, not stored separately. They describe the whole collection, whatever is searched or filtered.
 
 **Species list**
 - Species and cultivars come from a shared list managed by administrators, stored in two tables: species, and cultivars that belong to a species.
@@ -284,7 +288,7 @@ Extras that are easy to add while building this feature but are **not** wanted. 
 
 Each step ends with something a collector can use and test, and each is small enough to review as one piece of work. The remaining steps are built in the order set by the build order in `features.md`.
 
-**Where things stand:** Steps 1–3 (species list and plant records, plant photos, care log) are complete. Deleting a plant already removes its record, photos and care log and empties its greenhouse slot, in one operation. Step 4 can start now.
+**Where things stand:** Steps 1–4 (species list and plant records, plant photos, care log, collection overview) are complete, so the feature is complete for v1. Deleting a plant already removes its record, photos and care log and empties its greenhouse slot, in one operation. The greenhouse's plant picker uses the collection's search, a page at a time.
 
 The collection pages are private routes, so they're already protected by the sign-in and username guards from Accounts Steps 1–2.
 
@@ -361,10 +365,10 @@ The collection pages are private routes, so they're already protected by the sig
 **Goal:** collectors can see their whole collection at a glance.
 
 **Checklist**
-- [ ] A collection page listing plants with their cover photo, name and species, 24 at a time with a "Load more" button that continues from the last plant shown.
-- [ ] A search box covering nickname, species, cultivar and common name.
-- [ ] Sorting by newest, name or genus, and filters for genus and growth stage.
-- [ ] Statistics showing the total number of plants and the number of different genera.
-- [ ] Tests for this step written and passing.
+- [x] A collection page listing plants with their cover photo, name and species, 24 at a time with a "Load more" button that continues from the last plant shown.
+- [x] A search box covering nickname, species, cultivar and common name.
+- [x] Sorting by newest, name or genus, and filters for genus and growth stage.
+- [x] Statistics showing the total number of plants and the number of different genera.
+- [x] Tests for this step written and passing.
 
 **Done when:** a collector sees their plants with the two statistics, and can search, sort and filter them.

@@ -10,6 +10,7 @@ import {
   type GreenhouseSaveResponse,
   type Photo,
   type Plant,
+  type PlantListResponse,
 } from '@leaf-node/shared'
 import { samplePlant } from '@/__tests__/plantFixtures'
 import {
@@ -20,11 +21,12 @@ import {
 } from '@/lib/greenhouse3d/view'
 import GreenhouseView from '../GreenhouseView.vue'
 
-// The real greenhouse and collection stores, with the API calls behind them faked.
+// The real greenhouse and collection stores, and the picker's plant list, with the API calls
+// behind them faked.
 const api = vi.hoisted(() => ({
   fetchGreenhouse: vi.fn<() => Promise<Greenhouse>>(),
   putGreenhouseLayout: vi.fn<(layout: GreenhouseLayoutSave) => Promise<GreenhouseSaveResponse>>(),
-  fetchPlants: vi.fn<() => Promise<Plant[]>>(),
+  fetchPlants: vi.fn<() => Promise<PlantListResponse>>(),
   fetchPhotos: vi.fn<() => Promise<Photo[]>>(),
 }))
 vi.mock('@/api/greenhouse', () => ({
@@ -174,7 +176,7 @@ async function chooseInPicker(plant: Plant) {
 
 beforeEach(() => {
   for (const mock of Object.values(api)) mock.mockReset()
-  api.fetchPlants.mockResolvedValue([fern, pothos])
+  api.fetchPlants.mockResolvedValue({ status: 'found', plants: [fern, pothos], hasMore: false })
   api.fetchPhotos.mockResolvedValue([])
   reportProblem.mockReset()
   device.webgl = true
