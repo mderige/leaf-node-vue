@@ -18,7 +18,7 @@ The product plan (the specification, the feature list and each feature's build s
 
 ## Getting started
 
-You need Node `^22.18.0 || >=24.12.0`, Docker Desktop (it runs the database) and access to the project's Clerk application. Run commands from the repo root unless a step says otherwise.
+You need Node 24 (`.nvmrc` pins it: run `nvm install` the first time, then `nvm use`; `engines` still accepts `^22.18.0 || >=24.12.0`), Docker Desktop (it runs the database) and access to the project's Clerk application. Run commands from the repo root unless a step says otherwise.
 
 ### 1. Install
 

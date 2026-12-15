@@ -18,7 +18,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - ESLint for linting, Prettier for formatting
 
 # Commands
-Run these from the repo root (Node `^22.18.0 || >=24.12.0`). `dev`, `build` and `preview` forward to the frontend; `type-check`, `lint` and `test:unit` run in every workspace that has the script.
+Run these from the repo root, on Node 24: `.nvmrc` pins it for nvm (`nvm install` the first time, then `nvm use`) and for CI. `engines` still accepts `^22.18.0 || >=24.12.0`. `dev`, `build` and `preview` forward to the frontend; `type-check`, `lint` and `test:unit` run in every workspace that has the script.
 
 - `npm run dev`: Vite dev server on http://localhost:5173. Extra args go to Vite, e.g. `npm run dev -- --port 5174`. It proxies `/api` to the backend on port 3000.
 - `npm run dev:backend`: the API on http://localhost:3000 (`node --watch`), reading `apps/backend/.env`. It needs the database running: `docker compose up -d --wait` (Docker Desktop must be running), then `npm run db:migrate` and `npm run db:seed` (the species list; safe to run again) the first time.
@@ -90,4 +90,4 @@ After making all changes, always run the following checks and fix any issues bef
 3. **Type check**: `npm run type-check` (`vue-tsc --build`. Plain `vue-tsc --noEmit` checks nothing here, because `tsconfig.json` only holds project references)
 4. **Tests**: `npm run test:unit` (Vitest)
 
-GitHub Actions (`.github/workflows/ci.yml`) runs the format check and the same three checks, then the production build (which also runs the greenhouse models check), on every pull request and push to `main`. It fails if a file isn't formatted, or if lint's `--fix` changes any file. E2E tests don't run in CI.
+GitHub Actions (`.github/workflows/ci.yml`) runs lint, type-check, unit tests and the production build (which also runs the greenhouse models check) as parallel jobs, on every pull request and push to `main`. It fails if lint's `--fix` changes any file. The `main` ruleset requires all four jobs by their exact names (`lint`, `type-check`, `unit-tests`, `build`): rename a job only together with the ruleset. CI doesn't check formatting, so run `npm run format` before every commit. E2E tests don't run in CI.
