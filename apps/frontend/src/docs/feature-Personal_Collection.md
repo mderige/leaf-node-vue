@@ -141,6 +141,7 @@ Technical details gathered for this feature. Everything here is in the specifica
   - variegation note: up to 200 characters;
   - acquisition source: up to 100 characters;
   - notes: up to 2,000 characters;
+  - care-log notes: up to 500 characters;
   - node count: 0–999;
   - prices: $0–$100,000.
 - Display name: the nickname, or else the species' common name plus the cultivar in single quotes.
@@ -149,6 +150,7 @@ Technical details gathered for this feature. Everything here is in the specifica
 - Care-log types are a fixed set: Watering, Feeding, Repotting, Pruning, Pest treatment, and Other. A note is required for Other.
 - Prices are entered and shown in US dollars, and are visible only to the plant's owner. They are stored as whole cents (for example, $129.50 as 12950) to avoid rounding errors.
 - Acquisition dates and care-log dates are stored as plain dates, with no time of day, so they never shift for collectors in different time zones.
+- A care-log date is required and may be in the future: the server can't know what day it is where the collector lives. A new entry starts on today's date in the collector's own time zone.
 
 **Photos**
 - **v1 stores photos in PostgreSQL**, behind a single swappable **photo storage** connection point. The rest of the app only asks it to save a file, give a link to view it, and delete it, so it can be replaced by AWS S3 later without changing anything else.
@@ -282,7 +284,7 @@ Extras that are easy to add while building this feature but are **not** wanted. 
 
 Each step ends with something a collector can use and test, and each is small enough to review as one piece of work. The remaining steps are built in the order set by the build order in `features.md`.
 
-**Where things stand:** Steps 1 and 2 (species list and plant records, plant photos) are complete and merged. Deleting a plant already removes its record and photos and empties its greenhouse slot, in one operation. Steps 3 and 4 can start now.
+**Where things stand:** Steps 1–3 (species list and plant records, plant photos, care log) are complete. Deleting a plant already removes its record, photos and care log and empties its greenhouse slot, in one operation. Step 4 can start now.
 
 The collection pages are private routes, so they're already protected by the sign-in and username guards from Accounts Steps 1–2.
 
@@ -343,12 +345,12 @@ The collection pages are private routes, so they're already protected by the sig
 **Goal:** collectors can keep a care log for each plant.
 
 **Checklist**
-- [ ] A care log on the plant record, newest entries first.
-- [ ] Adding an entry with its type (Watering, Feeding, Repotting, Pruning, Pest treatment, or Other), a plain date and an optional note. A note is required for Other.
-- [ ] Editing an entry's date, type or note, and deleting entries.
-- [ ] The care log is private to the plant's owner.
-- [ ] Deleting a plant deletes its care log in the same operation.
-- [ ] Tests for this step written and passing.
+- [x] A care log on the plant record, newest entries first.
+- [x] Adding an entry with its type (Watering, Feeding, Repotting, Pruning, Pest treatment, or Other), a plain date and an optional note. A note is required for Other.
+- [x] Editing an entry's date, type or note, and deleting entries.
+- [x] The care log is private to the plant's owner.
+- [x] Deleting a plant deletes its care log in the same operation.
+- [x] Tests for this step written and passing.
 
 **Done when:** a collector can add, edit and delete care-log entries on any of their plants, and no one else can see them.
 

@@ -3,6 +3,7 @@ import { clerkMiddleware } from '@clerk/express'
 import type { Database } from './db/client.ts'
 import type { PhotoStorage } from './photoStorage/photoStorage.ts'
 import { PostgresPhotoStorage } from './photoStorage/postgres.ts'
+import { careLogRouter } from './routes/careLog.ts'
 import { greenhouseRouter } from './routes/greenhouse.ts'
 import { meRouter } from './routes/me.ts'
 import { photoFilesRouter } from './routes/photoFiles.ts'
@@ -57,6 +58,7 @@ export function createApp({
   app.use('/api', speciesRouter({ db }))
   app.use('/api', plantsRouter({ db, storage: photoStorage }))
   app.use('/api', photosRouter({ db, storage: photoStorage }))
+  app.use('/api', careLogRouter({ db }))
   app.use('/api', greenhouseRouter({ db, storage: photoStorage }))
   app.use('/api', photoFilesRouter({ db, storage: photoStorage }))
 

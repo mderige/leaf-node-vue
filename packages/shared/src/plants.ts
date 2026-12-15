@@ -6,7 +6,12 @@ import {
   type SpeciesSummary,
 } from './species.ts'
 import { coverPhotoSchema } from './photos.ts'
-import { optionalLine, optionalParagraphs, validationErrorsSchema } from './text.ts'
+import {
+  optionalLine,
+  optionalParagraphs,
+  refuseUnknownFields,
+  validationErrorsSchema,
+} from './text.ts'
 
 // ---------------------------------------------------------------------------------------------
 // Fixed lists. The database's `growth_stage` and `variegation_level` enums use these ids.
@@ -149,22 +154,13 @@ const optionalPlantFields = {
   notes: notesSchema.optional(),
 }
 
-/** Refuses fields a plant doesn't have, naming them, such as an owner or an id. */
-const plantObjectOptions = {
-  error: (issue: z.core.$ZodRawIssue) => {
-    if (issue.code !== 'unrecognized_keys') return undefined
-    const keys = issue.keys as string[]
-    return `Unknown field${keys.length > 1 ? 's' : ''}: ${keys.join(', ')}.`
-  },
-}
-
 /**
  * The body of `POST /api/plants`. The species is required; the plant's owner is always whoever is
  * signed in, so the body can't name one.
  */
 export const plantCreateSchema = z.strictObject(
   { speciesId: speciesIdSchema, ...optionalPlantFields },
-  plantObjectOptions,
+  refuseUnknownFields,
 )
 
 /** What the collector sends to add a plant. */
@@ -176,7 +172,7 @@ export type PlantCreateValues = z.output<typeof plantCreateSchema>
 export const plantUpdateSchema = z
   .strictObject(
     { speciesId: speciesIdSchema.optional(), ...optionalPlantFields },
-    plantObjectOptions,
+    refuseUnknownFields,
   )
   .refine((update) => Object.keys(update).length > 0, {
     error: 'Send at least one field to change.',

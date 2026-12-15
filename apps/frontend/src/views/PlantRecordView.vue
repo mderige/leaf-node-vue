@@ -11,6 +11,7 @@ import {
 import BackLink from '@/components/common/BackLink.vue'
 import EmptyState from '@/components/common/EmptyState.vue'
 import PageHeader from '@/components/common/PageHeader.vue'
+import CareLog from '@/components/plants/CareLog.vue'
 import PlantPhotos from '@/components/plants/PlantPhotos.vue'
 import {
   AlertDialog,
@@ -200,6 +201,10 @@ async function remove() {
           <p v-else class="text-sm text-muted-foreground">No notes yet.</p>
         </CardContent>
       </Card>
+    </div>
+
+    <div class="mt-6 max-w-5xl">
+      <CareLog :plant="plant" />
     </div>
   </template>
 

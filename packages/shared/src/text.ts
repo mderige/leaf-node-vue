@@ -35,6 +35,18 @@ export function optionalParagraphs(max: number, messages: { tooLong: string; not
 }
 
 /**
+ * Options for `z.strictObject` that refuse fields a request can't have, naming them, such as an
+ * owner or an id.
+ */
+export const refuseUnknownFields = {
+  error: (issue: z.core.$ZodRawIssue) => {
+    if (issue.code !== 'unrecognized_keys') return undefined
+    const keys = issue.keys as string[]
+    return `Unknown field${keys.length > 1 ? 's' : ''}: ${keys.join(', ')}.`
+  },
+}
+
+/**
  * The errors of a request that was refused as invalid, as `z.flattenError` gives them:
  * `fieldErrors` explains each field that's wrong, and `formErrors` anything else, such as a field
  * that can't be changed.
