@@ -2,19 +2,14 @@
 import { computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { CircleAlert, SearchX } from '@lucide/vue'
-import {
-  plantDisplayName,
-  type Plant,
-  type PlantFormOutput,
-  type PlantSaveResponse,
-} from '@leaf-node/shared'
+import { plantDisplayName, type Plant, type PlantSaveResponse } from '@leaf-node/shared'
 import BackLink from '@/components/common/BackLink.vue'
 import EmptyState from '@/components/common/EmptyState.vue'
 import PageHeader from '@/components/common/PageHeader.vue'
 import PlantForm from '@/components/plants/PlantForm.vue'
 import { Button } from '@/components/ui/button'
 import { usePlant } from '@/composables/usePlant'
-import { plantChanges, plantFormValues } from '@/lib/plantForm'
+import { plantChanges, plantFormValues, type PlantFormOutput } from '@/lib/plantForm'
 import { useCollectionStore } from '@/stores/collection'
 
 const route = useRoute()

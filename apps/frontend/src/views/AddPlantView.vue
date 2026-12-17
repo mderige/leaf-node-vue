@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { useRouter } from 'vue-router'
-import type { Plant, PlantFormOutput } from '@leaf-node/shared'
+import type { Plant } from '@leaf-node/shared'
 import BackLink from '@/components/common/BackLink.vue'
 import PageHeader from '@/components/common/PageHeader.vue'
 import PlantForm from '@/components/plants/PlantForm.vue'
+import type { PlantFormOutput } from '@/lib/plantForm'
 import { useCollectionStore } from '@/stores/collection'
 
 const router = useRouter()

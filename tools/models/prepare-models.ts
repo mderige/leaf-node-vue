@@ -5,17 +5,16 @@ import { Document, Logger, NodeIO, type Node, type Scene } from '@gltf-transform
 import { ALL_EXTENSIONS, EXTMeshoptCompression } from '@gltf-transform/extensions'
 import { mergeDocuments, prune, reorder, unpartition } from '@gltf-transform/functions'
 import { MeshoptDecoder, MeshoptEncoder } from 'meshoptimizer'
+import { MODEL_KEYS, type ModelKey } from '@leaf-node/shared'
 import {
   MODEL_BUDGET_BYTES,
-  MODEL_KEYS,
   modelCreditsSchema,
   modelPackSchema,
   modelSizesSchema,
   type ModelCredits,
-  type ModelKey,
   type ModelPart,
   type ModelSize,
-} from '@leaf-node/shared'
+} from '../../apps/frontend/src/lib/greenhouse3d/modelPack.ts'
 import {
   boundsWhere,
   createPartMaterials,
@@ -33,7 +32,8 @@ import { createMossPole, createSprout } from './shapes.ts'
  *
  * For each model it:
  * - sorts the faces into parts (leaves, pot, soil) and paints each part a plain colour from the
- *   shared palette in `@leaf-node/shared`, dropping the pack's palette texture;
+ *   models' palette (`apps/frontend/src/lib/greenhouse3d/modelPack.ts`), dropping the pack's
+ *   palette texture;
  * - builds the climbing plant (vines up a moss pole) and the default sprout;
  * - puts the base of the pot at the origin, the models all facing +z as the pack made them;
  * - strips unused data and compresses with Meshopt, leaving every triangle and vertex position

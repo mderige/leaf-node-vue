@@ -2,12 +2,7 @@
 import { computed, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { CircleAlert, LoaderCircle, Lock, Pencil, SearchX, Trash2 } from '@lucide/vue'
-import {
-  GROWTH_STAGE_LABELS,
-  plantDisplayName,
-  VARIEGATION_LABELS,
-  type Plant,
-} from '@leaf-node/shared'
+import { plantDisplayName, type Plant } from '@leaf-node/shared'
 import BackLink from '@/components/common/BackLink.vue'
 import EmptyState from '@/components/common/EmptyState.vue'
 import PageHeader from '@/components/common/PageHeader.vue'
@@ -28,6 +23,7 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { usePlant } from '@/composables/usePlant'
 import { formatPlainDate, formatUsdCents } from '@/lib/format'
+import { GROWTH_STAGE_LABELS, VARIEGATION_LABELS } from '@/lib/labels'
 import { useCollectionStore } from '@/stores/collection'
 
 const route = useRoute()

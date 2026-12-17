@@ -1,13 +1,17 @@
 import { and, eq, isNotNull, isNull } from 'drizzle-orm'
+import type { z } from 'zod'
 import {
   isReservedUsername,
   usernameKey,
   type Profile,
-  type ProfileChanges,
+  type profileUpdateSchema,
   type TemperatureUnit,
 } from '@leaf-node/shared'
 import type { Database } from './db/client.ts'
 import { profiles, retiredUsernames, type ProfileRow } from './db/schema.ts'
+
+/** A profile update once validated: trimmed, with cleared text as null. */
+export type ProfileChanges = z.output<typeof profileUpdateSchema>
 
 /** The unique index that keeps usernames unique, ignoring letter case. */
 const USERNAME_INDEX = 'profiles_username_lower_unique'

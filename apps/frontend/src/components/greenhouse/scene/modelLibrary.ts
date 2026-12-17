@@ -1,6 +1,7 @@
 import { Box3, MeshStandardMaterial, type Material, type Mesh, type Object3D } from 'three'
-import { MODEL_PARTS, PLANT_PALETTE, type ModelKey, type ModelPart } from '@leaf-node/shared'
+import type { ModelKey } from '@leaf-node/shared'
 import { MODEL_URLS } from '@/lib/greenhouse3d/modelFiles'
+import { MODEL_PARTS, PLANT_PALETTE, type ModelPart } from '@/lib/greenhouse3d/modelPack'
 import type { FitSize } from '@/lib/greenhouse3d/plantSize'
 import { reportProblem } from '@/lib/monitoring'
 import { loadModelFile } from './loadModelFile'

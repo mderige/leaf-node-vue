@@ -17,15 +17,6 @@ export const CARE_TYPES = [
 export const careTypeSchema = z.enum(CARE_TYPES, { error: 'Choose a type of care.' })
 export type CareType = z.infer<typeof careTypeSchema>
 
-export const CARE_TYPE_LABELS: Record<CareType, string> = {
-  watering: 'Watering',
-  feeding: 'Feeding',
-  repotting: 'Repotting',
-  pruning: 'Pruning',
-  'pest-treatment': 'Pest treatment',
-  other: 'Other',
-}
-
 // ---------------------------------------------------------------------------------------------
 // The rule for each field
 // ---------------------------------------------------------------------------------------------
@@ -69,13 +60,6 @@ export const careLogEntryInputSchema = z
 export type CareLogEntryInput = z.input<typeof careLogEntryInputSchema>
 /** An entry once validated: the note trimmed, or null when there is none. */
 export type CareLogEntryValues = z.output<typeof careLogEntryInputSchema>
-
-/** The values of the add and edit entry form. Inputs hold text, so "no type" is an empty string. */
-export interface CareLogFormValues {
-  type: CareType | ''
-  occurredOn: string
-  note: string
-}
 
 // ---------------------------------------------------------------------------------------------
 // Responses

@@ -8,16 +8,6 @@ export const GROWTH_HABITS = ['upright', 'trailing', 'climbing', 'rosette', 'clu
 export const growthHabitSchema = z.enum(GROWTH_HABITS)
 export type GrowthHabit = z.infer<typeof growthHabitSchema>
 
-export const GROWTH_HABIT_LABELS: Record<GrowthHabit, string> = {
-  upright: 'Upright',
-  trailing: 'Trailing',
-  climbing: 'Climbing',
-  rosette: 'Rosette',
-  clumping: 'Clumping',
-}
-
-/** The most species a search returns. */
-export const SPECIES_SEARCH_LIMIT = 10
 /** Longer search text is refused: no species name comes close. */
 export const SPECIES_SEARCH_MAX_LENGTH = 100
 
@@ -44,7 +34,7 @@ export const cultivarSchema = z.object({
 
 export type Cultivar = z.infer<typeof cultivarSchema>
 
-/** The answer from `GET /api/species?q=…`: the best matches first, at most SPECIES_SEARCH_LIMIT. */
+/** The answer from `GET /api/species?q=…`: the best few matches, best first. */
 export const speciesSearchResponseSchema = z.object({
   species: z.array(speciesSummarySchema),
 })

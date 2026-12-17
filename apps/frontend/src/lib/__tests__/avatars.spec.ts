@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { AVATAR_PRESETS } from '@leaf-node/shared'
-import { AVATAR_FILE_IDS, avatarUrl, DEFAULT_AVATAR_URL } from '../avatars'
+import { AVATAR_FILE_IDS, avatarUrl, DEFAULT_AVATAR_URL, findAvatarPreset } from '../avatars'
 
 describe('avatar pictures', () => {
   it('has exactly one picture for each preset, plus the default', () => {
@@ -19,5 +19,13 @@ describe('avatar pictures', () => {
   it('falls back to the default picture without a preset', () => {
     expect(DEFAULT_AVATAR_URL).not.toBe('')
     expect(avatarUrl(null)).toBe(DEFAULT_AVATAR_URL)
+  })
+})
+
+describe('findAvatarPreset', () => {
+  it('finds a preset by id', () => {
+    expect(findAvatarPreset('fern-frond')?.label).toBe('Fern frond')
+    expect(findAvatarPreset('rose')).toBeUndefined()
+    expect(findAvatarPreset(null)).toBeUndefined()
   })
 })

@@ -5,19 +5,12 @@ import { useForm } from 'vee-validate'
 import { CircleAlert, LoaderCircle } from '@lucide/vue'
 import {
   ACQUISITION_SOURCE_MAX_LENGTH,
-  GROWTH_STAGE_LABELS,
   GROWTH_STAGES,
   NICKNAME_MAX_LENGTH,
   NOTES_MAX_LENGTH,
-  PLANT_FORM_FIELD_FOR,
-  plantFormSchema,
-  VARIEGATION_LABELS,
   VARIEGATION_LEVELS,
   VARIEGATION_NOTE_MAX_LENGTH,
   type Plant,
-  type PlantField,
-  type PlantFormOutput,
-  type PlantFormValues,
   type PlantSaveResponse,
   type SpeciesSummary,
 } from '@leaf-node/shared'
@@ -32,7 +25,15 @@ import { Input } from '@/components/ui/input'
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
 import { Textarea } from '@/components/ui/textarea'
 import { toTypedSchema } from '@/lib/forms'
-import { blankPlantForm } from '@/lib/plantForm'
+import { GROWTH_STAGE_LABELS, VARIEGATION_LABELS } from '@/lib/labels'
+import {
+  blankPlantForm,
+  PLANT_FORM_FIELD_FOR,
+  plantFormSchema,
+  type PlantField,
+  type PlantFormOutput,
+  type PlantFormValues,
+} from '@/lib/plantForm'
 
 /**
  * The add and edit plant form. It checks every field with the shared plant schema as the collector

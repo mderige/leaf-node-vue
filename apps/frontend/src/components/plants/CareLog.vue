@@ -2,7 +2,6 @@
 import { computed, nextTick, ref, useTemplateRef } from 'vue'
 import { CircleAlert, LoaderCircle, Lock, Pencil, Plus, Trash2 } from '@lucide/vue'
 import {
-  CARE_TYPE_LABELS,
   plantDisplayName,
   type CareLogEntry,
   type CareLogEntryValues,
@@ -37,6 +36,7 @@ import {
 import { useCareLog } from '@/composables/useCareLog'
 import { blankCareLogForm, careLogFormValues } from '@/lib/careLogForm'
 import { formatPlainDate } from '@/lib/format'
+import { CARE_TYPE_LABELS } from '@/lib/labels'
 
 /**
  * A plant's care log, for its owner: the entries newest first, and adding, editing and removing

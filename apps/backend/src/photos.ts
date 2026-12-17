@@ -2,7 +2,6 @@ import { randomUUID } from 'node:crypto'
 import { and, asc, count, eq, gt, inArray, lt, sql } from 'drizzle-orm'
 import {
   PHOTO_LIMIT_PER_PLANT,
-  PHOTO_UPLOAD_TTL_MINUTES,
   type Photo,
   type PhotoConfirmResponse,
   type PhotoContentType,
@@ -27,6 +26,9 @@ import type { PhotoStorage } from './photoStorage/photoStorage.ts'
  * one at a time: two tabs can't both take the 10th place, and positions stay 0, 1, 2… without
  * gaps or repeats.
  */
+
+/** How long an upload address can be used for. */
+export const PHOTO_UPLOAD_TTL_MINUTES = 15
 
 export function toPhotoResponse(row: PlantPhotoRow, storage: PhotoStorage): Photo {
   return {

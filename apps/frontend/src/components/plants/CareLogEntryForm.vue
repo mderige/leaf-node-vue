@@ -4,11 +4,9 @@ import { useForm } from 'vee-validate'
 import { CircleAlert, LoaderCircle } from '@lucide/vue'
 import {
   CARE_NOTE_MAX_LENGTH,
-  CARE_TYPE_LABELS,
   CARE_TYPES,
   careLogEntryInputSchema,
   type CareLogEntryValues,
-  type CareLogFormValues,
   type CareLogSaveResponse,
 } from '@leaf-node/shared'
 import FormField from '@/components/common/FormField.vue'
@@ -17,7 +15,9 @@ import { Button } from '@/components/ui/button'
 import { FieldGroup } from '@/components/ui/field'
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
 import { Textarea } from '@/components/ui/textarea'
+import type { CareLogFormValues } from '@/lib/careLogForm'
 import { toTypedSchema } from '@/lib/forms'
+import { CARE_TYPE_LABELS } from '@/lib/labels'
 
 /**
  * The add and edit care-log entry form. It checks the entry with the shared schema, so its

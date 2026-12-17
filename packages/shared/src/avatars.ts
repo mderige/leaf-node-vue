@@ -28,8 +28,3 @@ export const AVATAR_IDS = AVATAR_PRESETS.map((preset) => preset.id) as [AvatarId
 export const avatarIdSchema = z.enum(AVATAR_IDS, {
   error: 'Choose one of the preset avatars.',
 })
-
-/** The preset with this id, or undefined for null or an id that isn't a preset. */
-export function findAvatarPreset(id: string | null | undefined): AvatarPreset | undefined {
-  return AVATAR_PRESETS.find((preset) => preset.id === id)
-}

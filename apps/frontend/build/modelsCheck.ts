@@ -1,12 +1,12 @@
 import { readFileSync, statSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import type { Plugin } from 'vite'
+import { MODEL_KEYS } from '@leaf-node/shared'
 import {
   MODEL_BUDGET_BYTES,
-  MODEL_KEYS,
   modelCreditsSchema,
   modelSizesSchema,
-} from '@leaf-node/shared'
+} from '../src/lib/greenhouse3d/modelPack.ts'
 
 /**
  * Checks the greenhouse's plant models, made by `npm run models:prepare`, on every production

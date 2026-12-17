@@ -3,7 +3,6 @@ import {
   PHOTO_CONTENT_TYPES,
   PHOTO_LIMIT_PER_PLANT,
   PHOTO_MAX_BYTES,
-  PHOTO_MAX_ORIGINAL_BYTES,
   photoConfirmRequestSchema,
   photoOrderRequestSchema,
   photoUploadRequestSchema,
@@ -22,10 +21,9 @@ function errorsOf(result: {
 }
 
 describe('photo limits', () => {
-  it('allows 10 photos of up to 10 MB each, and prepares files of up to 30 MB', () => {
+  it('allows 10 photos of up to 10 MB each', () => {
     expect(PHOTO_LIMIT_PER_PLANT).toBe(10)
     expect(PHOTO_MAX_BYTES).toBe(10 * 1024 * 1024)
-    expect(PHOTO_MAX_ORIGINAL_BYTES).toBe(30 * 1024 * 1024)
   })
 
   it('stores JPEG, PNG and WebP only', () => {

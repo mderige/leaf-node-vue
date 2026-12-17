@@ -1,13 +1,13 @@
 import { and, asc, count, desc, eq, inArray, sql, type AnyColumn, type SQL } from 'drizzle-orm'
 import { alias } from 'drizzle-orm/pg-core'
-import {
-  PLANT_PAGE_SIZE,
-  type CollectionSummary,
-  type Plant,
-  type PlantChanges,
-  type PlantCreateValues,
-  type PlantListOptions,
-  type PlantSort,
+import type { z } from 'zod'
+import type {
+  CollectionSummary,
+  Plant,
+  PlantCreateValues,
+  plantListQuerySchema,
+  PlantSort,
+  plantUpdateSchema,
 } from '@leaf-node/shared'
 import type { Database } from './db/client.ts'
 import { cultivars, plantPhotos, plants, species, type PlantRow } from './db/schema.ts'
@@ -15,6 +15,15 @@ import { fuzzyMatch, withFuzzySearch } from './fuzzySearch.ts'
 import { deletePhotoFilesOfPlants } from './photos.ts'
 import type { PhotoStorage } from './photoStorage/photoStorage.ts'
 import { speciesSummaryColumns } from './species.ts'
+
+/** How many plants the collection shows at first, and how many more each "Load more" adds. */
+export const PLANT_PAGE_SIZE = 24
+
+/** A plant update once validated: trimmed, with cleared text as null. */
+export type PlantChanges = z.output<typeof plantUpdateSchema>
+
+/** A page of the list as asked for, checked, with the default sort filled in. */
+export type PlantListOptions = z.output<typeof plantListQuerySchema>
 
 /**
  * A plant with its species, cultivar and cover photo, which every plant response needs. The

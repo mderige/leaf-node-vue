@@ -2,7 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import { useMediaQuery } from '@vueuse/core'
 import { ArrowRight, Activity, CircleAlert, RotateCcw, RotateCw, X } from '@lucide/vue'
-import { GROWTH_STAGE_LABELS, slotName, type GreenhousePlant, type Photo } from '@leaf-node/shared'
+import { slotName, type GreenhousePlant, type Photo } from '@leaf-node/shared'
 import PlantPhotoImage from '@/components/plants/PlantPhotoImage.vue'
 import { Button } from '@/components/ui/button'
 import {
@@ -12,6 +12,7 @@ import {
   SheetHeader,
   SheetTitle,
 } from '@/components/ui/sheet'
+import { GROWTH_STAGE_LABELS } from '@/lib/labels'
 import { photoAltText } from '@/lib/photoAltText'
 import { useCollectionStore } from '@/stores/collection'
 import type { RotationDirection } from '@/stores/greenhouse'
