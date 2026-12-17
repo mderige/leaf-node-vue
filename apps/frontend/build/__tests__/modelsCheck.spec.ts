@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
-import { MODEL_BUDGET_BYTES, MODEL_KEYS } from '@leaf-node/shared'
+import { MODEL_KEYS } from '@leaf-node/shared'
+import { MODEL_BUDGET_BYTES } from '../../src/lib/greenhouse3d/modelPack.ts'
 import {
   findModelAssetProblems,
   findModelFileProblems,

@@ -1,4 +1,11 @@
-import type { CareLogEntry, CareLogFormValues } from '@leaf-node/shared'
+import type { CareLogEntry, CareType } from '@leaf-node/shared'
+
+/** The values of the add and edit entry form. Inputs hold text, so "no type" is an empty string. */
+export interface CareLogFormValues {
+  type: CareType | ''
+  occurredOn: string
+  note: string
+}
 
 /** A day on the collector's own calendar, as a plain `YYYY-MM-DD` date. */
 export function plainDateOf(day: Date): string {

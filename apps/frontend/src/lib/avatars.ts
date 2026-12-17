@@ -1,4 +1,4 @@
-import { AVATAR_PRESETS, type AvatarId } from '@leaf-node/shared'
+import { AVATAR_PRESETS, type AvatarId, type AvatarPreset } from '@leaf-node/shared'
 
 // Every SVG in assets/avatars, by file name: one per preset id, plus `default`.
 const files = import.meta.glob<string>('../assets/avatars/*.svg', {
@@ -20,5 +20,10 @@ export function avatarUrl(id: AvatarId | null | undefined): string {
 
 /** The ids that have a picture, for the test that checks each preset has one. */
 export const AVATAR_FILE_IDS = [...urls.keys()]
+
+/** The preset with this id, or undefined for null or an id that isn't a preset. */
+export function findAvatarPreset(id: string | null | undefined): AvatarPreset | undefined {
+  return AVATAR_PRESETS.find((preset) => preset.id === id)
+}
 
 export { AVATAR_PRESETS }

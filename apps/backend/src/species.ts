@@ -1,8 +1,11 @@
 import { asc, desc, eq, sql } from 'drizzle-orm'
-import { SPECIES_SEARCH_LIMIT, type Cultivar, type SpeciesSummary } from '@leaf-node/shared'
+import type { Cultivar, SpeciesSummary } from '@leaf-node/shared'
 import type { Database } from './db/client.ts'
 import { cultivars, species } from './db/schema.ts'
 import { escapeLike, fuzzyMatch, withFuzzySearch } from './fuzzySearch.ts'
+
+/** The most species a search returns. */
+export const SPECIES_SEARCH_LIMIT = 10
 
 /** The columns of a species that searches and plants show. */
 export const speciesSummaryColumns = {

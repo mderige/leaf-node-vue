@@ -1,11 +1,6 @@
-import {
-  modelSizesSchema,
-  PLANT_PALETTE,
-  type GrowthStage,
-  type ModelKey,
-  type ModelSize,
-} from '@leaf-node/shared'
+import type { GrowthStage, ModelKey } from '@leaf-node/shared'
 import modelSizesFile from '@/assets/models/model-sizes.json'
+import { modelSizesSchema, PLANT_PALETTE, type ModelSize } from './modelPack'
 
 /**
  * How big each plant is on the shelf, in metres: plain numbers, with no Three.js, so the scene,

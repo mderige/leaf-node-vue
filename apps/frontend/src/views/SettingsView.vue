@@ -4,7 +4,6 @@ import { CircleAlert, CircleCheck, LoaderCircle, Lock } from '@lucide/vue'
 import {
   BIO_MAX_LENGTH,
   bioSchema,
-  findAvatarPreset,
   NAME_MAX_LENGTH,
   nameSchema,
   type AvatarId,
@@ -28,6 +27,7 @@ import { Label } from '@/components/ui/label'
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
 import { Switch } from '@/components/ui/switch'
 import { Textarea } from '@/components/ui/textarea'
+import { findAvatarPreset } from '@/lib/avatars'
 import { useProfileStore } from '@/stores/profile'
 
 const privacy = [

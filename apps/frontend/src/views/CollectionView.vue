@@ -4,11 +4,9 @@ import { useRoute, useRouter } from 'vue-router'
 import { watchDebounced } from '@vueuse/core'
 import { ChevronRight, CircleAlert, Plus, Search, SearchX, Sprout } from '@lucide/vue'
 import {
-  GROWTH_STAGE_LABELS,
   GROWTH_STAGES,
   growthStageSchema,
   PLANT_SEARCH_MAX_LENGTH,
-  PLANT_SORT_LABELS,
   PLANT_SORTS,
   plantDisplayName,
   plantSortSchema,
@@ -24,6 +22,7 @@ import { Label } from '@/components/ui/label'
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
 import { PLANT_SEARCH_DELAY_MS, usePlantList } from '@/composables/usePlantList'
 import { formatCount } from '@/lib/format'
+import { GROWTH_STAGE_LABELS, PLANT_SORT_LABELS } from '@/lib/labels'
 import { coverAltText } from '@/lib/photoAltText'
 import {
   filtersFromQuery,

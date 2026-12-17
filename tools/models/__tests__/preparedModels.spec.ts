@@ -3,14 +3,13 @@ import { resolve } from 'node:path'
 import { beforeAll, describe, expect, it } from 'vitest'
 import type { Document } from '@gltf-transform/core'
 import { MeshoptDecoder } from 'meshoptimizer'
+import { MODEL_KEYS, type ModelKey } from '@leaf-node/shared'
 import {
   MODEL_BUDGET_BYTES,
-  MODEL_KEYS,
   MODEL_PARTS,
   modelCreditsSchema,
   modelSizesSchema,
-  type ModelKey,
-} from '@leaf-node/shared'
+} from '../../../apps/frontend/src/lib/greenhouse3d/modelPack.ts'
 import { partBounds } from '../parts.ts'
 import { io, measureModel, OUTPUT_DIR } from '../prepare-models.ts'
 

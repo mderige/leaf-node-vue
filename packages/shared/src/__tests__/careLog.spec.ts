@@ -1,10 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import {
-  CARE_NOTE_MAX_LENGTH,
-  CARE_TYPE_LABELS,
-  CARE_TYPES,
-  careLogEntryInputSchema,
-} from '../careLog.ts'
+import { CARE_NOTE_MAX_LENGTH, careLogEntryInputSchema } from '../careLog.ts'
 
 const WATERING = { type: 'watering', occurredOn: '2025-03-14' }
 
@@ -12,19 +7,6 @@ function messagesFor(value: unknown) {
   const result = careLogEntryInputSchema.safeParse(value)
   return result.success ? [] : result.error.issues.map((issue) => issue.message)
 }
-
-describe('the care types', () => {
-  it('has the six types, with labels', () => {
-    expect(CARE_TYPES.map((type) => CARE_TYPE_LABELS[type])).toEqual([
-      'Watering',
-      'Feeding',
-      'Repotting',
-      'Pruning',
-      'Pest treatment',
-      'Other',
-    ])
-  })
-})
 
 describe('a care-log entry', () => {
   it('accepts a type and a date, with no note', () => {

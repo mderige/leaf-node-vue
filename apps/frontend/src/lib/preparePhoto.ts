@@ -1,4 +1,4 @@
-import { PHOTO_MAX_BYTES, PHOTO_MAX_ORIGINAL_BYTES, type PhotoContentType } from '@leaf-node/shared'
+import { PHOTO_MAX_BYTES, type PhotoContentType } from '@leaf-node/shared'
 
 /**
  * Prepares a photo in the browser before it's uploaded: HEIC (iPhone) photos become JPEG, and
@@ -39,6 +39,12 @@ export const PHOTO_PICKER_ACCEPT = [
 
 /** JPEG and HEIC are saved as JPEG at this quality, as is WebP; PNG is lossless. */
 export const RESAVE_QUALITY = 0.9
+
+/**
+ * The largest file the browser will try to prepare: 30 MB. Bigger files are refused before
+ * processing, so decoding a huge image can't freeze the page.
+ */
+export const PHOTO_MAX_ORIGINAL_BYTES = 30 * 1024 * 1024
 
 export function pickedPhotoKind(file: Pick<File, 'name' | 'type'>): PickedPhotoKind | null {
   const byType = KIND_BY_TYPE[file.type.toLowerCase()]

@@ -1,8 +1,9 @@
 import { describe, expect, it, vi } from 'vitest'
-import { PHOTO_MAX_BYTES, PHOTO_MAX_ORIGINAL_BYTES } from '@leaf-node/shared'
+import { PHOTO_MAX_BYTES } from '@leaf-node/shared'
 import {
   checkBeforePreparing,
   checkPrepared,
+  PHOTO_MAX_ORIGINAL_BYTES,
   pickedPhotoKind,
   photoProblemMessage,
   preparePhoto,
@@ -68,6 +69,7 @@ describe('savedTypeFor', () => {
 
 describe('checkBeforePreparing', () => {
   it('accepts a photo of up to 30 MB', () => {
+    expect(PHOTO_MAX_ORIGINAL_BYTES).toBe(30 * 1024 * 1024)
     expect(
       checkBeforePreparing(fakeFile('leaf.jpg', 'image/jpeg', PHOTO_MAX_ORIGINAL_BYTES)),
     ).toBeNull()

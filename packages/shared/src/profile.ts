@@ -24,11 +24,6 @@ export const profileSchema = z.object({
 
 export type Profile = z.infer<typeof profileSchema>
 
-/** The name shown for a collector: their name, or their username when they haven't set one. */
-export function displayName(profile: Pick<Profile, 'name' | 'username'>): string {
-  return profile.name ?? profile.username ?? ''
-}
-
 export const nameSchema = optionalLine(NAME_MAX_LENGTH, {
   tooLong: `Names can have at most ${NAME_MAX_LENGTH} characters.`,
   notOneLine: 'Names must be a single line of text.',
@@ -71,5 +66,3 @@ export const profileUpdateSchema = z
 
 /** What the collector sends: a name or bio may be null or an empty string to clear it. */
 export type ProfileUpdate = z.input<typeof profileUpdateSchema>
-/** The update once validated: trimmed, with cleared text as null. */
-export type ProfileChanges = z.output<typeof profileUpdateSchema>

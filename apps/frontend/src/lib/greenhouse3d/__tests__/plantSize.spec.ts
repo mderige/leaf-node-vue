@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { GROWTH_STAGES, MODEL_KEYS, PLANT_PALETTE } from '@leaf-node/shared'
+import { GROWTH_STAGES, MODEL_KEYS } from '@leaf-node/shared'
 import { TIER_CLEAR_HEIGHT } from '../layout'
+import { PLANT_PALETTE } from '../modelPack'
 import {
   fitScale,
   MATURE_HEIGHT,

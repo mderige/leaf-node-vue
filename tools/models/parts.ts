@@ -1,6 +1,9 @@
 import type { Document, Material, Node, Primitive } from '@gltf-transform/core'
 import { compactPrimitive } from '@gltf-transform/functions'
-import { PLANT_PALETTE, type ModelPart } from '@leaf-node/shared'
+import {
+  PLANT_PALETTE,
+  type ModelPart,
+} from '../../apps/frontend/src/lib/greenhouse3d/modelPack.ts'
 
 /**
  * Splitting the House Plants set's models into coloured parts.

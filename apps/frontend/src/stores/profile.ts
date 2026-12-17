@@ -2,13 +2,12 @@ import { computed, shallowRef } from 'vue'
 import { defineStore } from 'pinia'
 import { useAuth } from '@clerk/vue'
 import { until } from '@vueuse/core'
-import {
-  displayName as displayNameOf,
-  type ChooseUsernameRequest,
-  type ChooseUsernameResponse,
-  type MeResponse,
-  type ProfileUpdate,
-  type ProfileUpdateResponse,
+import type {
+  ChooseUsernameRequest,
+  ChooseUsernameResponse,
+  MeResponse,
+  ProfileUpdate,
+  ProfileUpdateResponse,
 } from '@leaf-node/shared'
 import { fetchMe } from '@/api/me'
 import { patchProfile } from '@/api/profile'
@@ -37,7 +36,9 @@ export const useProfileStore = defineStore('profile', () => {
   /** The chosen preset avatar; null shows the default avatar. */
   const avatarId = computed(() => profile.value?.avatarId ?? null)
   /** The name to show for the collector: their name, or their username until they set one. */
-  const displayName = computed(() => (profile.value ? displayNameOf(profile.value) : null))
+  const displayName = computed(() =>
+    profile.value ? (profile.value.name ?? profile.value.username ?? '') : null,
+  )
 
   async function whenClerkLoaded() {
     await until(isLoaded).toBe(true, { timeout: CLERK_LOAD_TIMEOUT_MS })

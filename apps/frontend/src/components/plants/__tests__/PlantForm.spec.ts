@@ -1,14 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
 import { createMemoryHistory, createRouter } from 'vue-router'
-import type {
-  Cultivar,
-  PlantFormOutput,
-  PlantSaveResponse,
-  SpeciesSummary,
-} from '@leaf-node/shared'
+import type { Cultivar, PlantSaveResponse, SpeciesSummary } from '@leaf-node/shared'
 import { monstera, pinkPrincessSpecies, samplePlant } from '@/__tests__/plantFixtures'
-import { plantFormValues } from '@/lib/plantForm'
+import { plantFormValues, type PlantFormOutput } from '@/lib/plantForm'
 import PlantForm from '../PlantForm.vue'
 
 const { searchSpecies, fetchCultivars } = vi.hoisted(() => ({

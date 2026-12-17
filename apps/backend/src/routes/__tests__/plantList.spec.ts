@@ -1,14 +1,9 @@
 import request from 'supertest'
 import { and, eq } from 'drizzle-orm'
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import {
-  GROWTH_STAGES,
-  PLANT_PAGE_SIZE,
-  plantDisplayName,
-  type Plant,
-  type PlantSort,
-} from '@leaf-node/shared'
+import { GROWTH_STAGES, plantDisplayName, type Plant, type PlantSort } from '@leaf-node/shared'
 import { cultivars, species } from '../../db/schema.ts'
+import { PLANT_PAGE_SIZE } from '../../plants.ts'
 import { seedSpecies } from '../../seed/seedSpecies.ts'
 import { createTestDatabase } from '../../testing/database.ts'
 import {

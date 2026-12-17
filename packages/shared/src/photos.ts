@@ -13,18 +13,9 @@ const MEGABYTE = 1024 * 1024
 /** The largest photo the API accepts: the file as uploaded, after the browser has re-saved it. */
 export const PHOTO_MAX_BYTES = 10 * MEGABYTE
 
-/**
- * The largest file the browser will try to prepare. Bigger files are refused before processing,
- * so decoding a huge image can't freeze the page.
- */
-export const PHOTO_MAX_ORIGINAL_BYTES = 30 * MEGABYTE
-
 /** The file types the API stores. HEIC photos are converted to JPEG in the browser first. */
 export const PHOTO_CONTENT_TYPES = ['image/jpeg', 'image/png', 'image/webp'] as const
 export type PhotoContentType = (typeof PHOTO_CONTENT_TYPES)[number]
-
-/** How long an upload address can be used for. */
-export const PHOTO_UPLOAD_TTL_MINUTES = 15
 
 export const PHOTO_LIMIT_MESSAGE = `A plant can have at most ${PHOTO_LIMIT_PER_PLANT} photos.`
 export const PHOTO_TOO_LARGE_MESSAGE = 'Photos can be at most 10 MB.'

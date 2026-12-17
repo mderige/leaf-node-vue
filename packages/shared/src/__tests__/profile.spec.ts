@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { AVATAR_PRESETS, findAvatarPreset } from '../avatars.ts'
-import { BIO_MAX_LENGTH, displayName, NAME_MAX_LENGTH, profileUpdateSchema } from '../profile.ts'
+import { AVATAR_PRESETS } from '../avatars.ts'
+import { BIO_MAX_LENGTH, NAME_MAX_LENGTH, profileUpdateSchema } from '../profile.ts'
 
 function messages(value: unknown): string[] {
   const result = profileUpdateSchema.safeParse(value)
@@ -92,23 +92,10 @@ describe('profileUpdateSchema', () => {
   })
 })
 
-describe('displayName', () => {
-  it('uses the name when there is one, otherwise the username', () => {
-    expect(displayName({ name: 'Mara', username: 'fernwood' })).toBe('Mara')
-    expect(displayName({ name: null, username: 'fernwood' })).toBe('fernwood')
-  })
-})
-
 describe('AVATAR_PRESETS', () => {
   it('has 12 presets with unique ids and labels', () => {
     expect(AVATAR_PRESETS).toHaveLength(12)
     expect(new Set(AVATAR_PRESETS.map((preset) => preset.id)).size).toBe(12)
     expect(new Set(AVATAR_PRESETS.map((preset) => preset.label)).size).toBe(12)
-  })
-
-  it('finds a preset by id', () => {
-    expect(findAvatarPreset('fern-frond')?.label).toBe('Fern frond')
-    expect(findAvatarPreset('rose')).toBeUndefined()
-    expect(findAvatarPreset(null)).toBeUndefined()
   })
 })
