@@ -1,12 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, useTemplateRef } from 'vue'
 import { CircleAlert, LoaderCircle, Lock, Pencil, Plus, Trash2 } from '@lucide/vue'
-import {
-  plantDisplayName,
-  type CareLogEntry,
-  type CareLogEntryValues,
-  type Plant,
-} from '@leaf-node/shared'
+import type { CareLogEntry, CareLogEntryValues, Plant } from '@leaf-node/shared'
 import CareLogEntryForm from '@/components/plants/CareLogEntryForm.vue'
 import {
   AlertDialog,
@@ -45,7 +40,7 @@ import { CARE_TYPE_LABELS } from '@/lib/labels'
 const props = defineProps<{ plant: Plant }>()
 
 const plantId = computed(() => props.plant.id)
-const plantName = computed(() => plantDisplayName(props.plant))
+const plantName = computed(() => props.plant.displayName)
 const { entries, status, reload, add, save, remove: removeEntry } = useCareLog(plantId)
 
 /** An entry as buttons and dialogs name it, such as "Watering on March 14, 2025". */

@@ -8,7 +8,7 @@ export const PLANT_SEARCH_MAX_LENGTH = 100
 /**
  * The orders a collection can be shown in:
  * - `newest`: the plants added most recently first.
- * - `name`: A–Z by the name the app shows for each plant (see `plantDisplayName`).
+ * - `name`: A–Z by the name the app shows for each plant, its `displayName`.
  * - `genus`: A–Z by genus, then by name within each genus.
  */
 export const PLANT_SORTS = ['newest', 'name', 'genus'] as const

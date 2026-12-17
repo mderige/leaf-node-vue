@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { CircleAlert, SearchX } from '@lucide/vue'
-import { plantDisplayName, type Plant, type PlantSaveResponse } from '@leaf-node/shared'
+import type { Plant, PlantSaveResponse } from '@leaf-node/shared'
 import BackLink from '@/components/common/BackLink.vue'
 import EmptyState from '@/components/common/EmptyState.vue'
 import PageHeader from '@/components/common/PageHeader.vue'
@@ -40,7 +40,7 @@ function openRecord(saved: Plant) {
 
   <template v-if="plant">
     <PageHeader
-      :title="`Edit ${plantDisplayName(plant)}`"
+      :title="`Edit ${plant.displayName}`"
       subtitle="Change any detail. Only the species is required."
     />
     <!-- Keyed by plant, so the form starts again from the plant's values if it changes. -->

@@ -1,6 +1,6 @@
 import { z } from 'zod'
-import { growthStageSchema, plantDisplayName, type Plant } from './plants.ts'
-import { modelKeyForSpecies, modelKeySchema } from './greenhouseModels.ts'
+import { growthStageSchema } from './plants.ts'
+import { modelKeySchema } from './greenhouseModels.ts'
 import { cultivarSchema, speciesSummarySchema } from './species.ts'
 import { validationErrorsSchema } from './text.ts'
 
@@ -13,47 +13,6 @@ export const GREENHOUSE_SLOT_COUNT = 12
 
 /** A placed plant faces one of 8 directions, 45° apart: rotation steps 0 to 7. */
 export const ROTATION_STEP_COUNT = 8
-
-export type ShelfTier = 'top' | 'bottom'
-
-/** Each tier of the shelf holds 6 slots. */
-export const SLOTS_PER_TIER = 6
-
-/**
- * Where the slots are: one wooden shelf with a top and a bottom tier of 6, each numbered left to
- * right as seen from the room. The List view lays its cards out from this, and the 3D view places
- * its plants from it.
- */
-export const GREENHOUSE_SHELF: readonly { tier: ShelfTier; slotNumbers: readonly number[] }[] = [
-  { tier: 'top', slotNumbers: [1, 2, 3, 4, 5, 6] },
-  { tier: 'bottom', slotNumbers: [7, 8, 9, 10, 11, 12] },
-]
-
-/** Each slot's place on the shelf; `spot` counts 1 to 6 along its tier, left to right. */
-export interface GreenhouseSlotPlace {
-  slotNumber: number
-  tier: ShelfTier
-  spot: number
-}
-
-/** The 12 slots in number order, with where each one is. */
-export const GREENHOUSE_SLOTS: readonly GreenhouseSlotPlace[] = GREENHOUSE_SHELF.flatMap(
-  ({ tier, slotNumbers }) =>
-    slotNumbers.map((slotNumber, index) => ({ slotNumber, tier, spot: index + 1 })),
-)
-
-/** Where a slot is on the shelf, or undefined for a number that isn't a slot. */
-export function slotPlace(slotNumber: number): GreenhouseSlotPlace | undefined {
-  return GREENHOUSE_SLOTS.find((place) => place.slotNumber === slotNumber)
-}
-
-export const TIER_NAMES: Record<ShelfTier, string> = { top: 'Top shelf', bottom: 'Bottom shelf' }
-
-/** What a slot is called, such as "Top shelf, spot 4" or "Bottom shelf, spot 1". */
-export function slotName(slotNumber: number): string {
-  const place = slotPlace(slotNumber)
-  return place ? `${TIER_NAMES[place.tier]}, spot ${place.spot}` : `Slot ${slotNumber}`
-}
 
 // ---------------------------------------------------------------------------------------------
 // The layout: which plant is in which slot, and which way it faces
@@ -97,7 +56,7 @@ export const greenhouseLayoutSchema = z
       if (slots.has(entry.slotNumber)) {
         context.addIssue({
           code: 'custom',
-          message: `${slotName(entry.slotNumber)} can hold only one plant.`,
+          message: 'Each spot can hold only one plant.',
           path: [index, 'slotNumber'],
         })
       }
@@ -137,13 +96,13 @@ export type GreenhouseLayoutSave = z.infer<typeof greenhouseLayoutSaveSchema>
 /** A placed plant as the owner's greenhouse shows it. */
 export const greenhousePlantSchema = z.object({
   id: z.uuid(),
-  /** The plant's name by the app-wide rule (see `plantDisplayName`). */
+  /** The plant's name, the same as its `displayName` in the collection. */
   displayName: z.string(),
   species: speciesSummarySchema,
   cultivar: cultivarSchema.nullable(),
   growthStage: growthStageSchema.nullable(),
   coverPhotoUrl: z.string().min(1).nullable(),
-  /** Which plant model the greenhouse shows, worked out on the server from the species. */
+  /** Which plant model the greenhouse shows, the same as the plant's own `modelKey`. */
   modelKey: modelKeySchema,
 })
 export type GreenhousePlant = z.infer<typeof greenhousePlantSchema>
@@ -180,16 +139,3 @@ export const greenhouseSaveResponseSchema = z.discriminatedUnion('status', [
   z.object({ status: z.literal('version-conflict'), greenhouse: greenhouseSchema }),
 ])
 export type GreenhouseSaveResponse = z.infer<typeof greenhouseSaveResponseSchema>
-
-/** A plant from the collection as the greenhouse shows it, once placed. */
-export function toGreenhousePlant(plant: Plant): GreenhousePlant {
-  return {
-    id: plant.id,
-    displayName: plantDisplayName(plant),
-    species: plant.species,
-    cultivar: plant.cultivar,
-    growthStage: plant.growthStage,
-    coverPhotoUrl: plant.coverPhoto?.url ?? null,
-    modelKey: modelKeyForSpecies(plant.species),
-  }
-}

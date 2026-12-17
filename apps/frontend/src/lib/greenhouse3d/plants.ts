@@ -1,5 +1,6 @@
-import { GREENHOUSE_SLOTS, type GreenhouseSlot } from '@leaf-node/shared'
+import type { GreenhouseSlot } from '@leaf-node/shared'
 import { slotLabel } from '@/lib/greenhouseLabels'
+import { GREENHOUSE_SLOTS } from '@/lib/greenhouseShelf'
 
 /** A shelf slot as the 3D view's hidden list of slot buttons shows it. */
 export interface SlotButton {

@@ -3,14 +3,13 @@ import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
 import { ref } from 'vue'
 import { createPinia } from 'pinia'
 import { createMemoryHistory, createRouter } from 'vue-router'
-import {
-  toGreenhousePlant,
-  type Greenhouse,
-  type GreenhouseLayoutSave,
-  type GreenhouseSaveResponse,
-  type Photo,
-  type Plant,
-  type PlantListResponse,
+import type {
+  Greenhouse,
+  GreenhouseLayoutSave,
+  GreenhouseSaveResponse,
+  Photo,
+  Plant,
+  PlantListResponse,
 } from '@leaf-node/shared'
 import { samplePlant } from '@/__tests__/plantFixtures'
 import {
@@ -19,6 +18,7 @@ import {
   rememberView,
   type GreenhouseViewMode,
 } from '@/lib/greenhouse3d/view'
+import { toGreenhousePlant } from '@/stores/greenhouse'
 import GreenhouseView from '../GreenhouseView.vue'
 
 // The real greenhouse and collection stores, and the picker's plant list, with the API calls

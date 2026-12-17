@@ -1,14 +1,9 @@
 import { and, eq, isNotNull, isNull } from 'drizzle-orm'
 import type { z } from 'zod'
-import {
-  isReservedUsername,
-  usernameKey,
-  type Profile,
-  type profileUpdateSchema,
-  type TemperatureUnit,
-} from '@leaf-node/shared'
+import type { Profile, profileUpdateSchema, TemperatureUnit } from '@leaf-node/shared'
 import type { Database } from './db/client.ts'
 import { profiles, retiredUsernames, type ProfileRow } from './db/schema.ts'
+import { isReservedUsername, usernameKey } from './usernames.ts'
 
 /** A profile update once validated: trimmed, with cleared text as null. */
 export type ProfileChanges = z.output<typeof profileUpdateSchema>

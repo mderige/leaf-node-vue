@@ -28,7 +28,7 @@ This feature is the foundation for the rest of the app, since collections, green
 - Each collector chooses a username during setup.
 - Usernames are unique, ignoring letter case: "FernQueen" and "fernqueen" count as the same username.
 - A username is 3–30 characters long and uses only letters, numbers, underscores and hyphens.
-- Some usernames are reserved and cannot be chosen, such as "admin" and names that match the app's own pages.
+- Some usernames are reserved and cannot be chosen, such as "admin".
 - The username forms the collector's public profile link.
 - A username can't be changed once it has been chosen. The "Choose your username" screen makes this clear before the collector confirms.
 
@@ -105,7 +105,7 @@ Technical details gathered for this feature. Everything here is in the specifica
 **Usernames**
 - Allowed: 3–30 characters of letters, numbers, underscores and hyphens, defined once as a Zod rule in the shared package.
 - Uniqueness ignores letter case. The database enforces it with a unique index on the lowercased username, while the collector's own capitalisation is kept for display.
-- A reserved list in the shared package blocks names such as "admin" and every top-level route name.
+- A reserved list in the backend blocks names that could pass for part of the site, for Leaf Node itself or for its staff (such as "admin"), and placeholder-looking names such as "deleted". Profile links sit under `/collectors/`, so a username never clashes with one of the app's own pages, and page names aren't reserved.
 - When an account is deleted, its username is kept on a retired list, lowercased, with nothing else about the collector. Retired usernames are blocked in the same way as reserved names.
 - The "Choose your username" screen checks availability as the collector types. The server checks again on save.
 - Once set, a username can't be changed. The server refuses any attempt to change it.
@@ -253,7 +253,7 @@ Each step ends with something a person can use and test, and each is small enoug
 **Goal:** every collector has a valid, unique username before using the app.
 
 **Checklist**
-- [x] The username rules in the shared package: 3–30 characters of letters, numbers, underscores and hyphens, and the reserved names list, including the app's own page names.
+- [x] The username rules: 3–30 characters of letters, numbers, underscores and hyphens (in the shared package), and the reserved names list (in the backend).
 - [x] Case-insensitive uniqueness enforced by the database, with retired usernames blocked like reserved names.
 - [x] A required "Choose your username" screen after sign-up, with an availability check as the collector types, a final check on save, and a clear note that the username can't be changed later.
 - [x] The temperature unit defaulting from the browser's region on this screen.

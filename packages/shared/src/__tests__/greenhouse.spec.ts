@@ -1,16 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import {
-  GREENHOUSE_SHELF,
   GREENHOUSE_SLOT_COUNT,
-  GREENHOUSE_SLOTS,
   greenhouseLayoutSaveSchema,
   greenhouseLayoutSchema,
-  slotName,
-  slotPlace,
-  toGreenhousePlant,
+  ROTATION_STEP_COUNT,
 } from '../greenhouse.ts'
-import { modelKeyForSpecies } from '../greenhouseModels.ts'
-import type { Plant } from '../plants.ts'
 
 /** A plant id ending in the given number, such as plantId(3). */
 const plantId = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`
@@ -25,31 +19,10 @@ function messagesFor(value: unknown) {
   return result.success ? [] : result.error.issues.map((issue) => issue.message)
 }
 
-describe('the slot map', () => {
-  it('has 12 slots on one shelf: top tier 1–6 and bottom tier 7–12', () => {
+describe('the shelf', () => {
+  it('has 12 slots, and 8 directions a plant can face', () => {
     expect(GREENHOUSE_SLOT_COUNT).toBe(12)
-    expect(GREENHOUSE_SHELF).toEqual([
-      { tier: 'top', slotNumbers: [1, 2, 3, 4, 5, 6] },
-      { tier: 'bottom', slotNumbers: [7, 8, 9, 10, 11, 12] },
-    ])
-  })
-
-  it('lists every slot once, in number order, with its spot counted left to right', () => {
-    expect(GREENHOUSE_SLOTS.map((slot) => slot.slotNumber)).toEqual([
-      1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12,
-    ])
-    expect(GREENHOUSE_SLOTS[0]).toEqual({ slotNumber: 1, tier: 'top', spot: 1 })
-    expect(GREENHOUSE_SLOTS[5]).toEqual({ slotNumber: 6, tier: 'top', spot: 6 })
-    expect(GREENHOUSE_SLOTS[6]).toEqual({ slotNumber: 7, tier: 'bottom', spot: 1 })
-    expect(slotPlace(12)).toEqual({ slotNumber: 12, tier: 'bottom', spot: 6 })
-    expect(slotPlace(13)).toBeUndefined()
-  })
-
-  it('names each slot by its tier and spot', () => {
-    expect(slotName(1)).toBe('Top shelf, spot 1')
-    expect(slotName(4)).toBe('Top shelf, spot 4')
-    expect(slotName(7)).toBe('Bottom shelf, spot 1')
-    expect(slotName(12)).toBe('Bottom shelf, spot 6')
+    expect(ROTATION_STEP_COUNT).toBe(8)
   })
 })
 
@@ -61,8 +34,12 @@ describe('greenhouseLayoutSchema', () => {
   })
 
   it('refuses two plants in the same slot', () => {
-    expect(messagesFor([entry(3, 1), entry(3, 2)])).toEqual([
-      'Top shelf, spot 3 can hold only one plant.',
+    const result = greenhouseLayoutSchema.safeParse([entry(3, 1), entry(3, 2)])
+    expect(result.error?.issues).toEqual([
+      expect.objectContaining({
+        message: 'Each spot can hold only one plant.',
+        path: [1, 'slotNumber'],
+      }),
     ])
   })
 
@@ -104,54 +81,4 @@ describe('greenhouseLayoutSaveSchema', () => {
     expect(greenhouseLayoutSaveSchema.safeParse({ slots: [] }).success).toBe(false)
     expect(greenhouseLayoutSaveSchema.safeParse({ version: -1, slots: [] }).success).toBe(false)
   })
-})
-
-describe('toGreenhousePlant', () => {
-  it('names the plant by the app-wide rule and takes its cover photo', () => {
-    const plant = {
-      id: plantId(1),
-      species: {
-        id: plantId(90),
-        genus: 'Monstera',
-        speciesName: 'deliciosa',
-        botanicalName: 'Monstera deliciosa',
-        commonName: 'Monstera',
-        growthHabit: 'climbing',
-      },
-      cultivar: { id: plantId(91), name: 'Thai Constellation' },
-      nickname: null,
-      growthStage: 'juvenile',
-      coverPhoto: { id: plantId(92), url: '/api/photos/cover' },
-    } as Plant
-
-    expect(toGreenhousePlant(plant)).toEqual({
-      id: plantId(1),
-      displayName: "Monstera 'Thai Constellation'",
-      species: plant.species,
-      cultivar: plant.cultivar,
-      growthStage: 'juvenile',
-      coverPhotoUrl: '/api/photos/cover',
-      modelKey: 'climbing',
-    })
-    expect(toGreenhousePlant({ ...plant, coverPhoto: null }).coverPhotoUrl).toBeNull()
-  })
-})
-
-describe('modelKeyForSpecies', () => {
-  it.each([
-    ['upright', 'upright'],
-    ['trailing', 'trailing'],
-    ['climbing', 'climbing'],
-    ['rosette', 'rosette'],
-    ['clumping', 'clumping'],
-  ] as const)('gives the %s habit the %s model', (growthHabit, modelKey) => {
-    expect(modelKeyForSpecies({ growthHabit })).toBe(modelKey)
-  })
-
-  it('gives a species with no growth habit the default sprout', () => {
-    expect(modelKeyForSpecies({ growthHabit: null })).toBe('default')
-  })
-
-  // Custom species names don't exist yet (Personal Collection Step 6). When they do, add a test
-  // that a species whose custom name is pending review gets the default sprout, whatever its habit.
 })

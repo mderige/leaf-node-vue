@@ -1,4 +1,4 @@
-import { slotName } from '@leaf-node/shared'
+import { slotName } from '@/lib/greenhouseShelf'
 
 /** A slot's name inside a sentence, such as "top shelf, spot 4". */
 export function slotNameInSentence(slotNumber: number): string {

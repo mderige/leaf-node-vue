@@ -1,10 +1,6 @@
 import { z } from 'zod'
-import {
-  cultivarSchema,
-  speciesSummarySchema,
-  type Cultivar,
-  type SpeciesSummary,
-} from './species.ts'
+import { cultivarSchema, speciesSummarySchema } from './species.ts'
+import { modelKeySchema } from './greenhouseModels.ts'
 import { coverPhotoSchema } from './photos.ts'
 import {
   optionalLine,
@@ -160,6 +156,12 @@ export type PlantUpdate = z.input<typeof plantUpdateSchema>
  */
 export const plantSchema = z.object({
   id: z.uuid(),
+  /**
+   * The name shown for the plant everywhere in the app: its nickname if it has one, otherwise the
+   * species' common name, plus the cultivar in single quotes if set, such as
+   * "Monstera 'Thai Constellation'".
+   */
+  displayName: z.string(),
   species: speciesSummarySchema,
   cultivar: cultivarSchema.nullable(),
   nickname: z.string().nullable(),
@@ -174,6 +176,8 @@ export const plantSchema = z.object({
   notes: z.string().nullable(),
   /** The first of the plant's photos, shown wherever the plant appears in a list. */
   coverPhoto: coverPhotoSchema.nullable(),
+  /** Which plant model the greenhouse shows for it, worked out from its species. */
+  modelKey: modelKeySchema,
   createdAt: z.iso.datetime(),
   updatedAt: z.iso.datetime(),
 })
@@ -211,22 +215,3 @@ export const plantDeleteResponseSchema = z.discriminatedUnion('status', [
   notFound,
 ])
 export type PlantDeleteResponse = z.infer<typeof plantDeleteResponseSchema>
-
-// ---------------------------------------------------------------------------------------------
-// Display
-// ---------------------------------------------------------------------------------------------
-
-/**
- * The name shown for a plant everywhere in the app: its nickname if it has one, otherwise the
- * species' common name, plus the cultivar in single quotes if set, such as
- * "Monstera 'Thai Constellation'".
- */
-export function plantDisplayName(plant: {
-  nickname: string | null
-  species: Pick<SpeciesSummary, 'commonName'>
-  cultivar: Pick<Cultivar, 'name'> | null
-}): string {
-  if (plant.nickname) return plant.nickname
-  const { commonName } = plant.species
-  return plant.cultivar ? `${commonName} '${plant.cultivar.name}'` : commonName
-}

@@ -8,7 +8,6 @@ import {
   NOTES_MAX_LENGTH,
   PRICE_MAX_CENTS,
   plantCreateSchema,
-  plantDisplayName,
   plantUpdateSchema,
   VARIEGATION_LEVELS,
   VARIEGATION_NOTE_MAX_LENGTH,
@@ -226,29 +225,5 @@ describe('isPlainDate', () => {
     expect(isPlainDate('2024-02-29')).toBe(true)
     expect(isPlainDate('2023-02-29')).toBe(false)
     expect(isPlainDate('2025-04-31')).toBe(false)
-  })
-})
-
-describe('plantDisplayName', () => {
-  const species = { commonName: 'Monstera' }
-
-  it('uses the nickname when there is one', () => {
-    expect(
-      plantDisplayName({
-        nickname: 'Big Swiss',
-        species,
-        cultivar: { name: 'Thai Constellation' },
-      }),
-    ).toBe('Big Swiss')
-  })
-
-  it('otherwise uses the common name and the cultivar in single quotes', () => {
-    expect(
-      plantDisplayName({ nickname: null, species, cultivar: { name: 'Thai Constellation' } }),
-    ).toBe("Monstera 'Thai Constellation'")
-  })
-
-  it('uses the common name alone without a cultivar', () => {
-    expect(plantDisplayName({ nickname: null, species, cultivar: null })).toBe('Monstera')
   })
 })

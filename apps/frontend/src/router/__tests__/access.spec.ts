@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { RESERVED_USERNAMES, type MeResponse, type Profile } from '@leaf-node/shared'
+import type { MeResponse, Profile } from '@leaf-node/shared'
 import router from '@/router'
 import { continueTo, decideAccess } from '../access'
 
@@ -139,30 +139,6 @@ describe('decideAccess', () => {
       name: 'sign-in',
       query: { redirect_url: '/collection?sort=newest' },
     })
-  })
-})
-
-describe('reserved usernames', () => {
-  // The first segment of every path in the router, such as "collectors" in
-  // /collectors/:username/greenhouse. Parameters and the catch-all aren't names.
-  const topLevelNames = new Set(
-    router
-      .getRoutes()
-      .map((record) => record.path.split('/')[1] ?? '')
-      .filter((segment) => segment !== '' && !segment.startsWith(':')),
-  )
-
-  it('finds the router’s top-level paths', () => {
-    expect(topLevelNames).toContain('discover')
-    expect(topLevelNames).toContain('choose-username')
-  })
-
-  it.each([...topLevelNames])('reserves the top-level path /%s', (name) => {
-    expect(RESERVED_USERNAMES).toContain(name)
-  })
-
-  it('reserves admin', () => {
-    expect(RESERVED_USERNAMES).toContain('admin')
   })
 })
 

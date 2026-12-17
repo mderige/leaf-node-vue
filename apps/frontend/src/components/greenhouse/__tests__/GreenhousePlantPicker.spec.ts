@@ -1,12 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
 import { createMemoryHistory, createRouter } from 'vue-router'
-import {
-  plantDisplayName,
-  type Plant,
-  type PlantListQuery,
-  type PlantListResponse,
-} from '@leaf-node/shared'
+import type { Plant, PlantListQuery, PlantListResponse } from '@leaf-node/shared'
 import { pinkPrincessSpecies, samplePlant } from '@/__tests__/plantFixtures'
 import { PLANT_SEARCH_DELAY_MS } from '@/composables/usePlantList'
 import GreenhousePlantPicker from '../GreenhousePlantPicker.vue'
@@ -88,9 +83,7 @@ beforeEach(() => {
   // A server that finds plants whose name has the search text in it.
   fetchPlants.mockImplementation(async ({ q }) =>
     found(
-      q
-        ? collection.filter((plant) => plantDisplayName(plant).toLowerCase().includes(q))
-        : collection,
+      q ? collection.filter((plant) => plant.displayName.toLowerCase().includes(q)) : collection,
     ),
   )
 })

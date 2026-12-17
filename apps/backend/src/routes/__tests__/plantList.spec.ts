@@ -1,7 +1,7 @@
 import request from 'supertest'
 import { and, eq } from 'drizzle-orm'
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import { GROWTH_STAGES, plantDisplayName, type Plant, type PlantSort } from '@leaf-node/shared'
+import { GROWTH_STAGES, type Plant, type PlantSort } from '@leaf-node/shared'
 import { cultivars, species } from '../../db/schema.ts'
 import { PLANT_PAGE_SIZE } from '../../plants.ts'
 import { seedSpecies } from '../../seed/seedSpecies.ts'
@@ -73,7 +73,7 @@ const list = (query: Record<string, string> = {}, who = 'user_fern') =>
   as(who, request(app).get('/api/plants').query(query))
 const summary = (who = 'user_fern') => as(who, request(app).get('/api/plants/summary'))
 
-const namesOf = (plants: Plant[]) => plants.map(plantDisplayName)
+const namesOf = (plants: Plant[]) => plants.map((plant) => plant.displayName)
 const idsOf = (plants: { id: string }[]) => plants.map((plant) => plant.id)
 
 /** Every plant the list shows for the query, following "Load more" until there are no more. */
@@ -110,8 +110,7 @@ function mixedCollection() {
 
 const compareText = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0)
 const byName = (a: Plant, b: Plant) =>
-  compareText(plantDisplayName(a).toLowerCase(), plantDisplayName(b).toLowerCase()) ||
-  compareText(a.id, b.id)
+  compareText(a.displayName.toLowerCase(), b.displayName.toLowerCase()) || compareText(a.id, b.id)
 const byGenus = (a: Plant, b: Plant) =>
   compareText(a.species.genus.toLowerCase(), b.species.genus.toLowerCase()) || byName(a, b)
 
@@ -170,7 +169,7 @@ describe('GET /api/plants', () => {
     ])
 
     const plants: Plant[] = (await list({ sort: 'genus' })).body.plants
-    expect(plants.map((plant) => [plant.species.genus, plantDisplayName(plant)])).toEqual([
+    expect(plants.map((plant) => [plant.species.genus, plant.displayName])).toEqual([
       ['Anthurium', 'Queen Anthurium'],
       ['Epipremnum', 'Pothos'],
       ['Monstera', 'Albo'],

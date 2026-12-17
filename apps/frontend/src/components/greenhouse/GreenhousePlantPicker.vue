@@ -2,7 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import { watchDebounced } from '@vueuse/core'
 import { CircleAlert, MoveRight, Plus, Search, Sprout } from '@lucide/vue'
-import { PLANT_SEARCH_MAX_LENGTH, plantDisplayName, type Plant } from '@leaf-node/shared'
+import { PLANT_SEARCH_MAX_LENGTH, type Plant } from '@leaf-node/shared'
 import PlantPhotoImage from '@/components/plants/PlantPhotoImage.vue'
 import { Button } from '@/components/ui/button'
 import {
@@ -70,7 +70,7 @@ const options = computed(() =>
     const placedSlot = props.placedIn.get(plant.id)
     return {
       plant,
-      name: plantDisplayName(plant),
+      name: plant.displayName,
       placedNote: placedSlot === undefined ? null : alreadyPlacedLabel(placedSlot),
     }
   }),

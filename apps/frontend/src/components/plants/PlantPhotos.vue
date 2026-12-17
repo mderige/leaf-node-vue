@@ -2,7 +2,7 @@
 import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
 import { VueDraggable } from 'vue-draggable-plus'
 import { CircleAlert, ImagePlus, Images, LoaderCircle, RotateCw, X } from '@lucide/vue'
-import { PHOTO_LIMIT_PER_PLANT, plantDisplayName, type Photo, type Plant } from '@leaf-node/shared'
+import { PHOTO_LIMIT_PER_PLANT, type Photo, type Plant } from '@leaf-node/shared'
 import PlantPhotoImage from '@/components/plants/PlantPhotoImage.vue'
 import PlantPhotoTile from '@/components/plants/PlantPhotoTile.vue'
 import {
@@ -43,7 +43,7 @@ const props = defineProps<{ plant: Plant }>()
 
 const collection = useCollectionStore()
 const plantId = computed(() => props.plant.id)
-const plantName = computed(() => plantDisplayName(props.plant))
+const plantName = computed(() => props.plant.displayName)
 
 const photos = computed((): Photo[] =>
   collection.photos?.plantId === plantId.value ? collection.photos.photos : [],

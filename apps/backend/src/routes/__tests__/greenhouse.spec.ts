@@ -173,7 +173,7 @@ describe('GET /api/greenhouse', () => {
       ['Pothos', 'trailing'],
     ])
     // A species with no growth habit gets the default sprout, but the database requires a habit,
-    // so that's covered by modelKeyForSpecies's own tests in the shared package. Custom species
+    // so that's covered by modelKeyForSpecies's own tests. Custom species
     // names pending review (added by Administration) get the default too: test that here when
     // they exist.
   })
@@ -243,9 +243,7 @@ describe('PUT /api/greenhouse/layout', () => {
 
       expect(response.status).toBe(400)
       expect(response.body.status).toBe('invalid')
-      expect(response.body.errors.fieldErrors.slots).toContain(
-        'Top shelf, spot 1 can hold only one plant.',
-      )
+      expect(response.body.errors.fieldErrors.slots).toContain('Each spot can hold only one plant.')
       const greenhouse = (await get()).body
       expect(greenhouse.version).toBe(1)
       expect(layoutOf(greenhouse)).toEqual([[6, 'Fern', 0]])

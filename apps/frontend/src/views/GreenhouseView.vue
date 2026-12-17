@@ -2,7 +2,7 @@
 import { computed, nextTick, onMounted, onUnmounted, ref, useTemplateRef, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { Box, Check, CircleAlert, Info, LayoutGrid, List, LoaderCircle, X } from '@lucide/vue'
-import { toGreenhousePlant, type Plant } from '@leaf-node/shared'
+import type { Plant } from '@leaf-node/shared'
 import Greenhouse3dView from '@/components/greenhouse/Greenhouse3dView.vue'
 import GreenhouseEmptyPrompt from '@/components/greenhouse/GreenhouseEmptyPrompt.vue'
 import GreenhousePlantPanel from '@/components/greenhouse/GreenhousePlantPanel.vue'
@@ -13,7 +13,7 @@ import { Button } from '@/components/ui/button'
 import { useGreenhouseView } from '@/composables/useGreenhouseView'
 import { useUnsavedChangesWarning } from '@/composables/useUnsavedChangesWarning'
 import { slotNameInSentence } from '@/lib/greenhouseLabels'
-import { useGreenhouseStore, type RotationDirection } from '@/stores/greenhouse'
+import { toGreenhousePlant, useGreenhouseStore, type RotationDirection } from '@/stores/greenhouse'
 
 const greenhouse = useGreenhouseStore()
 const route = useRoute()

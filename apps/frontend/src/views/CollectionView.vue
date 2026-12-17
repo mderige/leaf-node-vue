@@ -8,7 +8,6 @@ import {
   growthStageSchema,
   PLANT_SEARCH_MAX_LENGTH,
   PLANT_SORTS,
-  plantDisplayName,
   plantSortSchema,
   type CollectionSummary,
 } from '@leaf-node/shared'
@@ -248,7 +247,7 @@ async function showMore() {
             <PlantPhotoImage
               v-if="plant.coverPhoto"
               :src="plant.coverPhoto.url"
-              :alt="coverAltText(plantDisplayName(plant))"
+              :alt="coverAltText(plant.displayName)"
               loading="lazy"
               class="size-14 shrink-0 rounded-md bg-muted object-cover"
             />
@@ -260,7 +259,7 @@ async function showMore() {
               <Sprout class="size-5" aria-hidden="true" />
             </span>
             <span class="min-w-0">
-              <span class="block truncate font-medium text-ink">{{ plantDisplayName(plant) }}</span>
+              <span class="block truncate font-medium text-ink">{{ plant.displayName }}</span>
               <span class="block truncate text-sm text-muted-foreground">
                 <span class="italic">{{ plant.species.botanicalName }}</span>
               </span>

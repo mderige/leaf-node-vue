@@ -7,6 +7,7 @@ import {
   type GreenhouseLayoutEntry,
   type GreenhousePlant,
   type GreenhouseSlot,
+  type Plant,
 } from '@leaf-node/shared'
 import { fetchGreenhouse, putGreenhouseLayout } from '@/api/greenhouse'
 
@@ -15,6 +16,19 @@ export type GreenhouseSaveOutcome = 'saved' | 'version-conflict' | 'invalid'
 
 /** Which way to turn a plant: left is anticlockwise seen from above, right is clockwise. */
 export type RotationDirection = 'left' | 'right'
+
+/** A plant from the collection as the greenhouse shows it, to place it from the picker. */
+export function toGreenhousePlant(plant: Plant): GreenhousePlant {
+  return {
+    id: plant.id,
+    displayName: plant.displayName,
+    species: plant.species,
+    cultivar: plant.cultivar,
+    growthStage: plant.growthStage,
+    coverPhotoUrl: plant.coverPhoto?.url ?? null,
+    modelKey: plant.modelKey,
+  }
+}
 
 /** The parts of a layout the server saves, in slot order, for comparing two layouts. */
 function layoutKey(slots: readonly GreenhouseSlot[]): string {
