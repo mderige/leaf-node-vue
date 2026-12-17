@@ -1,9 +1,10 @@
 import { and, asc, eq, inArray, sql } from 'drizzle-orm'
-import {
-  toGreenhousePlant,
-  type Greenhouse,
-  type GreenhouseLayoutSave,
-  type GreenhouseSaveResponse,
+import type {
+  Greenhouse,
+  GreenhouseLayoutSave,
+  GreenhousePlant,
+  GreenhouseSaveResponse,
+  Plant,
 } from '@leaf-node/shared'
 import type { Database } from './db/client.ts'
 import {
@@ -38,6 +39,19 @@ export async function ensureGreenhouse(db: Database, profileId: string): Promise
     .limit(1)
   if (!row) throw new Error('The greenhouse could not be read back')
   return row
+}
+
+/** A plant from the collection as the owner's greenhouse shows it. */
+function toGreenhousePlant(plant: Plant): GreenhousePlant {
+  return {
+    id: plant.id,
+    displayName: plant.displayName,
+    species: plant.species,
+    cultivar: plant.cultivar,
+    growthStage: plant.growthStage,
+    coverPhotoUrl: plant.coverPhoto?.url ?? null,
+    modelKey: plant.modelKey,
+  }
 }
 
 /**

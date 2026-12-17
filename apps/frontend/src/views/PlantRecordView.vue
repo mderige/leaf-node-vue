@@ -2,7 +2,7 @@
 import { computed, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { CircleAlert, LoaderCircle, Lock, Pencil, SearchX, Trash2 } from '@lucide/vue'
-import { plantDisplayName, type Plant } from '@leaf-node/shared'
+import type { Plant } from '@leaf-node/shared'
 import BackLink from '@/components/common/BackLink.vue'
 import EmptyState from '@/components/common/EmptyState.vue'
 import PageHeader from '@/components/common/PageHeader.vue'
@@ -33,7 +33,7 @@ const collection = useCollectionStore()
 const plantId = computed(() => String(route.params.id))
 const { plant, status, reload } = usePlant(plantId)
 
-const name = computed(() => (plant.value ? plantDisplayName(plant.value) : ''))
+const name = computed(() => plant.value?.displayName ?? '')
 
 type Detail = { term: string; value: string | null; italic?: boolean; multiline?: boolean }
 

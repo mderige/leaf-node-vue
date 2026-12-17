@@ -144,7 +144,7 @@ Technical details gathered for this feature. Everything here is in the specifica
   - care-log notes: up to 500 characters;
   - node count: 0–999;
   - prices: $0–$100,000.
-- Display name: the nickname, or else the species' common name plus the cultivar in single quotes.
+- Display name: the nickname, or else the species' common name plus the cultivar in single quotes. The API works it out and sends it with every plant.
 - Growth stage is one of a fixed set: Cutting, Rooted cutting, Juvenile, Mature.
 - Node count is a whole number. Variegation is one of None, Light, Medium, Heavy, Unstable, with an optional note.
 - Care-log types are a fixed set: Watering, Feeding, Repotting, Pruning, Pest treatment, and Other. A note is required for Other.

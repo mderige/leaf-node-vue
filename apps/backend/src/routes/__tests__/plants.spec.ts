@@ -106,6 +106,7 @@ describe('POST /api/plants', () => {
       plant: {
         ...plantDetails,
         id: expect.any(String),
+        displayName: 'Big Swiss',
         species: {
           id: ids.monstera,
           genus: 'Monstera',
@@ -116,6 +117,7 @@ describe('POST /api/plants', () => {
         },
         cultivar: { id: ids.thai, name: 'Thai Constellation' },
         coverPhoto: null,
+        modelKey: 'climbing',
         createdAt: expect.any(String),
         updatedAt: expect.any(String),
       },
@@ -135,6 +137,7 @@ describe('POST /api/plants', () => {
 
     expect(response.status).toBe(201)
     expect(response.body.plant).toMatchObject({
+      displayName: 'Pothos',
       species: { commonName: 'Pothos' },
       cultivar: null,
       nickname: null,
@@ -234,6 +237,7 @@ describe('PATCH /api/plants/:id', () => {
       ...plantDetails,
       cultivar: { name: 'Thai Constellation' },
       nickname: 'Swiss Miss',
+      displayName: 'Swiss Miss',
       nodeCount: 9,
     })
     expect((await api.get(created.id)).body.plant).toEqual(response.body.plant)

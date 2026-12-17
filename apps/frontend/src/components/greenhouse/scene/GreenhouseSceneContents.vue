@@ -3,7 +3,7 @@ import { computed, nextTick, onUnmounted, shallowReactive, useTemplateRef, watch
 import { useTres } from '@tresjs/core'
 import { OrbitControls } from '@tresjs/cientos'
 import { usePreferredReducedMotion } from '@vueuse/core'
-import { GREENHOUSE_SLOTS, type GreenhouseSlot, type ModelKey } from '@leaf-node/shared'
+import type { GreenhouseSlot, ModelKey } from '@leaf-node/shared'
 import {
   CAMERA_FOV,
   CAMERA_LIMITS,
@@ -13,6 +13,7 @@ import {
   DEFAULT_CAMERA_VIEW,
 } from '@/lib/greenhouse3d/camera'
 import { modelKeysInLayout } from '@/lib/greenhouse3d/modelFiles'
+import { GREENHOUSE_SLOTS } from '@/lib/greenhouseShelf'
 import EmptySlotMarker from './EmptySlotMarker.vue'
 import GreenhouseRoom from './GreenhouseRoom.vue'
 import { createModelLibrary, type LoadedModel } from './modelLibrary'

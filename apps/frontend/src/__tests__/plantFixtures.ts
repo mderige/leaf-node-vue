@@ -26,13 +26,19 @@ export const pinkPrincessSpecies: SpeciesSummary = {
   growthHabit: 'climbing',
 }
 
-/** A plant with only its species recorded; pass any other fields to fill them in. */
+/**
+ * A plant with only its species recorded; pass any other fields to fill them in. Its name and
+ * model follow from them as the API works them out, unless given.
+ */
 export function samplePlant(fields: Partial<Plant> = {}): Plant {
+  const { species = monstera, cultivar = null, nickname = null } = fields
   return {
     id: '0b6c2f0e-5a4b-4d43-8a8e-0a8f6a1b2c01',
-    species: monstera,
-    cultivar: null,
-    nickname: null,
+    displayName:
+      nickname ?? (cultivar ? `${species.commonName} '${cultivar.name}'` : species.commonName),
+    species,
+    cultivar,
+    nickname,
     growthStage: null,
     nodeCount: null,
     variegation: null,
@@ -43,6 +49,7 @@ export function samplePlant(fields: Partial<Plant> = {}): Plant {
     estimatedValueCents: null,
     notes: null,
     coverPhoto: null,
+    modelKey: species.growthHabit,
     createdAt: '2026-03-14T10:00:00.000Z',
     updatedAt: '2026-03-14T10:00:00.000Z',
     ...fields,

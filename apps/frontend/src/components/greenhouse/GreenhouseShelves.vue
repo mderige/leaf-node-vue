@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { GREENHOUSE_SHELF, TIER_NAMES, type GreenhouseSlot } from '@leaf-node/shared'
+import type { GreenhouseSlot } from '@leaf-node/shared'
+import { GREENHOUSE_SHELF, TIER_NAMES } from '@/lib/greenhouseShelf'
 import GreenhouseSlotCard from './GreenhouseSlotCard.vue'
 
 /**

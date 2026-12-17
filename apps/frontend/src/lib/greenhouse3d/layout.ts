@@ -1,4 +1,5 @@
-import { GREENHOUSE_SLOTS, ROTATION_STEP_COUNT, SLOTS_PER_TIER } from '@leaf-node/shared'
+import { ROTATION_STEP_COUNT } from '@leaf-node/shared'
+import { GREENHOUSE_SLOTS, SLOTS_PER_TIER } from '@/lib/greenhouseShelf'
 
 /**
  * The 3D greenhouse's fixed measurements and slot positions, in metres: a cozy house sunroom with
@@ -73,7 +74,7 @@ export const TIER_CLEAR_HEIGHT = {
 
 /**
  * Where each slot's plant stands: on the top of its board, in the middle of the board's depth.
- * Follows the shared slot map: top tier 1–6 and bottom tier 7–12, left to right.
+ * Follows the slot map (`greenhouseShelf.ts`): top tier 1–6 and bottom tier 7–12, left to right.
  */
 export const SLOT_POSITIONS: ReadonlyMap<number, Vec3> = new Map(
   GREENHOUSE_SLOTS.map(({ slotNumber, tier, spot }): [number, Vec3] => {

@@ -3,11 +3,15 @@ import { alias } from 'drizzle-orm/pg-core'
 import type { z } from 'zod'
 import type {
   CollectionSummary,
+  Cultivar,
+  GrowthHabit,
+  ModelKey,
   Plant,
   PlantCreateValues,
   plantListQuerySchema,
   PlantSort,
   plantUpdateSchema,
+  SpeciesSummary,
 } from '@leaf-node/shared'
 import type { Database } from './db/client.ts'
 import { cultivars, plantPhotos, plants, species, type PlantRow } from './db/schema.ts'
@@ -24,6 +28,41 @@ export type PlantChanges = z.output<typeof plantUpdateSchema>
 
 /** A page of the list as asked for, checked, with the default sort filled in. */
 export type PlantListOptions = z.output<typeof plantListQuerySchema>
+
+/**
+ * The name shown for a plant everywhere in the app: its nickname if it has one, otherwise the
+ * species' common name, plus the cultivar in single quotes if set, such as
+ * "Monstera 'Thai Constellation'". The list's name order (`sortName`) follows the same rule.
+ */
+export function plantDisplayName(plant: {
+  nickname: string | null
+  species: Pick<SpeciesSummary, 'commonName'>
+  cultivar: Pick<Cultivar, 'name'> | null
+}): string {
+  if (plant.nickname) return plant.nickname
+  const { commonName } = plant.species
+  return plant.cultivar ? `${commonName} '${plant.cultivar.name}'` : commonName
+}
+
+const MODEL_FOR_HABIT: Record<GrowthHabit, ModelKey> = {
+  upright: 'upright',
+  trailing: 'trailing',
+  climbing: 'climbing',
+  rosette: 'rosette',
+  clumping: 'clumping',
+}
+
+/**
+ * The greenhouse model for a plant of this species: the one for its growth habit, or the default
+ * sprout when it has none.
+ *
+ * Custom species names (Personal Collection Step 6) don't exist yet. When they do, a species
+ * whose custom name is pending review must get 'default' here, even if a habit is set, so add
+ * that check first: `if (species.status === 'pending') return 'default'`.
+ */
+export function modelKeyForSpecies(species: { growthHabit: GrowthHabit | null }): ModelKey {
+  return species.growthHabit ? MODEL_FOR_HABIT[species.growthHabit] : 'default'
+}
 
 /**
  * A plant with its species, cultivar and cover photo, which every plant response needs. The
@@ -52,6 +91,7 @@ function toPlantResponse(
 ): Plant {
   return {
     id: plant.id,
+    displayName: plantDisplayName({ nickname: plant.nickname, species, cultivar }),
     species,
     cultivar,
     nickname: plant.nickname,
@@ -68,6 +108,7 @@ function toPlantResponse(
       id: cover.id,
       url: storage.viewLink({ ...cover, plantId: plant.id }),
     },
+    modelKey: modelKeyForSpecies(species),
     createdAt: plant.createdAt.toISOString(),
     updatedAt: plant.updatedAt.toISOString(),
   }
@@ -97,7 +138,7 @@ type SortColumns = {
 
 /**
  * The name the app shows for a plant, lowercased for sorting. It must build the name exactly as
- * `plantDisplayName` does: the nickname, or else the common name plus the cultivar in single
+ * `plantDisplayName` does, in SQL: the nickname, or else the common name plus the cultivar in single
  * quotes. (In SQL, '' within quotes is one single quote, so ' ''' is a space and a quote.)
  */
 function sortName({ plant, species, cultivar }: SortColumns): SQL {

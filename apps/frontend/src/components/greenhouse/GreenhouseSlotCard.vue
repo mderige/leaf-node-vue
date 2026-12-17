@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { Plus, Sprout, X } from '@lucide/vue'
-import { slotPlace, type GreenhouseSlot } from '@leaf-node/shared'
+import type { GreenhouseSlot } from '@leaf-node/shared'
 import PlantPhotoImage from '@/components/plants/PlantPhotoImage.vue'
 import { coverAltText } from '@/lib/photoAltText'
 import { slotLabel, slotNameInSentence } from '@/lib/greenhouseLabels'
+import { slotPlace } from '@/lib/greenhouseShelf'
 
 /**
  * One shelf slot in the List view. Outside Edit layout, a placed plant is a button that opens its
