@@ -47,7 +47,6 @@ describe('GET /api/species?q=…', () => {
       speciesName: 'deliciosa',
       botanicalName: 'Monstera deliciosa',
       commonName: 'Monstera',
-      growthHabit: 'climbing',
     })
   })
 

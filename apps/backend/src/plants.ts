@@ -4,7 +4,6 @@ import type { z } from 'zod'
 import type {
   CollectionSummary,
   Cultivar,
-  GrowthHabit,
   ModelKey,
   Plant,
   PlantCreateValues,
@@ -14,7 +13,14 @@ import type {
   SpeciesSummary,
 } from '@leaf-node/shared'
 import type { Database } from './db/client.ts'
-import { cultivars, plantPhotos, plants, species, type PlantRow } from './db/schema.ts'
+import {
+  cultivars,
+  plantPhotos,
+  plants,
+  species,
+  type GrowthHabit,
+  type PlantRow,
+} from './db/schema.ts'
 import { fuzzyMatch, withFuzzySearch } from './fuzzySearch.ts'
 import { deletePhotoFilesOfPlants } from './photos.ts'
 import type { PhotoStorage } from './photoStorage/photoStorage.ts'
@@ -65,14 +71,15 @@ export function modelKeyForSpecies(species: { growthHabit: GrowthHabit | null })
 }
 
 /**
- * A plant with its species, cultivar and cover photo, which every plant response needs. The
- * cover is the photo in position 0.
+ * A plant with its species, cultivar and cover photo, which every plant response needs, and the
+ * species' growth habit, which picks its model. The cover is the photo in position 0.
  */
 function selectPlants(db: Database) {
   return db
     .select({
       plant: plants,
       species: speciesSummaryColumns,
+      growthHabit: species.growthHabit,
       cultivar: { id: cultivars.id, name: cultivars.name },
       cover: { id: plantPhotos.id, storageKey: plantPhotos.storageKey },
     })
@@ -86,7 +93,7 @@ type PlantWithNames = Awaited<ReturnType<ReturnType<typeof selectPlants>['execut
 
 /** The plant as the API returns it to its owner. The owner's profile id stays on the server. */
 function toPlantResponse(
-  { plant, species, cultivar, cover }: PlantWithNames,
+  { plant, species, growthHabit, cultivar, cover }: PlantWithNames,
   storage: PhotoStorage,
 ): Plant {
   return {
@@ -108,7 +115,7 @@ function toPlantResponse(
       id: cover.id,
       url: storage.viewLink({ ...cover, plantId: plant.id }),
     },
-    modelKey: modelKeyForSpecies(species),
+    modelKey: modelKeyForSpecies({ growthHabit }),
     createdAt: plant.createdAt.toISOString(),
     updatedAt: plant.updatedAt.toISOString(),
   }

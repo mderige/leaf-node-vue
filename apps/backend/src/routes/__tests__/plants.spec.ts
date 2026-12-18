@@ -113,7 +113,6 @@ describe('POST /api/plants', () => {
           speciesName: 'deliciosa',
           botanicalName: 'Monstera deliciosa',
           commonName: 'Monstera',
-          growthHabit: 'climbing',
         },
         cultivar: { id: ids.thai, name: 'Thai Constellation' },
         coverPhoto: null,

@@ -7,14 +7,16 @@ import { escapeLike, fuzzyMatch, withFuzzySearch } from './fuzzySearch.ts'
 /** The most species a search returns. */
 export const SPECIES_SEARCH_LIMIT = 10
 
-/** The columns of a species that searches and plants show. */
+/**
+ * The columns of a species that searches and plants show. The growth habit isn't one: the API
+ * sends each plant's model key instead (`modelKeyForSpecies`).
+ */
 export const speciesSummaryColumns = {
   id: species.id,
   genus: species.genus,
   speciesName: species.speciesName,
   botanicalName: species.botanicalName,
   commonName: species.commonName,
-  growthHabit: species.growthHabit,
 }
 
 /**

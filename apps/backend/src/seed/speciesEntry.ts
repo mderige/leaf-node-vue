@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { growthHabitSchema } from '@leaf-node/shared'
+import { GROWTH_HABITS } from '../db/schema.ts'
 
 /**
  * Lowest and highest plausible values for each care range, in its storage unit. Air temperature
@@ -61,7 +61,7 @@ export const speciesEntrySchema = z.strictObject({
     .string()
     .max(60)
     .regex(/^\S(.*\S)?$/, { error: 'Common names have no spaces at either end.' }),
-  growthHabit: growthHabitSchema,
+  growthHabit: z.enum(GROWTH_HABITS),
   care: careRangesSchema,
   cultivars: z
     .array(cultivarNameSchema)
