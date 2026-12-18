@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, useTemplateRef } from 'vue'
 import { CircleAlert, LoaderCircle, Lock, Pencil, Plus, Trash2 } from '@lucide/vue'
-import type { CareLogEntry, CareLogEntryValues, Plant } from '@leaf-node/shared'
+import type { CareLogEntry, Plant } from '@leaf-node/shared'
 import CareLogEntryForm from '@/components/plants/CareLogEntryForm.vue'
 import {
   AlertDialog,
@@ -29,7 +29,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { useCareLog } from '@/composables/useCareLog'
-import { blankCareLogForm, careLogFormValues } from '@/lib/careLogForm'
+import { blankCareLogForm, careLogFormValues, type CareLogFormOutput } from '@/lib/careLogForm'
 import { formatPlainDate } from '@/lib/format'
 import { CARE_TYPE_LABELS } from '@/lib/labels'
 
@@ -63,7 +63,7 @@ function openForm(entry: CareLogEntry | null) {
   formOpen.value = true
 }
 
-function saveEntry(values: CareLogEntryValues) {
+function saveEntry(values: CareLogFormOutput) {
   return editing.value ? save(editing.value.id, values) : add(values)
 }
 

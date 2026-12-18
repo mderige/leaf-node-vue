@@ -2,11 +2,11 @@
 import { computed, ref } from 'vue'
 import { CalendarDays, X } from '@lucide/vue'
 import { parseDate, type DateValue } from '@internationalized/date'
-import { isPlainDate } from '@leaf-node/shared'
 import { Button } from '@/components/ui/button'
 import { Calendar } from '@/components/ui/calendar'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { formatPlainDate } from '@/lib/format'
+import { isPlainDate } from '@/lib/plainDate'
 
 /**
  * Picks a plain calendar date (`YYYY-MM-DD`, or "" for none) from a calendar in a popover. The

@@ -5,10 +5,10 @@ import {
   photoListResponseSchema,
   photoOrderResponseSchema,
   photoUploadRequestResponseSchema,
-  type Photo,
   type PhotoConfirmResponse,
   type PhotoDeleteResponse,
   type PhotoFileUploadResponse,
+  type PhotoListResponse,
   type PhotoOrderResponse,
   type PhotoUploadAddress,
   type PhotoUploadRequest,
@@ -17,11 +17,11 @@ import {
 import { apiFetch, check, jsonBody } from './client'
 import { plantPath } from './plants'
 
-/** A plant's photos, cover first. */
-export async function fetchPhotos(plantId: string): Promise<Photo[]> {
+/** A plant's photos, cover first, and the most photos it can have. */
+export async function fetchPhotos(plantId: string): Promise<PhotoListResponse> {
   const response = await apiFetch(`${plantPath(plantId)}/photos`)
   check(response, 'GET /api/plants/:id/photos')
-  return photoListResponseSchema.parse(await response.json()).photos
+  return photoListResponseSchema.parse(await response.json())
 }
 
 /** Upload step 1: an address to send one file to. */

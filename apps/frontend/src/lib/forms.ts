@@ -2,11 +2,11 @@ import type { TypedSchema, TypedSchemaError } from 'vee-validate'
 import type { z } from 'zod'
 
 /**
- * Lets a VeeValidate form check its values with one of the shared Zod schemas, so the browser
- * shows exactly the messages the API would. Errors are keyed by field path, and a valid form
- * submits the schema's output: trimmed text, numbers and cents, ready to send.
+ * Lets a VeeValidate form check its values with a Zod schema, such as `plantFormSchema`. Errors
+ * are keyed by field path, and a valid form submits the schema's output: trimmed text, numbers
+ * and cents, ready to send.
  *
- * (`@vee-validate/zod` does the same for Zod 3 only; the shared package uses Zod 4.)
+ * (`@vee-validate/zod` does the same for Zod 3 only; the app uses Zod 4.)
  */
 export function toTypedSchema<Values, Output>(
   schema: z.ZodType<Output>,

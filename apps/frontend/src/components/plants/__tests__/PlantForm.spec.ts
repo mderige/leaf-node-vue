@@ -267,6 +267,29 @@ describe('PlantForm', () => {
     expect(wrapper.emitted('saved')).toBeUndefined()
   })
 
+  it('keeps the server’s errors while the form is checked again, until something changes', async () => {
+    save.mockResolvedValue({
+      status: 'invalid',
+      errors: {
+        formErrors: [],
+        fieldErrors: { cultivarId: ['Choose a cultivar of the chosen species.'] },
+      },
+    })
+    const wrapper = await mountForm()
+    await chooseSpecies(wrapper, monstera)
+    await submit(wrapper)
+
+    // Leaving another field checks the form again; the server's verdict still stands.
+    await wrapper.get('#plant-nickname').trigger('blur')
+    await settle()
+    expect(errorFor(wrapper, 'plant-cultivar')).toBe('Choose a cultivar of the chosen species.')
+
+    await wrapper.get('#plant-nickname').setValue('Constance')
+    await settle()
+    expect(wrapper.find('#plant-cultivar-error').exists()).toBe(false)
+    expect(wrapper.get('#plant-cultivar').attributes('aria-invalid')).toBeUndefined()
+  })
+
   it('says when the plant is gone', async () => {
     save.mockResolvedValue({ status: 'not-found' })
     const wrapper = await mountForm()

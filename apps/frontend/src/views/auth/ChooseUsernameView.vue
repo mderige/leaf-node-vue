@@ -3,7 +3,6 @@ import { computed, ref, useTemplateRef, type Component } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { AtSign, CircleAlert, CircleCheck, LoaderCircle, Lock } from '@lucide/vue'
 import {
-  findUsernameProblem,
   USERNAME_MAX_LENGTH,
   USERNAME_MIN_LENGTH,
   type TemperatureUnit,
@@ -16,6 +15,7 @@ import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
 import { useSignOut } from '@/composables/useSignOut'
 import { useUsernameAvailability } from '@/composables/useUsernameAvailability'
 import { defaultTemperatureUnit } from '@/lib/temperatureUnit'
+import { findUsernameProblem } from '@/lib/usernameFormat'
 import { continueTo } from '@/router/access'
 import { useProfileStore } from '@/stores/profile'
 

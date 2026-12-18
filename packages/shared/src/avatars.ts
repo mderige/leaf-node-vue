@@ -2,28 +2,25 @@ import { z } from 'zod'
 
 /**
  * The preset botanical avatars a collector can choose from. The profile stores only the id, so ids
- * never change once released; labels describe the picture for screen readers. The pictures are
- * SVGs that ship with the frontend, one per id (`apps/frontend/src/assets/avatars/<id>.svg`).
+ * never change once released. The pictures, and the labels that describe them, belong to the
+ * frontend.
  */
-export const AVATAR_PRESETS = [
-  { id: 'monstera-leaf', label: 'Monstera leaf' },
-  { id: 'fern-frond', label: 'Fern frond' },
-  { id: 'seedling', label: 'Seedling with two leaves' },
-  { id: 'potted-cactus', label: 'Cactus in a clay pot' },
-  { id: 'snake-plant', label: 'Snake plant in a pot' },
-  { id: 'trailing-pothos', label: 'Trailing pothos vine' },
-  { id: 'succulent-rosette', label: 'Succulent rosette' },
-  { id: 'alocasia-leaf', label: 'Arrow-shaped alocasia leaf' },
-  { id: 'hanging-planter', label: 'Hanging planter' },
-  { id: 'orchid-bloom', label: 'Orchid flower' },
-  { id: 'string-of-pearls', label: 'String of pearls' },
-  { id: 'calathea-leaf', label: 'Striped calathea leaf' },
+export const AVATAR_IDS = [
+  'monstera-leaf',
+  'fern-frond',
+  'seedling',
+  'potted-cactus',
+  'snake-plant',
+  'trailing-pothos',
+  'succulent-rosette',
+  'alocasia-leaf',
+  'hanging-planter',
+  'orchid-bloom',
+  'string-of-pearls',
+  'calathea-leaf',
 ] as const
 
-export type AvatarPreset = (typeof AVATAR_PRESETS)[number]
-export type AvatarId = AvatarPreset['id']
-
-export const AVATAR_IDS = AVATAR_PRESETS.map((preset) => preset.id) as [AvatarId, ...AvatarId[]]
+export type AvatarId = (typeof AVATAR_IDS)[number]
 
 export const avatarIdSchema = z.enum(AVATAR_IDS, {
   error: 'Choose one of the preset avatars.',

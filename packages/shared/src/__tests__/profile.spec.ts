@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { AVATAR_PRESETS } from '../avatars.ts'
+import { AVATAR_IDS } from '../avatars.ts'
 import { BIO_MAX_LENGTH, NAME_MAX_LENGTH, profileUpdateSchema } from '../profile.ts'
 
 function messages(value: unknown): string[] {
@@ -92,10 +92,9 @@ describe('profileUpdateSchema', () => {
   })
 })
 
-describe('AVATAR_PRESETS', () => {
-  it('has 12 presets with unique ids and labels', () => {
-    expect(AVATAR_PRESETS).toHaveLength(12)
-    expect(new Set(AVATAR_PRESETS.map((preset) => preset.id)).size).toBe(12)
-    expect(new Set(AVATAR_PRESETS.map((preset) => preset.label)).size).toBe(12)
+describe('AVATAR_IDS', () => {
+  it('has 12 presets with unique ids', () => {
+    expect(AVATAR_IDS).toHaveLength(12)
+    expect(new Set(AVATAR_IDS).size).toBe(12)
   })
 })

@@ -8,6 +8,7 @@ import type {
   PhotoConfirmResponse,
   PhotoDeleteResponse,
   PhotoFileUploadResponse,
+  PhotoListResponse,
   PhotoOrderResponse,
   PhotoUploadAddress,
   PhotoUploadRequest,
@@ -18,7 +19,7 @@ import type { PrepareResult } from '@/lib/preparePhoto'
 import PlantPhotos from '../PlantPhotos.vue'
 
 const api = vi.hoisted(() => ({
-  fetchPhotos: vi.fn<(plantId: string) => Promise<Photo[]>>(),
+  fetchPhotos: vi.fn<(plantId: string) => Promise<PhotoListResponse>>(),
   requestPhotoUpload:
     vi.fn<(plantId: string, request: PhotoUploadRequest) => Promise<PhotoUploadRequestResponse>>(),
   sendPhotoFile:
@@ -74,7 +75,7 @@ beforeEach(() => {
   preparePhoto.mockReset()
   attachedSoFar = 0
 
-  api.fetchPhotos.mockResolvedValue([])
+  api.fetchPhotos.mockResolvedValue({ photos: [], limit: 10 })
   preparePhoto.mockImplementation(async () => ({
     ok: true,
     photo: {
@@ -115,8 +116,9 @@ afterEach(() => {
 // Registered last so it runs first: unmount, then clear the page.
 enableAutoUnmount(afterEach)
 
-async function openGallery(photos: Photo[] = []) {
-  api.fetchPhotos.mockResolvedValue(photos)
+/** Opens the gallery once the API has answered with these photos and its photo limit. */
+async function openGallery(photos: Photo[] = [], limit = 10) {
+  api.fetchPhotos.mockResolvedValue({ photos, limit })
   const wrapper = mount(PlantPhotos, {
     props: { plant },
     global: { plugins: [createPinia()] },
@@ -171,8 +173,21 @@ describe('PlantPhotos', () => {
 
     it('says when there are no photos yet', async () => {
       const wrapper = await openGallery([])
-      expect(wrapper.text()).toContain('No photos yet.')
+      expect(wrapper.text()).toContain('No photos yet. Add up to 10:')
       expect(coverLabels(wrapper)).toEqual([])
+    })
+
+    it('can’t add photos until the API has said how many fit', async () => {
+      api.fetchPhotos.mockReturnValue(new Promise(() => {}))
+      const wrapper = mount(PlantPhotos, {
+        props: { plant },
+        global: { plugins: [createPinia()] },
+        attachTo: document.body,
+      })
+      await flushPromises()
+
+      expect(buttonNamed(wrapper, 'Add photos')!.attributes()).toHaveProperty('disabled')
+      expect(wrapper.text()).not.toContain(' of ')
     })
 
     it('shows a photo larger, and closes it with Escape', async () => {
@@ -296,7 +311,17 @@ describe('PlantPhotos', () => {
     })
   })
 
-  describe('the 10-photo limit', () => {
+  describe('the photo limit', () => {
+    it('uses the limit the API sends', async () => {
+      const wrapper = await openGallery(photosNumbered(1, 2, 3), 3)
+
+      expect(wrapper.text()).toContain('3 of 3')
+      expect(buttonNamed(wrapper, 'Add photos')!.attributes()).toHaveProperty('disabled')
+      expect(wrapper.get('#plant-photos-full').text()).toBe(
+        'This plant already has 3 photos. Remove one to add another.',
+      )
+    })
+
     it('stops adding at 10 photos, and says why', async () => {
       const wrapper = await openGallery(photosNumbered(1, 2, 3, 4, 5, 6, 7, 8, 9, 10))
 
@@ -321,13 +346,13 @@ describe('PlantPhotos', () => {
     })
 
     it('says so when the server refuses for the limit, as when another tab got there first', async () => {
-      api.requestPhotoUpload.mockResolvedValueOnce({ status: 'limit-reached', limit: 10 })
+      api.requestPhotoUpload.mockResolvedValueOnce({ status: 'limit-reached', limit: 8 })
       const wrapper = await openGallery(photosNumbered(1))
 
       await pick(wrapper, [pickedFile('leaf.jpg')])
 
       expect(uploadMessages(wrapper)).toEqual([
-        'This plant already has 10 photos. Remove one to add another.',
+        'This plant already has 8 photos. Remove one to add another.',
       ])
       expect(buttonNamed(wrapper, 'Try again')).toBeUndefined()
     })

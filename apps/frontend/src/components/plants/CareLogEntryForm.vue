@@ -2,32 +2,31 @@
 import { nextTick, ref, useTemplateRef } from 'vue'
 import { useForm } from 'vee-validate'
 import { CircleAlert, LoaderCircle } from '@lucide/vue'
-import {
-  CARE_NOTE_MAX_LENGTH,
-  CARE_TYPES,
-  careLogEntryInputSchema,
-  type CareLogEntryValues,
-  type CareLogSaveResponse,
-} from '@leaf-node/shared'
+import { CARE_NOTE_MAX_LENGTH, CARE_TYPES, type CareLogSaveResponse } from '@leaf-node/shared'
 import FormField from '@/components/common/FormField.vue'
 import PlainDatePicker from '@/components/common/PlainDatePicker.vue'
 import { Button } from '@/components/ui/button'
 import { FieldGroup } from '@/components/ui/field'
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
 import { Textarea } from '@/components/ui/textarea'
-import type { CareLogFormValues } from '@/lib/careLogForm'
+import { useServerErrors } from '@/composables/useServerErrors'
+import {
+  careLogFormSchema,
+  type CareLogFormOutput,
+  type CareLogFormValues,
+} from '@/lib/careLogForm'
 import { toTypedSchema } from '@/lib/forms'
 import { CARE_TYPE_LABELS } from '@/lib/labels'
 
 /**
- * The add and edit care-log entry form. It checks the entry with the shared schema, so its
- * messages match the server's, and shows the server's own errors after saving.
+ * The add and edit care-log entry form. It checks each field before saving, with the same messages
+ * as the server, and shows the server's own errors after saving, such as Other needing a note.
  */
 const props = defineProps<{
   initialValues: CareLogFormValues
   submitLabel: string
   /** Saves the checked entry. The form shows the answer's errors, if any. */
-  save: (entry: CareLogEntryValues) => Promise<CareLogSaveResponse>
+  save: (entry: CareLogFormOutput) => Promise<CareLogSaveResponse>
 }>()
 
 const emit = defineEmits<{
@@ -35,10 +34,11 @@ const emit = defineEmits<{
   cancel: []
 }>()
 
-const { handleSubmit, setErrors, isSubmitting } = useForm({
-  validationSchema: toTypedSchema<CareLogFormValues, CareLogEntryValues>(careLogEntryInputSchema),
+const { handleSubmit, isSubmitting, values } = useForm({
+  validationSchema: toTypedSchema<CareLogFormValues, CareLogFormOutput>(careLogFormSchema),
   initialValues: props.initialValues,
 })
+const serverErrors = useServerErrors<keyof CareLogFormValues>(values)
 
 const formMessage = ref<string | null>(null)
 const formElement = useTemplateRef<HTMLFormElement>('form')
@@ -59,11 +59,11 @@ const submit = handleSubmit(
         emit('saved')
       } else if (answer.status === 'invalid') {
         const { fieldErrors, formErrors } = answer.errors
-        setErrors({
+        serverErrors.value = {
           type: fieldErrors.type?.[0],
           occurredOn: fieldErrors.occurredOn?.[0],
           note: fieldErrors.note?.[0],
-        })
+        }
         formMessage.value = formErrors[0] ?? FIX_FIELDS
         await focusFirstError()
       } else {
@@ -97,6 +97,7 @@ function onSubmit(event: Event) {
         name="type"
         id="care-log-type"
         label="Type of care"
+        :server-error="serverErrors.type"
       >
         <NativeSelect
           :id="id"
@@ -117,6 +118,7 @@ function onSubmit(event: Event) {
         name="occurredOn"
         id="care-log-date"
         label="Date"
+        :server-error="serverErrors.occurredOn"
       >
         <PlainDatePicker
           :id="id"
@@ -134,6 +136,7 @@ function onSubmit(event: Event) {
         label="Note"
         description="Optional, except for Other."
         :max-length="CARE_NOTE_MAX_LENGTH"
+        :server-error="serverErrors.note"
       >
         <Textarea
           :id="id"

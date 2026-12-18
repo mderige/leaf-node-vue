@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
-import { AVATAR_PRESETS, type AvatarId } from '@leaf-node/shared'
+import type { AvatarId } from '@leaf-node/shared'
+import { AVATAR_PRESETS } from '@/lib/avatars'
 import AvatarPicker from '../AvatarPicker.vue'
 
 function mountPicker(modelValue: AvatarId | null) {

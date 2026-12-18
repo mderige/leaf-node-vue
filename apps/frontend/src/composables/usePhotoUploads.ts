@@ -1,5 +1,4 @@
 import { computed, ref, type Ref } from 'vue'
-import { PHOTO_LIMIT_PER_PLANT } from '@leaf-node/shared'
 import { requestPhotoUpload, sendPhotoFile } from '@/api/photos'
 import {
   checkBeforePreparing,
@@ -33,7 +32,10 @@ export const UPLOAD_STEPS: { stage: UploadStage; label: string }[] = [
   { stage: 'saving', label: 'Adding it to the plant' },
 ]
 
-export const LIMIT_MESSAGE = `This plant already has ${PHOTO_LIMIT_PER_PLANT} photos. Remove one to add another.`
+/** What to say when a plant already has as many photos as it can. */
+export function limitMessage(limit: number): string {
+  return `This plant already has ${limit} photos. Remove one to add another.`
+}
 
 /** Raised inside an upload to stop it with a message. */
 class UploadStopped extends Error {
@@ -47,9 +49,14 @@ class UploadStopped extends Error {
 /**
  * Uploads photos to a plant, one at a time: each file is prepared in the browser (HEIC converted,
  * location data removed), then goes through the three upload steps. Files that can't be added
- * stay in the list with a message, and failed uploads can be tried again.
+ * stay in the list with a message, and failed uploads can be tried again. `photoLimit` is the API's
+ * limit, null until it's known, when nothing can be added yet.
  */
-export function usePhotoUploads(plantId: Ref<string>, photoCount: Ref<number>) {
+export function usePhotoUploads(
+  plantId: Ref<string>,
+  photoCount: Ref<number>,
+  photoLimit: Ref<number | null>,
+) {
   const collection = useCollectionStore()
   const uploads = ref<PhotoUpload[]>([])
   /** The latest news, for screen readers: "“leaf.jpg” added." */
@@ -62,17 +69,21 @@ export function usePhotoUploads(plantId: Ref<string>, photoCount: Ref<number>) {
   )
   /** Photos that can still be added, counting those on their way. */
   const room = computed(() =>
-    Math.max(0, PHOTO_LIMIT_PER_PLANT - photoCount.value - inProgress.value),
+    photoLimit.value === null
+      ? 0
+      : Math.max(0, photoLimit.value - photoCount.value - inProgress.value),
   )
 
   function add(files: Iterable<File>) {
+    const limit = photoLimit.value
+    if (limit === null) return
     let free = room.value
     for (const file of files) {
       const problem = checkBeforePreparing(file)
       const message = problem
         ? photoProblemMessage(problem, file.name)
         : free <= 0
-          ? `“${file.name}” wasn’t added. ${LIMIT_MESSAGE}`
+          ? `“${file.name}” wasn’t added. ${limitMessage(limit)}`
           : null
       if (!message) free -= 1
       uploads.value.push({
@@ -127,7 +138,9 @@ export function usePhotoUploads(plantId: Ref<string>, photoCount: Ref<number>) {
 
       upload.stage = 'requesting'
       const requested = await requestPhotoUpload(plant, { contentType, sizeBytes: blob.size })
-      if (requested.status === 'limit-reached') throw new UploadStopped(LIMIT_MESSAGE)
+      if (requested.status === 'limit-reached') {
+        throw new UploadStopped(limitMessage(requested.limit))
+      }
       if (requested.status === 'not-found') throw new UploadStopped(GONE)
       if (requested.status === 'invalid') {
         throw new UploadStopped(
@@ -146,7 +159,7 @@ export function usePhotoUploads(plantId: Ref<string>, photoCount: Ref<number>) {
 
       upload.stage = 'saving'
       const attached = await collection.attachPhoto(plant, requested.upload.uploadId)
-      if (attached.status === 'limit-reached') throw new UploadStopped(LIMIT_MESSAGE)
+      if (attached.status === 'limit-reached') throw new UploadStopped(limitMessage(attached.limit))
       if (attached.status !== 'attached') throw new UploadStopped(uploadFailed(upload.name), true)
 
       dismiss(upload.id)

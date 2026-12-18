@@ -27,6 +27,8 @@ export const useCollectionStore = defineStore('collection', () => {
 
   const viewed = shallowRef<{ userId: string; plant: Plant } | null>(null)
   const viewedPhotos = shallowRef<{ userId: string; plantId: string; photos: Photo[] } | null>(null)
+  /** The most photos a plant can have, as the API last said; null until photos are loaded. */
+  const photoLimit = shallowRef<number | null>(null)
 
   /** The plant last opened, added or saved; null until there is one. */
   const plant = computed(() =>
@@ -99,8 +101,9 @@ export const useCollectionStore = defineStore('collection', () => {
 
   async function loadPhotos(plantId: string): Promise<Photo[]> {
     const loaded = await fetchPhotos(plantId)
-    keepPhotos(plantId, loaded)
-    return loaded
+    photoLimit.value = loaded.limit
+    keepPhotos(plantId, loaded.photos)
+    return loaded.photos
   }
 
   /** Upload step 3: attaches an uploaded file to the plant, as its last photo. */
@@ -141,6 +144,7 @@ export const useCollectionStore = defineStore('collection', () => {
   return {
     plant,
     photos,
+    photoLimit,
     loadPlant,
     addPlant,
     updatePlant,

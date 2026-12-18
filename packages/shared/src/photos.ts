@@ -56,8 +56,14 @@ const notFound = z.object({ status: z.literal('not-found') })
 const limitReached = z.object({ status: z.literal('limit-reached'), limit: z.number().int() })
 const invalid = z.object({ status: z.literal('invalid'), errors: validationErrorsSchema })
 
-/** The answer from `GET /api/plants/:plantId/photos`: the plant's photos, cover first. */
-export const photoListResponseSchema = z.object({ photos: z.array(photoSchema) })
+/**
+ * The answer from `GET /api/plants/:plantId/photos`: the plant's photos, cover first, and the most
+ * photos it can have.
+ */
+export const photoListResponseSchema = z.object({
+  photos: z.array(photoSchema),
+  limit: z.number().int().positive(),
+})
 export type PhotoListResponse = z.infer<typeof photoListResponseSchema>
 
 // ---------------------------------------------------------------------------------------------

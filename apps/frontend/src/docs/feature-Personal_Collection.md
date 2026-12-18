@@ -125,7 +125,7 @@ Technical details gathered for this feature. Everything here is in the specifica
 - **Backend:** Node.js with TypeScript and **Express**. **Zod** validates every request, and **Clerk's** middleware identifies the signed-in collector.
 - **Data:** **PostgreSQL** with **Drizzle** as the ORM and versioned migrations.
 - **Frontend:** **Vue 3** with TypeScript, **Vite**, **Vue Router**, **Pinia**, **Tailwind CSS** and **shadcn-vue**.
-- **Shared rules:** One repository with a shared package of Zod schemas and types, so plant rules (for example, at most 10 photos) are defined once for both the frontend and backend.
+- **Shared contract:** One repository with a shared package of Zod schemas and types for the API's requests and answers: their shapes, allowed values and input limits. Rules such as at most 10 photos per plant or a note for Other are the API's; the frontend gets their results from it, such as the photo limit sent with a plant's photos.
 
 **Privacy and permissions**
 - The server checks ownership and visibility on every request, using the single set of permission rules introduced in Accounts & Collector Profiles. Private plants and private details are never returned to anyone but the owner.
@@ -170,6 +170,7 @@ Technical details gathered for this feature. Everything here is in the specifica
 - A daily cleanup job on the PostgreSQL job queue deletes uploads that were never attached to a plant and are more than 24 hours old.
 - Upload addresses are valid for 15 minutes, can be used once, and are tied to one collector and one plant.
 - The 10-photo limit counts attached photos plus upload addresses issued but not yet confirmed or expired, so several tabs can't together go over 10.
+- The API sends the limit with a plant's photos (`GET /api/plants/:plantId/photos` answers `{ photos, limit }`), and the photo panel counts against it, so the number lives only in the API.
 - Browser re-save:
   - JPEG and HEIC become JPEG at about 90% quality;
   - PNG stays PNG, and WebP stays WebP;
@@ -218,7 +219,7 @@ Technical details gathered for this feature. Everything here is in the specifica
 - Moving a plant to a buyer after a confirmed sale is a single all-or-nothing operation that creates the buyer's plant record, carrying species, cultivar, growth stage, node count and variegation, and removes the seller's. The Listing Chat & Sales feature triggers it.
 
 **Frontend**
-- Forms use shadcn-vue's form components with the shared Zod schemas, so browser and server validation messages always match.
+- Forms use shadcn-vue's form components with their own Zod schemas, which check each field against the API's limits with the same messages the API sends. Rules only the API checks, such as a note for Other, show the API's answer on the field after saving, until the collector changes something.
 - Pinia holds the collection list and the plant being viewed.
 
 **Demo content**

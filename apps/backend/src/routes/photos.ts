@@ -1,6 +1,7 @@
 import express, { Router } from 'express'
 import { z } from 'zod'
 import {
+  PHOTO_LIMIT_PER_PLANT,
   photoConfirmRequestSchema,
   photoConfirmResponseSchema,
   photoDeleteResponseSchema,
@@ -47,7 +48,7 @@ export function photosRouter({ db, storage }: { db: Database; storage: PhotoStor
     const owned = await requireOwnedPlant(db, req, res)
     if (!owned) return
     const photos = await listPhotos(db, storage, owned.plant.id)
-    res.json(photoListResponseSchema.parse({ photos }))
+    res.json(photoListResponseSchema.parse({ photos, limit: PHOTO_LIMIT_PER_PLANT }))
   })
 
   router.post('/plants/:plantId/photo-uploads', express.json(), async (req, res) => {

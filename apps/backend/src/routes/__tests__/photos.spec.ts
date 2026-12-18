@@ -151,7 +151,7 @@ describe('uploading a photo', () => {
     })
 
     const listed = await api.list(fernPlant)
-    expect(listed.body).toEqual({ photos: [photo] })
+    expect(listed.body).toEqual({ photos: [photo], limit: 10 })
 
     // The upload address is used up once its photo is attached.
     expect(await db.select().from(photoUploads)).toEqual([])

@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { RadioGroupItem, RadioGroupRoot, type AcceptableValue } from 'reka-ui'
 import { Check } from '@lucide/vue'
-import { AVATAR_PRESETS, type AvatarId } from '@leaf-node/shared'
+import type { AvatarId } from '@leaf-node/shared'
 import CollectorAvatar from '@/components/common/CollectorAvatar.vue'
-import { findAvatarPreset } from '@/lib/avatars'
+import { AVATAR_PRESETS, findAvatarPreset } from '@/lib/avatars'
 
 defineProps<{
   /** The id of the element that names the group, such as a heading or label. */

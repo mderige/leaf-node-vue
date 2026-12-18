@@ -1,7 +1,8 @@
 import { computed, ref, shallowRef, watch, type Ref } from 'vue'
 import { watchDebounced } from '@vueuse/core'
-import { findUsernameProblem, type UsernameProblem } from '@leaf-node/shared'
+import type { UsernameProblem } from '@leaf-node/shared'
 import { fetchUsernameAvailability } from '@/api/username'
+import { findUsernameProblem } from '@/lib/usernameFormat'
 
 /** How long typing has to pause before the username is checked. */
 export const USERNAME_CHECK_DELAY_MS = 400
