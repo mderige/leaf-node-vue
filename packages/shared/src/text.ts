@@ -55,5 +55,3 @@ export const validationErrorsSchema = z.object({
   formErrors: z.array(z.string()),
   fieldErrors: z.record(z.string(), z.array(z.string()).optional()),
 })
-
-export type ValidationErrors = z.infer<typeof validationErrorsSchema>

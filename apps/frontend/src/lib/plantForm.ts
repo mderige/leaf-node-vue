@@ -10,7 +10,7 @@ import {
   VARIEGATION_NOTE_MAX_LENGTH,
   type GrowthStage,
   type Plant,
-  type PlantCreateValues,
+  type PlantCreate,
   type PlantUpdate,
   type VariegationLevel,
 } from '@leaf-node/shared'
@@ -187,7 +187,7 @@ export const plantFormSchema = z
     estimatedValue: dollarsInput,
     notes,
   })
-  .transform(({ pricePaid, estimatedValue, ...fields }): Required<PlantCreateValues> => ({
+  .transform(({ pricePaid, estimatedValue, ...fields }): Required<PlantCreate> => ({
     ...fields,
     pricePaidCents: pricePaid,
     estimatedValueCents: estimatedValue,

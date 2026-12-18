@@ -129,7 +129,6 @@ export type PhotoFileUploadResponse = z.infer<typeof photoFileUploadResponseSche
 export const photoConfirmRequestSchema = z.strictObject({
   uploadId: z.uuid({ error: 'Send the upload’s id.' }),
 })
-export type PhotoConfirmRequest = z.infer<typeof photoConfirmRequestSchema>
 
 /**
  * The answer to step 3:
@@ -165,7 +164,6 @@ export const photoOrderRequestSchema = z.strictObject({
       error: 'List each photo only once.',
     }),
 })
-export type PhotoOrderRequest = z.infer<typeof photoOrderRequestSchema>
 
 /**
  * The answer to a new order: `reordered` with the photos in their new order, `invalid` (400) when

@@ -81,7 +81,6 @@ const notFound = z.object({ status: z.literal('not-found') })
 
 /** The answer from `GET /api/plants/:plantId/care-log`. */
 export const careLogResponseSchema = z.object({ entries })
-export type CareLogResponse = z.infer<typeof careLogResponseSchema>
 
 /**
  * The answer from adding or changing an entry:
