@@ -3,9 +3,7 @@ import { computed, reactive, ref, useTemplateRef } from 'vue'
 import { CircleAlert, CircleCheck, LoaderCircle, Lock } from '@lucide/vue'
 import {
   BIO_MAX_LENGTH,
-  bioSchema,
   NAME_MAX_LENGTH,
-  nameSchema,
   type AvatarId,
   type ProfileUpdate,
   type TemperatureUnit,
@@ -28,6 +26,7 @@ import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
 import { Switch } from '@/components/ui/switch'
 import { Textarea } from '@/components/ui/textarea'
 import { findAvatarPreset } from '@/lib/avatars'
+import { bioSchema, nameSchema } from '@/lib/profileForm'
 import { useProfileStore } from '@/stores/profile'
 
 const privacy = [

@@ -1,22 +1,22 @@
 import { z } from 'zod'
 import {
-  acquiredOnSchema,
-  acquisitionSourceSchema,
-  cultivarIdSchema,
-  growthStageSchema,
-  nicknameSchema,
-  nodeCountSchema,
-  notesSchema,
-  priceCentsSchema,
-  speciesIdSchema,
-  variegationLevelSchema,
-  variegationNoteSchema,
+  ACQUISITION_SOURCE_MAX_LENGTH,
+  GROWTH_STAGES,
+  NICKNAME_MAX_LENGTH,
+  NODE_COUNT_MAX,
+  NOTES_MAX_LENGTH,
+  PRICE_MAX_CENTS,
+  VARIEGATION_LEVELS,
+  VARIEGATION_NOTE_MAX_LENGTH,
   type GrowthStage,
   type Plant,
   type PlantCreateValues,
   type PlantUpdate,
   type VariegationLevel,
 } from '@leaf-node/shared'
+import { formatUsdCents } from './format'
+import { optionalLine, optionalParagraphs } from './formText'
+import { plainDateSchema } from './plainDate'
 
 // ---------------------------------------------------------------------------------------------
 // Dollars and cents
@@ -42,7 +42,8 @@ export function centsToDollarInput(cents: number): string {
 }
 
 // ---------------------------------------------------------------------------------------------
-// The form: what the collector types, checked by the same rules as the API
+// The form: what the collector types, checked against the API's limits before it's sent. The API
+// checks again, and the form shows its errors too.
 // ---------------------------------------------------------------------------------------------
 
 /** Every field a plant has, in the order forms and records show them. */
@@ -69,6 +70,33 @@ const blankAsNull = z
   .trim()
   .transform((value) => (value === '' ? null : value))
 
+const speciesId = z.uuid({ error: 'Choose a species from the list.' })
+const cultivarId = z.uuid({ error: 'Choose a cultivar from the list.' }).nullable()
+const growthStage = z.enum(GROWTH_STAGES, { error: 'Choose one of the growth stages.' })
+const variegation = z.enum(VARIEGATION_LEVELS, { error: 'Choose one of the variegation levels.' })
+
+const nickname = optionalLine(NICKNAME_MAX_LENGTH, {
+  tooLong: `Nicknames can have at most ${NICKNAME_MAX_LENGTH} characters.`,
+  notOneLine: 'Nicknames must be a single line of text.',
+})
+
+const variegationNote = optionalLine(VARIEGATION_NOTE_MAX_LENGTH, {
+  tooLong: `Variegation notes can have at most ${VARIEGATION_NOTE_MAX_LENGTH} characters.`,
+  notOneLine: 'Variegation notes must be a single line of text.',
+})
+
+const acquisitionSource = optionalLine(ACQUISITION_SOURCE_MAX_LENGTH, {
+  tooLong: `Sources can have at most ${ACQUISITION_SOURCE_MAX_LENGTH} characters.`,
+  notOneLine: 'Sources must be a single line of text.',
+})
+
+const notes = optionalParagraphs(NOTES_MAX_LENGTH, {
+  tooLong: `Notes can have at most ${NOTES_MAX_LENGTH.toLocaleString('en-US')} characters.`,
+  notPlain: 'Notes must be plain text.',
+})
+
+const NODE_COUNT_RANGE = `Node count must be between 0 and ${NODE_COUNT_MAX}.`
+
 const nodeCountInput = z
   .string()
   .trim()
@@ -84,7 +112,14 @@ const nodeCountInput = z
     }
     return Number(text)
   })
-  .pipe(nodeCountSchema)
+  .pipe(
+    z
+      .number()
+      .int()
+      .min(0, { error: NODE_COUNT_RANGE })
+      .max(NODE_COUNT_MAX, { error: NODE_COUNT_RANGE })
+      .nullable(),
+  )
 
 const dollarsInput = z
   .string()
@@ -102,7 +137,16 @@ const dollarsInput = z
     }
     return cents
   })
-  .pipe(priceCentsSchema)
+  .pipe(
+    z
+      .number()
+      .int()
+      .min(0, { error: 'Prices can’t be negative.' })
+      .max(PRICE_MAX_CENTS, {
+        error: `Prices can be at most ${formatUsdCents(PRICE_MAX_CENTS)}.`,
+      })
+      .nullable(),
+  )
 
 /**
  * The values of the add and edit plant forms. Inputs hold text, so the form starts with empty
@@ -124,24 +168,24 @@ export interface PlantFormValues {
 }
 
 /**
- * Checks the plant form with the same field rules as the API, so the browser shows the same
- * messages the server would, and turns its values into the body of a create request: empty fields
- * as null, the node count as a number and prices as whole cents.
+ * Checks the plant form against the API's limits, with the same messages the API sends, and turns
+ * its values into the body of a create request: empty fields as null, the node count as a number
+ * and prices as whole cents.
  */
 export const plantFormSchema = z
   .object({
-    speciesId: speciesIdSchema,
-    cultivarId: cultivarIdSchema,
-    nickname: nicknameSchema,
-    growthStage: blankAsNull.pipe(growthStageSchema.nullable()),
+    speciesId,
+    cultivarId,
+    nickname,
+    growthStage: blankAsNull.pipe(growthStage.nullable()),
     nodeCount: nodeCountInput,
-    variegation: blankAsNull.pipe(variegationLevelSchema.nullable()),
-    variegationNote: variegationNoteSchema,
-    acquiredOn: blankAsNull.pipe(acquiredOnSchema),
-    acquisitionSource: acquisitionSourceSchema,
+    variegation: blankAsNull.pipe(variegation.nullable()),
+    variegationNote,
+    acquiredOn: blankAsNull.pipe(plainDateSchema.nullable()),
+    acquisitionSource,
     pricePaid: dollarsInput,
     estimatedValue: dollarsInput,
-    notes: notesSchema,
+    notes,
   })
   .transform(({ pricePaid, estimatedValue, ...fields }): Required<PlantCreateValues> => ({
     ...fields,

@@ -60,7 +60,7 @@ export const profiles = pgTable(
     /** Optional plain text. */
     bio: text('bio'),
     /**
-     * Which preset avatar the collector chose (an id from the shared AVATAR_PRESETS), or null for
+     * Which preset avatar the collector chose (an id from the shared AVATAR_IDS), or null for
      * the default. Checked by the API rather than the database, so adding a preset needs no
      * migration.
      */

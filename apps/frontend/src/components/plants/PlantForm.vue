@@ -24,6 +24,7 @@ import { FieldGroup } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
 import { Textarea } from '@/components/ui/textarea'
+import { useServerErrors } from '@/composables/useServerErrors'
 import { toTypedSchema } from '@/lib/forms'
 import { GROWTH_STAGE_LABELS, VARIEGATION_LABELS } from '@/lib/labels'
 import {
@@ -36,8 +37,9 @@ import {
 } from '@/lib/plantForm'
 
 /**
- * The add and edit plant form. It checks every field with the shared plant schema as the collector
- * types, so its messages match the server's, and shows the server's own errors after saving.
+ * The add and edit plant form. It checks every field against the API's limits as the collector
+ * types, with the same messages as the server, and shows the server's own errors after saving,
+ * such as a cultivar that doesn't belong to the species.
  */
 const props = defineProps<{
   /** The values the form starts with. A new plant starts blank. */
@@ -56,10 +58,12 @@ const emit = defineEmits<{
   saved: [plant: Plant]
 }>()
 
-const { handleSubmit, setErrors, setFieldValue, isSubmitting } = useForm({
+const { handleSubmit, setFieldValue, isSubmitting, values } = useForm({
   validationSchema: toTypedSchema<PlantFormValues, PlantFormOutput>(plantFormSchema),
   initialValues: props.initialValues ?? blankPlantForm(),
 })
+
+const serverErrors = useServerErrors<keyof PlantFormValues>(values)
 
 /** The species picked in the picker, which shows its name; the form keeps only its id. */
 const chosenSpecies = ref<SpeciesSummary | null>(props.initialSpecies ?? null)
@@ -81,7 +85,9 @@ async function focusFirstError() {
 }
 
 /** The server's field errors, on the form fields that show them. */
-function serverErrors(fieldErrors: Record<string, string[] | undefined>) {
+function onFormFields(
+  fieldErrors: Record<string, string[] | undefined>,
+): Partial<Record<keyof PlantFormValues, string>> {
   return Object.fromEntries(
     Object.entries(fieldErrors)
       .filter(([field]) => field in PLANT_FORM_FIELD_FOR)
@@ -99,7 +105,7 @@ const submit = handleSubmit(
       if (answer.status === 'saved') {
         emit('saved', answer.plant)
       } else if (answer.status === 'invalid') {
-        setErrors(serverErrors(answer.errors.fieldErrors))
+        serverErrors.value = onFormFields(answer.errors.fieldErrors)
         formMessage.value = answer.errors.formErrors[0] ?? FIX_FIELDS
         await focusFirstError()
       } else {
@@ -138,6 +144,7 @@ function onSubmit(event: Event) {
           <FormField
             v-slot="{ id, invalid, describedby, handleChange }"
             name="speciesId"
+            :server-error="serverErrors.speciesId"
             id="plant-species"
             label="Species"
             description="Search by common or botanical name."
@@ -154,6 +161,7 @@ function onSubmit(event: Event) {
           <FormField
             v-slot="{ id, componentField, invalid, describedby }"
             name="cultivarId"
+            :server-error="serverErrors.cultivarId"
             id="plant-cultivar"
             label="Cultivar"
           >
@@ -169,6 +177,7 @@ function onSubmit(event: Event) {
           <FormField
             v-slot="{ id, componentField, invalid, describedby }"
             name="nickname"
+            :server-error="serverErrors.nickname"
             id="plant-nickname"
             label="Nickname"
             description="Optional. Shown instead of the species name."
@@ -196,6 +205,7 @@ function onSubmit(event: Event) {
           <FormField
             v-slot="{ id, componentField, invalid, describedby }"
             name="growthStage"
+            :server-error="serverErrors.growthStage"
             id="plant-growth-stage"
             label="Growth stage"
           >
@@ -216,6 +226,7 @@ function onSubmit(event: Event) {
           <FormField
             v-slot="{ id, componentField, invalid, describedby }"
             name="nodeCount"
+            :server-error="serverErrors.nodeCount"
             id="plant-node-count"
             label="Node count"
             description="A whole number, 0–999."
@@ -233,6 +244,7 @@ function onSubmit(event: Event) {
           <FormField
             v-slot="{ id, componentField, invalid, describedby }"
             name="variegation"
+            :server-error="serverErrors.variegation"
             id="plant-variegation"
             label="Variegation"
           >
@@ -253,6 +265,7 @@ function onSubmit(event: Event) {
           <FormField
             v-slot="{ id, componentField, invalid, describedby }"
             name="variegationNote"
+            :server-error="serverErrors.variegationNote"
             id="plant-variegation-note"
             label="Variegation note"
             :max-length="VARIEGATION_NOTE_MAX_LENGTH"
@@ -281,6 +294,7 @@ function onSubmit(event: Event) {
           <FormField
             v-slot="{ id, componentField, invalid, describedby }"
             name="acquiredOn"
+            :server-error="serverErrors.acquiredOn"
             id="plant-acquired-on"
             label="Acquired on"
           >
@@ -296,6 +310,7 @@ function onSubmit(event: Event) {
           <FormField
             v-slot="{ id, componentField, invalid, describedby }"
             name="acquisitionSource"
+            :server-error="serverErrors.acquisitionSource"
             id="plant-source"
             label="Source"
             description="A shop, a nursery or another collector."
@@ -313,6 +328,7 @@ function onSubmit(event: Event) {
           <FormField
             v-slot="{ id, componentField, invalid, describedby }"
             name="pricePaid"
+            :server-error="serverErrors.pricePaid"
             id="plant-price-paid"
             label="Price paid (US$)"
             description="Up to $100,000."
@@ -331,6 +347,7 @@ function onSubmit(event: Event) {
           <FormField
             v-slot="{ id, componentField, invalid, describedby }"
             name="estimatedValue"
+            :server-error="serverErrors.estimatedValue"
             id="plant-estimated-value"
             label="Estimated value (US$)"
             description="What you think it’s worth."
@@ -357,6 +374,7 @@ function onSubmit(event: Event) {
         <FormField
           v-slot="{ id, componentField, invalid, describedby }"
           name="notes"
+          :server-error="serverErrors.notes"
           id="plant-notes"
           label="Notes"
           description="Plain text, no links or formatting."

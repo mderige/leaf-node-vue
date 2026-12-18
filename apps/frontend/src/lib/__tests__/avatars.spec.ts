@@ -1,6 +1,20 @@
 import { describe, expect, it } from 'vitest'
-import { AVATAR_PRESETS } from '@leaf-node/shared'
-import { AVATAR_FILE_IDS, avatarUrl, DEFAULT_AVATAR_URL, findAvatarPreset } from '../avatars'
+import { AVATAR_IDS } from '@leaf-node/shared'
+import {
+  AVATAR_FILE_IDS,
+  AVATAR_PRESETS,
+  avatarUrl,
+  DEFAULT_AVATAR_URL,
+  findAvatarPreset,
+} from '../avatars'
+
+describe('AVATAR_PRESETS', () => {
+  it('has every preset the API accepts, in its order, each with its own label', () => {
+    expect(AVATAR_PRESETS.map((preset) => preset.id)).toEqual(AVATAR_IDS)
+    expect(AVATAR_PRESETS.every((preset) => preset.label.trim() !== '')).toBe(true)
+    expect(new Set(AVATAR_PRESETS.map((preset) => preset.label)).size).toBe(AVATAR_PRESETS.length)
+  })
+})
 
 describe('avatar pictures', () => {
   it('has exactly one picture for each preset, plus the default', () => {

@@ -16,6 +16,12 @@ const props = defineProps<{
   description?: string
   /** Shows a count of the characters that will be saved: the text without outer spaces. */
   maxLength?: number
+  /**
+   * The API's error for this field after a save, shown while the form's own checks find nothing
+   * wrong. VeeValidate drops errors set from outside whenever it checks the form again, so a rule
+   * only the API knows passes its error this way instead.
+   */
+  serverError?: string
 }>()
 
 const describedby = [
@@ -29,11 +35,17 @@ const describedby = [
 function characterCount(value: unknown): number {
   return typeof value === 'string' ? value.trim().length : 0
 }
+
+/** The form's own errors for the field, or else the API's. */
+function shown(errors: string[]): string[] {
+  if (errors.length > 0) return errors
+  return props.serverError ? [props.serverError] : []
+}
 </script>
 
 <template>
   <VeeField v-slot="{ componentField, errors, value, handleChange }" :name="name">
-    <Field :data-invalid="errors.length > 0 || undefined">
+    <Field :data-invalid="shown(errors).length > 0 || undefined">
       <div class="flex items-baseline justify-between gap-4">
         <FieldLabel :id="`${id}-label`" :for="id">{{ label }}</FieldLabel>
         <span
@@ -50,11 +62,11 @@ function characterCount(value: unknown): number {
         :component-field="componentField"
         :value="value"
         :handle-change="handleChange"
-        :invalid="errors.length > 0"
+        :invalid="shown(errors).length > 0"
         :describedby="describedby"
       />
       <FieldDescription v-if="description" :id="`${id}-hint`">{{ description }}</FieldDescription>
-      <FieldError :id="`${id}-error`" :errors="errors" />
+      <FieldError :id="`${id}-error`" :errors="shown(errors)" />
     </Field>
   </VeeField>
 </template>

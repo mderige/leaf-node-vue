@@ -141,7 +141,7 @@ Technical details gathered for this feature. Everything here is in the specifica
 
 **Avatars**
 - Avatars are a fixed set of preset botanical images shipped with the app. The profile stores which preset was chosen; there is no avatar upload.
-- There are **12 original botanical avatars**, drawn as simple SVGs in the app's palette (forest greens, ivory, a touch of amber). Each has a stable id and an accessible label, such as "Monstera leaf", kept in a shared list.
+- There are **12 original botanical avatars**, drawn as simple SVGs in the app's palette (forest greens, ivory, a touch of amber). Each has a stable id, kept in the shared list the API checks, and an accessible label, such as "Monstera leaf", kept in the frontend with the pictures.
 - Until a collector picks one, a neutral default avatar is shown: a simple sprout on forest green, separate from the 12 presets.
 
 **Account deletion and cleanup**
@@ -161,7 +161,7 @@ Technical details gathered for this feature. Everything here is in the specifica
 
 **Data**
 - **PostgreSQL**, with **Drizzle** as the ORM and versioned migrations.
-- One repository with the frontend, the backend, and a shared package of Zod schemas and types used by both, so profile validation rules are defined once.
+- One repository with the frontend, the backend, and a shared package of Zod schemas and types for the API's requests and answers. The forms check against its limits with their own schemas.
 
 **Frontend**
 - **Vue 3 with TypeScript**, built with **Vite**, plus **Vue Router**, **Pinia**, **Tailwind CSS** and **shadcn-vue** components.

@@ -7,7 +7,7 @@ import type {
   Greenhouse,
   GreenhouseLayoutSave,
   GreenhouseSaveResponse,
-  Photo,
+  PhotoListResponse,
   Plant,
   PlantListResponse,
 } from '@leaf-node/shared'
@@ -27,7 +27,7 @@ const api = vi.hoisted(() => ({
   fetchGreenhouse: vi.fn<() => Promise<Greenhouse>>(),
   putGreenhouseLayout: vi.fn<(layout: GreenhouseLayoutSave) => Promise<GreenhouseSaveResponse>>(),
   fetchPlants: vi.fn<() => Promise<PlantListResponse>>(),
-  fetchPhotos: vi.fn<() => Promise<Photo[]>>(),
+  fetchPhotos: vi.fn<() => Promise<PhotoListResponse>>(),
 }))
 vi.mock('@/api/greenhouse', () => ({
   fetchGreenhouse: api.fetchGreenhouse,
@@ -177,7 +177,7 @@ async function chooseInPicker(plant: Plant) {
 beforeEach(() => {
   for (const mock of Object.values(api)) mock.mockReset()
   api.fetchPlants.mockResolvedValue({ status: 'found', plants: [fern, pothos], hasMore: false })
-  api.fetchPhotos.mockResolvedValue([])
+  api.fetchPhotos.mockResolvedValue({ photos: [], limit: 10 })
   reportProblem.mockReset()
   device.webgl = true
   device.sceneFails = false

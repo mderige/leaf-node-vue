@@ -2,7 +2,7 @@
 import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
 import { VueDraggable } from 'vue-draggable-plus'
 import { CircleAlert, ImagePlus, Images, LoaderCircle, RotateCw, X } from '@lucide/vue'
-import { PHOTO_LIMIT_PER_PLANT, type Photo, type Plant } from '@leaf-node/shared'
+import type { Photo, Plant } from '@leaf-node/shared'
 import PlantPhotoImage from '@/components/plants/PlantPhotoImage.vue'
 import PlantPhotoTile from '@/components/plants/PlantPhotoTile.vue'
 import {
@@ -25,7 +25,7 @@ import {
 } from '@/components/ui/card'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import {
-  LIMIT_MESSAGE,
+  limitMessage,
   UPLOAD_STEPS,
   usePhotoUploads,
   type PhotoUpload,
@@ -64,6 +64,17 @@ async function load() {
 watch(plantId, load, { immediate: true })
 
 const photoCount = computed(() => photos.value.length)
+const photoLimit = computed(() => collection.photoLimit)
+/** "3 of 10. ", once the API has said how many photos a plant can have. */
+const countText = computed(() =>
+  photoLimit.value === null ? '' : `${photoCount.value} of ${photoLimit.value}. `,
+)
+/** Shown once the plant has as many photos as the API allows. */
+const fullMessage = computed(() =>
+  photoLimit.value !== null && photoCount.value >= photoLimit.value
+    ? limitMessage(photoLimit.value)
+    : null,
+)
 const {
   uploads,
   announcement: uploadNews,
@@ -71,7 +82,7 @@ const {
   add,
   retry,
   dismiss,
-} = usePhotoUploads(plantId, photoCount)
+} = usePhotoUploads(plantId, photoCount, photoLimit)
 
 /** What screen readers hear about reordering and removing; uploads have their own. */
 const news = ref('')
@@ -211,8 +222,8 @@ const viewingAlt = computed(() =>
         <h2 ref="heading" tabindex="-1" class="outline-none">Photos</h2>
       </CardTitle>
       <CardDescription id="plant-photos-hint">
-        {{ photos.length }} of {{ PHOTO_LIMIT_PER_PLANT }}. The first photo is the cover. Drag
-        photos, or use the arrow buttons, to change the order.
+        {{ countText }}The first photo is the cover. Drag photos, or use the arrow buttons, to
+        change the order.
       </CardDescription>
       <CardAction>
         <input
@@ -230,7 +241,7 @@ const viewingAlt = computed(() =>
           variant="outline"
           class="bg-card"
           :disabled="room === 0"
-          :aria-describedby="room === 0 ? 'plant-photos-full' : undefined"
+          :aria-describedby="fullMessage ? 'plant-photos-full' : undefined"
           @click="picker?.click()"
         >
           <ImagePlus aria-hidden="true" />
@@ -240,12 +251,8 @@ const viewingAlt = computed(() =>
     </CardHeader>
 
     <CardContent class="space-y-4">
-      <p
-        v-if="room === 0 && photos.length >= PHOTO_LIMIT_PER_PLANT"
-        id="plant-photos-full"
-        class="text-sm text-muted-foreground"
-      >
-        {{ LIMIT_MESSAGE }}
+      <p v-if="fullMessage" id="plant-photos-full" class="text-sm text-muted-foreground">
+        {{ fullMessage }}
       </p>
 
       <ul v-if="uploads.length > 0" class="space-y-2" aria-label="Uploads">
@@ -318,7 +325,7 @@ const viewingAlt = computed(() =>
         class="flex flex-col items-center gap-2 rounded-lg border border-dashed px-6 py-10 text-center text-sm text-muted-foreground"
       >
         <Images class="size-6 text-forest-700" aria-hidden="true" />
-        No photos yet. Add up to {{ PHOTO_LIMIT_PER_PLANT }}: JPEG, PNG, WebP or HEIC.
+        No photos yet. Add up to {{ photoLimit }}: JPEG, PNG, WebP or HEIC.
       </div>
 
       <VueDraggable

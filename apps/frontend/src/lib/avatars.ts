@@ -1,4 +1,31 @@
-import { AVATAR_PRESETS, type AvatarId, type AvatarPreset } from '@leaf-node/shared'
+import { AVATAR_IDS, type AvatarId } from '@leaf-node/shared'
+
+/** What each preset's picture shows, for screen readers and tooltips. */
+const AVATAR_LABELS: Record<AvatarId, string> = {
+  'monstera-leaf': 'Monstera leaf',
+  'fern-frond': 'Fern frond',
+  seedling: 'Seedling with two leaves',
+  'potted-cactus': 'Cactus in a clay pot',
+  'snake-plant': 'Snake plant in a pot',
+  'trailing-pothos': 'Trailing pothos vine',
+  'succulent-rosette': 'Succulent rosette',
+  'alocasia-leaf': 'Arrow-shaped alocasia leaf',
+  'hanging-planter': 'Hanging planter',
+  'orchid-bloom': 'Orchid flower',
+  'string-of-pearls': 'String of pearls',
+  'calathea-leaf': 'Striped calathea leaf',
+}
+
+export interface AvatarPreset {
+  id: AvatarId
+  label: string
+}
+
+/** The preset avatars a collector can choose from, in the API's order. */
+export const AVATAR_PRESETS: AvatarPreset[] = AVATAR_IDS.map((id) => ({
+  id,
+  label: AVATAR_LABELS[id],
+}))
 
 // Every SVG in assets/avatars, by file name: one per preset id, plus `default`.
 const files = import.meta.glob<string>('../assets/avatars/*.svg', {
@@ -25,5 +52,3 @@ export const AVATAR_FILE_IDS = [...urls.keys()]
 export function findAvatarPreset(id: string | null | undefined): AvatarPreset | undefined {
   return AVATAR_PRESETS.find((preset) => preset.id === id)
 }
-
-export { AVATAR_PRESETS }

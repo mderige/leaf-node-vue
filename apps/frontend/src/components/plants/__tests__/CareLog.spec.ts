@@ -145,7 +145,7 @@ describe('CareLog', () => {
       expect(announced(wrapper)).toContain('Entry added.')
     })
 
-    it('asks for a type, and for a note when the type is Other, without saving', async () => {
+    it('asks for a type without saving', async () => {
       const wrapper = await openLog([])
       await wrapper
         .findAll('button')
@@ -155,11 +155,36 @@ describe('CareLog', () => {
 
       await submitDialog()
       expect(dialog()?.textContent).toContain('Choose a type of care.')
+      expect(api.postCareLogEntry).not.toHaveBeenCalled()
+    })
+
+    it('shows the API’s answer on the note when Other has no note, until something changes', async () => {
+      api.postCareLogEntry.mockResolvedValue({
+        status: 'invalid',
+        errors: { formErrors: [], fieldErrors: { note: ['Add a note to say what you did.'] } },
+      })
+      const wrapper = await openLog([])
+      await wrapper
+        .findAll('button')
+        .find((button) => button.text() === 'Add entry')!
+        .trigger('click')
+      await flushPromises()
 
       await dialogField('#care-log-type').setValue('other')
       await submitDialog()
+
+      expect(api.postCareLogEntry).toHaveBeenCalledWith(plant.id, {
+        type: 'other',
+        occurredOn: expect.any(String),
+        note: null,
+      })
       expect(dialog()?.textContent).toContain('Add a note to say what you did.')
-      expect(api.postCareLogEntry).not.toHaveBeenCalled()
+      expect(dialogField('#care-log-note').attributes('aria-invalid')).toBe('true')
+
+      await dialogField('#care-log-note').setValue('Wiped the leaves')
+      await flushPromises()
+      expect(dialog()?.textContent).not.toContain('Add a note to say what you did.')
+      expect(dialogField('#care-log-note').attributes('aria-invalid')).toBeUndefined()
     })
   })
 
