@@ -39,11 +39,7 @@ export const speciesSearchResponseSchema = z.object({
   species: z.array(speciesSummarySchema),
 })
 
-export type SpeciesSearchResponse = z.infer<typeof speciesSearchResponseSchema>
-
 /** The answer from `GET /api/species/:id/cultivars`, in alphabetical order. */
 export const cultivarListResponseSchema = z.object({
   cultivars: z.array(cultivarSchema),
 })
-
-export type CultivarListResponse = z.infer<typeof cultivarListResponseSchema>

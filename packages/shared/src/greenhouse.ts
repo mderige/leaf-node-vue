@@ -71,7 +71,6 @@ export const greenhouseLayoutSchema = z
       plants.add(entry.plantId)
     })
   })
-export type GreenhouseLayout = z.infer<typeof greenhouseLayoutSchema>
 
 /**
  * The body of `PUT /api/greenhouse/layout`: the whole layout, and the version it was based on, so
