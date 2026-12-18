@@ -148,7 +148,7 @@ Technical details gathered for this feature, from the specification, earlier fea
   - `PUT /api/greenhouse/layout` — saves the whole layout when the collector presses Done.
   - `PATCH /api/greenhouse` — changes the public/private setting.
   - `GET /api/collectors/:username/greenhouse` — the public view.
-- The server works out each plant's **model key** (for example "trailing", or "default" for a pending custom name) from its growth habit and name status, and sends it with the plant along with its growth stage. The browser just loads that model and scales it.
+- The server works out each plant's **model key** (for example "trailing", or "default" for a pending custom name) from its growth habit and name status, and sends it with the plant along with its growth stage. The growth habit itself stays on the server: answers carry only the model key. The browser just loads that model and scales it.
 - The plant picker uses the existing collection search endpoint from Personal Collection.
 - When Sensors & Telemetry adds featured plants and sensors, saving a layout that takes a plant off its shelf also unfeatures it and disconnects its sensor, in the same save.
 

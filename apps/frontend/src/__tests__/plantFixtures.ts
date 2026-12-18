@@ -14,7 +14,6 @@ export const monstera: SpeciesSummary = {
   speciesName: 'deliciosa',
   botanicalName: 'Monstera deliciosa',
   commonName: 'Swiss cheese plant',
-  growthHabit: 'climbing',
 }
 
 export const pinkPrincessSpecies: SpeciesSummary = {
@@ -23,12 +22,12 @@ export const pinkPrincessSpecies: SpeciesSummary = {
   speciesName: 'erubescens',
   botanicalName: 'Philodendron erubescens',
   commonName: 'Blushing philodendron',
-  growthHabit: 'climbing',
 }
 
 /**
- * A plant with only its species recorded; pass any other fields to fill them in. Its name and
- * model follow from them as the API works them out, unless given.
+ * A plant with only its species recorded; pass any other fields to fill them in. Its name follows
+ * from them as the API works it out, and its model is 'climbing', the one the API gives both sample
+ * species, unless given.
  */
 export function samplePlant(fields: Partial<Plant> = {}): Plant {
   const { species = monstera, cultivar = null, nickname = null } = fields
@@ -49,7 +48,7 @@ export function samplePlant(fields: Partial<Plant> = {}): Plant {
     estimatedValueCents: null,
     notes: null,
     coverPhoto: null,
-    modelKey: species.growthHabit,
+    modelKey: 'climbing',
     createdAt: '2026-03-14T10:00:00.000Z',
     updatedAt: '2026-03-14T10:00:00.000Z',
     ...fields,

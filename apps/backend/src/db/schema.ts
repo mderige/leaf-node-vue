@@ -21,7 +21,6 @@ import {
 import {
   CARE_TYPES,
   GREENHOUSE_SLOT_COUNT,
-  GROWTH_HABITS,
   GROWTH_STAGES,
   NODE_COUNT_MAX,
   PHOTO_CONTENT_TYPES,
@@ -83,6 +82,13 @@ export type ProfileRow = typeof profiles.$inferSelect
 export const retiredUsernames = pgTable('retired_usernames', {
   usernameLower: text('username_lower').primaryKey(),
 })
+
+/**
+ * How a species grows, which picks its model in the greenhouse (`modelKeyForSpecies`). It stays
+ * on the server: the API sends each plant's model key, not its species' habit.
+ */
+export const GROWTH_HABITS = ['upright', 'trailing', 'climbing', 'rosette', 'clumping'] as const
+export type GrowthHabit = (typeof GROWTH_HABITS)[number]
 
 export const growthHabit = pgEnum('growth_habit', GROWTH_HABITS)
 export const growthStage = pgEnum('growth_stage', GROWTH_STAGES)

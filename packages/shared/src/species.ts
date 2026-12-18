@@ -1,19 +1,12 @@
 import { z } from 'zod'
 
-/**
- * How a species grows, which later picks its model in the greenhouse. The database's
- * `growth_habit` enum uses these ids.
- */
-export const GROWTH_HABITS = ['upright', 'trailing', 'climbing', 'rosette', 'clumping'] as const
-export const growthHabitSchema = z.enum(GROWTH_HABITS)
-export type GrowthHabit = z.infer<typeof growthHabitSchema>
-
 /** Longer search text is refused: no species name comes close. */
 export const SPECIES_SEARCH_MAX_LENGTH = 100
 
 /**
  * A species on the shared list, as searches and plants show it. `botanicalName` is the genus and
- * species name together, such as "Monstera deliciosa".
+ * species name together, such as "Monstera deliciosa". The species' growth habit stays on the
+ * server, which turns it into each plant's `modelKey`.
  */
 export const speciesSummarySchema = z.object({
   id: z.uuid(),
@@ -21,7 +14,6 @@ export const speciesSummarySchema = z.object({
   speciesName: z.string(),
   botanicalName: z.string(),
   commonName: z.string(),
-  growthHabit: growthHabitSchema,
 })
 
 export type SpeciesSummary = z.infer<typeof speciesSummarySchema>
