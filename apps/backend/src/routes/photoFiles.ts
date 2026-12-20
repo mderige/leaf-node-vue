@@ -1,12 +1,19 @@
 import express, { Router, type Request, type Response } from 'express'
 import { z } from 'zod'
-import { PHOTO_MAX_BYTES, photoFileUploadResponseSchema } from '@leaf-node/shared'
+import type { ZodOpenApiPathsObject } from 'zod-openapi'
+import {
+  notFoundSchema,
+  PHOTO_CONTENT_TYPES,
+  PHOTO_MAX_BYTES,
+  photoFileUploadResponseSchema,
+} from '@leaf-node/shared'
 import type { Database } from '../db/client.ts'
+import { documentAnswers, plantPath } from '../openapi/describe.ts'
 import { detectPhotoType } from '../photoFileType.ts'
 import { findPhotoRow, findUploadOf, storeUploadedFile } from '../photos.ts'
 import type { PhotoStorage } from '../photoStorage/photoStorage.ts'
-import { requireOwnedPlant } from './requireOwnedPlant.ts'
-import { requireCollector } from './requireProfile.ts'
+import { ownedPlantGuard, requireOwnedPlant } from './requireOwnedPlant.ts'
+import { collectorGuard, requireCollector } from './requireProfile.ts'
 import { responder } from './responder.ts'
 
 const idSchema = z.uuid()
@@ -15,7 +22,47 @@ const idSchema = z.uuid()
 const PHOTO_CACHE_CONTROL = 'private, max-age=3600'
 
 const readRawBody = express.raw({ type: () => true, limit: PHOTO_MAX_BYTES })
-const sendUpload = responder(photoFileUploadResponseSchema)
+const sendUpload = responder(photoFileUploadResponseSchema, {
+  uploaded: 200,
+  invalid: 400,
+  'not-found': 404,
+  used: 409,
+  expired: 410,
+  'too-large': 413,
+})
+const sendNotFound = responder(notFoundSchema, 404)
+
+/** A photo file's bytes, in any of the types the API stores. */
+const photoFile = Object.fromEntries(
+  PHOTO_CONTENT_TYPES.map((type) => [type, { schema: z.string().meta({ format: 'binary' }) }]),
+)
+
+export const photoFilesPaths: ZodOpenApiPathsObject = {
+  '/api/photo-uploads/{uploadId}': {
+    put: {
+      operationId: 'uploadPhotoFile',
+      summary: 'Upload step 2: send the photo file to the address from step 1',
+      description:
+        'The file must be the type and size given in step 1, sent with that `Content-Type`.',
+      tags: ['Photos'],
+      requestParams: { path: z.object({ uploadId: idSchema }) },
+      requestBody: { required: true, content: photoFile },
+      responses: documentAnswers(sendUpload, collectorGuard),
+    },
+  },
+  '/api/plants/{plantId}/photos/{photoId}/file': {
+    get: {
+      operationId: 'getPhotoFile',
+      summary: 'A photo’s file',
+      tags: ['Photos'],
+      requestParams: { path: plantPath.extend({ photoId: idSchema }) },
+      responses: {
+        ...documentAnswers(sendNotFound, ownedPlantGuard),
+        200: { description: 'OK', content: photoFile },
+      },
+    },
+  },
+}
 
 /**
  * The photo files that pass through our own API in v1:
@@ -37,30 +84,28 @@ export function photoFilesRouter({ db, storage }: { db: Database; storage: Photo
     const upload = uploadId.success
       ? await findUploadOf(db, uploadId.data, signedIn.profile.id)
       : undefined
-    if (!upload) return sendUpload(res, 404, { status: 'not-found' })
+    if (!upload) return sendUpload(res, { status: 'not-found' })
     // Answered before the file is read, so a dead address doesn't cost a 10 MB transfer.
-    if (upload.uploadedAt) return sendUpload(res, 409, { status: 'used' })
-    if (upload.expiresAt <= new Date()) return sendUpload(res, 410, { status: 'expired' })
+    if (upload.uploadedAt) return sendUpload(res, { status: 'used' })
+    if (upload.expiresAt <= new Date()) return sendUpload(res, { status: 'expired' })
 
     let bytes: Buffer
     try {
       bytes = await readBody(req, res)
     } catch (error) {
-      if (isTooLarge(error)) return sendUpload(res, 413, { status: 'too-large' })
+      if (isTooLarge(error)) return sendUpload(res, { status: 'too-large' })
       throw error
     }
 
     const problem = fileProblem(req, bytes, upload)
     if (problem) {
-      return sendUpload(res, 400, {
+      return sendUpload(res, {
         status: 'invalid',
         errors: { formErrors: [problem], fieldErrors: {} },
       })
     }
 
-    const stored = await storeUploadedFile(db, storage, upload, bytes)
-    const status = { uploaded: 200, used: 409, expired: 410 }
-    sendUpload(res, status[stored], { status: stored })
+    sendUpload(res, { status: await storeUploadedFile(db, storage, upload, bytes) })
   })
 
   router.get('/plants/:plantId/photos/:photoId/file', async (req, res) => {
@@ -71,7 +116,7 @@ export function photoFilesRouter({ db, storage }: { db: Database; storage: Photo
     const photo = photoId.success ? await findPhotoRow(db, owned.plant.id, photoId.data) : undefined
     const file = photo && (await storage.read(photo.storageKey))
     if (!file) {
-      res.status(404).json({ status: 'not-found' })
+      sendNotFound(res, { status: 'not-found' })
       return
     }
 

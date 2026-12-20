@@ -124,6 +124,7 @@ npm run db:generate -- --name <change>   # write a migration for changes to apps
 npm run db:migrate           # apply pending migrations to DATABASE_URL
 npm run db:seed              # load or update the species list
 npm run jobs:run -- <job name>           # run a background job once, e.g. clean-up-photo-uploads
+npm run api:document         # rewrite apps/backend/openapi.json, the API's OpenAPI document
 npm run models:prepare       # rebuild the 3D plant models from assets/models-source/
 npm run test:e2e -w @leaf-node/frontend  # Playwright in Chromium (run `npx playwright install` first)
 npm run test:e2e:all-browsers -w @leaf-node/frontend  # adds Firefox and WebKit, before a release
@@ -133,7 +134,7 @@ npm run test:e2e:all-browsers -w @leaf-node/frontend  # adds Firefox and WebKit,
 
 - **Clerk** handles sign-up, sign-in, sign-out and sessions: `@clerk/vue` in the frontend, and `@clerk/express` in the backend, whose middleware tells every request whether a collector is signed in and who they are.
 - **Profiles** live in our PostgreSQL `profiles` table, linked to the Clerk user ID. Only the `user.created` webhook (`POST /api/webhooks/clerk`) creates them: it verifies the signature first, and repeat deliveries change nothing. Nothing is stored in Clerk metadata.
-- **Who am I:** `GET /api/me` answers `{ "status": "signed-out" }` (with a 401), `{ "status": "profile-pending" }`, or `{ "status": "ready", "profile": { … } }`. The response schema lives in `packages/shared`.
+- **Who am I:** `GET /api/me` answers `{ "status": "signed-out" }` (with a 401), `{ "status": "profile-pending" }`, or `{ "status": "ready", "profile": { … } }`. The response schema lives in `packages/shared`, and every route is described in the API's OpenAPI document, `apps/backend/openapi.json`.
 - **Route guards:** routes are private unless their `meta.public` is set. Signed-out visitors go to `/sign-in` and come back afterwards. Collectors whose profile doesn't exist yet wait on `/setting-up`. The Pinia `profile` store keeps the who-am-I answer.
 
 ## Frontend structure (`apps/frontend/src`)

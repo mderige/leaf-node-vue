@@ -11,16 +11,18 @@ export const BIO_MAX_LENGTH = 160
  * null until the collector has chosen them, together, on the "Choose your username" screen. `name`,
  * `bio` and `avatarId` are null until the collector sets them in settings.
  */
-export const profileSchema = z.object({
-  id: z.uuid(),
-  username: z.string().nullable(),
-  temperatureUnit: temperatureUnitSchema.nullable(),
-  name: z.string().nullable(),
-  bio: z.string().nullable(),
-  avatarId: avatarIdSchema.nullable(),
-  createdAt: z.iso.datetime(),
-  updatedAt: z.iso.datetime(),
-})
+export const profileSchema = z
+  .object({
+    id: z.uuid(),
+    username: z.string().nullable(),
+    temperatureUnit: temperatureUnitSchema.nullable(),
+    name: z.string().nullable(),
+    bio: z.string().nullable(),
+    avatarId: avatarIdSchema.nullable(),
+    createdAt: z.iso.datetime(),
+    updatedAt: z.iso.datetime(),
+  })
+  .meta({ id: 'Profile' })
 
 export type Profile = z.infer<typeof profileSchema>
 
@@ -62,6 +64,10 @@ export const profileUpdateSchema = z
     error: `Send at least one of ${PROFILE_UPDATE_FIELDS.join(', ')}.`,
     // Only worth saying when nothing else is wrong.
     when: (payload) => payload.issues.length === 0,
+  })
+  .meta({
+    id: 'ProfileUpdate',
+    description: `Send at least one of ${PROFILE_UPDATE_FIELDS.join(', ')}. The username can’t be changed.`,
   })
 
 /** What the collector sends: a name or bio may be null or an empty string to clear it. */

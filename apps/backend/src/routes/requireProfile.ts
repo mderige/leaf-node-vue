@@ -1,7 +1,36 @@
 import type { Request, Response } from 'express'
+import { z } from 'zod'
 import { getAuth } from '@clerk/express'
+import {
+  notFoundSchema,
+  profilePendingSchema,
+  signedOutSchema,
+  usernameRequiredSchema,
+} from '@leaf-node/shared'
 import type { Database } from '../db/client.ts'
 import { findProfileByClerkUserId } from '../profiles.ts'
+import { responder } from './responder.ts'
+
+/** Every answer a guard can refuse a request with. */
+export const guardAnswerSchema = z.discriminatedUnion('status', [
+  signedOutSchema,
+  profilePendingSchema,
+  usernameRequiredSchema,
+  notFoundSchema,
+])
+
+/** The answers `requireProfile` refuses a request with, which every signed-in route can send. */
+export const profileGuard = responder(guardAnswerSchema, {
+  'signed-out': 401,
+  'profile-pending': 409,
+})
+
+/** The answers `requireCollector` refuses a request with. */
+export const collectorGuard = responder(guardAnswerSchema, {
+  'signed-out': 401,
+  'profile-pending': 409,
+  'username-required': 409,
+})
 
 /**
  * The signed-in collector's profile, or null once it has answered the request: 401 "signed-out"
@@ -10,12 +39,12 @@ import { findProfileByClerkUserId } from '../profiles.ts'
 export async function requireProfile(db: Database, req: Request, res: Response) {
   const { isAuthenticated, userId } = getAuth(req)
   if (!isAuthenticated) {
-    res.status(401).json({ status: 'signed-out' })
+    profileGuard(res, { status: 'signed-out' })
     return null
   }
   const profile = await findProfileByClerkUserId(db, userId)
   if (!profile) {
-    res.status(409).json({ status: 'profile-pending' })
+    profileGuard(res, { status: 'profile-pending' })
     return null
   }
   return { clerkUserId: userId, profile }
@@ -29,7 +58,7 @@ export async function requireCollector(db: Database, req: Request, res: Response
   const signedIn = await requireProfile(db, req, res)
   if (!signedIn) return null
   if (signedIn.profile.username === null) {
-    res.status(409).json({ status: 'username-required' })
+    collectorGuard(res, { status: 'username-required' })
     return null
   }
   return signedIn

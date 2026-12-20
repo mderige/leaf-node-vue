@@ -1,0 +1,3758 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Leaf Node API",
+    "version": "0.0.0",
+    "description": "Every operation needs the signed-in collector’s Clerk session token. Answers can gain fields: clients ignore the ones they don’t know. Requests with a field the API doesn’t know are refused."
+  },
+  "security": [
+    {
+      "clerkSession": []
+    }
+  ],
+  "paths": {
+    "/api/me": {
+      "get": {
+        "operationId": "getMe",
+        "summary": "Who the signed-in collector is, with their profile",
+        "tags": [
+          "Profile"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ProfilePending"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "status": {
+                          "type": "string",
+                          "const": "ready"
+                        },
+                        "profile": {
+                          "$ref": "#/components/schemas/Profile"
+                        }
+                      },
+                      "required": [
+                        "status",
+                        "profile"
+                      ]
+                    }
+                  ],
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignedOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/me/username-availability": {
+      "get": {
+        "operationId": "checkUsernameAvailability",
+        "summary": "Whether the signed-in collector could choose a username",
+        "description": "A username that isn’t 3–30 letters, numbers, underscores and hyphens is answered `invalid`, with the reason. Taken, reserved and retired usernames are all `unavailable`.",
+        "tags": [
+          "Profile"
+        ],
+        "parameters": [
+          {
+            "in": "query",
+            "name": "username",
+            "schema": {
+              "$ref": "#/components/schemas/Username"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "status": {
+                          "type": "string",
+                          "const": "available"
+                        }
+                      },
+                      "required": [
+                        "status"
+                      ]
+                    },
+                    {
+                      "$ref": "#/components/schemas/UsernameInvalid"
+                    },
+                    {
+                      "$ref": "#/components/schemas/UsernameUnavailable"
+                    }
+                  ],
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignedOut"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProfilePending"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/me/username": {
+      "post": {
+        "operationId": "chooseUsername",
+        "summary": "Set the username and temperature unit, once",
+        "description": "A username that isn’t 3–30 letters, numbers, underscores and hyphens is answered `invalid`, with the reason. Taken, reserved and retired usernames are all `unavailable`.",
+        "tags": [
+          "Profile"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChooseUsernameRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "status": {
+                      "type": "string",
+                      "const": "saved"
+                    },
+                    "profile": {
+                      "$ref": "#/components/schemas/Profile"
+                    }
+                  },
+                  "required": [
+                    "status",
+                    "profile"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/UsernameInvalid"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ErrorMessage"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignedOut"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/UsernameUnavailable"
+                    },
+                    {
+                      "$ref": "#/components/schemas/UsernameAlreadySet"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ProfilePending"
+                    }
+                  ],
+                  "type": "object",
+                  "discriminator": {
+                    "propertyName": "status",
+                    "mapping": {
+                      "unavailable": "#/components/schemas/UsernameUnavailable",
+                      "already-set": "#/components/schemas/UsernameAlreadySet",
+                      "profile-pending": "#/components/schemas/ProfilePending"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/me/profile": {
+      "patch": {
+        "operationId": "updateProfile",
+        "summary": "Change the signed-in collector’s name, bio, avatar or temperature unit",
+        "tags": [
+          "Profile"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProfileUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "status": {
+                      "type": "string",
+                      "const": "saved"
+                    },
+                    "profile": {
+                      "$ref": "#/components/schemas/Profile"
+                    }
+                  },
+                  "required": [
+                    "status",
+                    "profile"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Invalid"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignedOut"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ProfilePending"
+                    },
+                    {
+                      "$ref": "#/components/schemas/UsernameRequired"
+                    }
+                  ],
+                  "type": "object",
+                  "discriminator": {
+                    "propertyName": "status",
+                    "mapping": {
+                      "profile-pending": "#/components/schemas/ProfilePending",
+                      "username-required": "#/components/schemas/UsernameRequired"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/species": {
+      "get": {
+        "operationId": "searchSpecies",
+        "summary": "The species that best match a search, typos included",
+        "tags": [
+          "Species"
+        ],
+        "parameters": [
+          {
+            "in": "query",
+            "name": "q",
+            "schema": {
+              "type": "string",
+              "maxLength": 100
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "species": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/SpeciesSummary"
+                      }
+                    }
+                  },
+                  "required": [
+                    "species"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorMessage"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignedOut"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ProfilePending"
+                    },
+                    {
+                      "$ref": "#/components/schemas/UsernameRequired"
+                    }
+                  ],
+                  "type": "object",
+                  "discriminator": {
+                    "propertyName": "status",
+                    "mapping": {
+                      "profile-pending": "#/components/schemas/ProfilePending",
+                      "username-required": "#/components/schemas/UsernameRequired"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/species/{speciesId}/cultivars": {
+      "get": {
+        "operationId": "listCultivars",
+        "summary": "A species’ cultivars, A–Z",
+        "tags": [
+          "Species"
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "speciesId",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "cultivars": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Cultivar"
+                      }
+                    }
+                  },
+                  "required": [
+                    "cultivars"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignedOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotFound"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ProfilePending"
+                    },
+                    {
+                      "$ref": "#/components/schemas/UsernameRequired"
+                    }
+                  ],
+                  "type": "object",
+                  "discriminator": {
+                    "propertyName": "status",
+                    "mapping": {
+                      "profile-pending": "#/components/schemas/ProfilePending",
+                      "username-required": "#/components/schemas/UsernameRequired"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/plants": {
+      "get": {
+        "operationId": "listPlants",
+        "summary": "A page of the signed-in collector’s plants, searched, filtered and sorted",
+        "tags": [
+          "Plants"
+        ],
+        "parameters": [
+          {
+            "in": "query",
+            "name": "q",
+            "schema": {
+              "type": "string",
+              "maxLength": 100
+            }
+          },
+          {
+            "in": "query",
+            "name": "sort",
+            "schema": {
+              "default": "newest",
+              "$ref": "#/components/schemas/PlantSort"
+            }
+          },
+          {
+            "in": "query",
+            "name": "genus",
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "growthStage",
+            "schema": {
+              "$ref": "#/components/schemas/GrowthStage"
+            }
+          },
+          {
+            "in": "query",
+            "name": "after",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "status": {
+                      "type": "string",
+                      "const": "found"
+                    },
+                    "plants": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Plant"
+                      }
+                    },
+                    "hasMore": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "status",
+                    "plants",
+                    "hasMore"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Invalid"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignedOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotFound"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ProfilePending"
+                    },
+                    {
+                      "$ref": "#/components/schemas/UsernameRequired"
+                    }
+                  ],
+                  "type": "object",
+                  "discriminator": {
+                    "propertyName": "status",
+                    "mapping": {
+                      "profile-pending": "#/components/schemas/ProfilePending",
+                      "username-required": "#/components/schemas/UsernameRequired"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "createPlant",
+        "summary": "Add a plant to the signed-in collector’s collection",
+        "tags": [
+          "Plants"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlantCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "status": {
+                      "type": "string",
+                      "const": "saved"
+                    },
+                    "plant": {
+                      "$ref": "#/components/schemas/Plant"
+                    }
+                  },
+                  "required": [
+                    "status",
+                    "plant"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Invalid"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignedOut"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ProfilePending"
+                    },
+                    {
+                      "$ref": "#/components/schemas/UsernameRequired"
+                    }
+                  ],
+                  "type": "object",
+                  "discriminator": {
+                    "propertyName": "status",
+                    "mapping": {
+                      "profile-pending": "#/components/schemas/ProfilePending",
+                      "username-required": "#/components/schemas/UsernameRequired"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/plants/summary": {
+      "get": {
+        "operationId": "getCollectionSummary",
+        "summary": "Statistics for the signed-in collector’s whole collection",
+        "tags": [
+          "Plants"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CollectionSummary"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignedOut"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ProfilePending"
+                    },
+                    {
+                      "$ref": "#/components/schemas/UsernameRequired"
+                    }
+                  ],
+                  "type": "object",
+                  "discriminator": {
+                    "propertyName": "status",
+                    "mapping": {
+                      "profile-pending": "#/components/schemas/ProfilePending",
+                      "username-required": "#/components/schemas/UsernameRequired"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/plants/{plantId}": {
+      "get": {
+        "operationId": "getPlant",
+        "summary": "One of the signed-in collector’s plants",
+        "tags": [
+          "Plants"
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "plantId",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "status": {
+                      "type": "string",
+                      "const": "found"
+                    },
+                    "plant": {
+                      "$ref": "#/components/schemas/Plant"
+                    }
+                  },
+                  "required": [
+                    "status",
+                    "plant"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignedOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotFound"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ProfilePending"
+                    },
+                    {
+                      "$ref": "#/components/schemas/UsernameRequired"
+                    }
+                  ],
+                  "type": "object",
+                  "discriminator": {
+                    "propertyName": "status",
+                    "mapping": {
+                      "profile-pending": "#/components/schemas/ProfilePending",
+                      "username-required": "#/components/schemas/UsernameRequired"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "operationId": "updatePlant",
+        "summary": "Change any of a plant’s fields",
+        "tags": [
+          "Plants"
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "plantId",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "required": true
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlantUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "status": {
+                      "type": "string",
+                      "const": "saved"
+                    },
+                    "plant": {
+                      "$ref": "#/components/schemas/Plant"
+                    }
+                  },
+                  "required": [
+                    "status",
+                    "plant"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Invalid"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignedOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotFound"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ProfilePending"
+                    },
+                    {
+                      "$ref": "#/components/schemas/UsernameRequired"
+                    }
+                  ],
+                  "type": "object",
+                  "discriminator": {
+                    "propertyName": "status",
+                    "mapping": {
+                      "profile-pending": "#/components/schemas/ProfilePending",
+                      "username-required": "#/components/schemas/UsernameRequired"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deletePlant",
+        "summary": "Delete a plant, with its photos and care log",
+        "tags": [
+          "Plants"
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "plantId",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "status": {
+                      "type": "string",
+                      "const": "deleted"
+                    }
+                  },
+                  "required": [
+                    "status"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignedOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotFound"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ProfilePending"
+                    },
+                    {
+                      "$ref": "#/components/schemas/UsernameRequired"
+                    }
+                  ],
+                  "type": "object",
+                  "discriminator": {
+                    "propertyName": "status",
+                    "mapping": {
+                      "profile-pending": "#/components/schemas/ProfilePending",
+                      "username-required": "#/components/schemas/UsernameRequired"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/plants/{plantId}/photos": {
+      "get": {
+        "operationId": "listPhotos",
+        "summary": "A plant’s photos, cover first, and the most it can have",
+        "tags": [
+          "Photos"
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "plantId",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "photos": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Photo"
+                      }
+                    },
+                    "limit": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0,
+                      "maximum": 9007199254740991
+                    }
+                  },
+                  "required": [
+                    "photos",
+                    "limit"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignedOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotFound"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ProfilePending"
+                    },
+                    {
+                      "$ref": "#/components/schemas/UsernameRequired"
+                    }
+                  ],
+                  "type": "object",
+                  "discriminator": {
+                    "propertyName": "status",
+                    "mapping": {
+                      "profile-pending": "#/components/schemas/ProfilePending",
+                      "username-required": "#/components/schemas/UsernameRequired"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "attachPhoto",
+        "summary": "Upload step 3: attach an uploaded file as the plant’s last photo",
+        "tags": [
+          "Photos"
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "plantId",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "required": true
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PhotoConfirmRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "status": {
+                      "type": "string",
+                      "const": "attached"
+                    },
+                    "photo": {
+                      "$ref": "#/components/schemas/Photo"
+                    }
+                  },
+                  "required": [
+                    "status",
+                    "photo"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Invalid"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignedOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotFound"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/PhotoNotUploaded"
+                    },
+                    {
+                      "$ref": "#/components/schemas/PhotoLimitReached"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ProfilePending"
+                    },
+                    {
+                      "$ref": "#/components/schemas/UsernameRequired"
+                    }
+                  ],
+                  "type": "object",
+                  "discriminator": {
+                    "propertyName": "status",
+                    "mapping": {
+                      "not-uploaded": "#/components/schemas/PhotoNotUploaded",
+                      "limit-reached": "#/components/schemas/PhotoLimitReached",
+                      "profile-pending": "#/components/schemas/ProfilePending",
+                      "username-required": "#/components/schemas/UsernameRequired"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/plants/{plantId}/photo-uploads": {
+      "post": {
+        "operationId": "requestPhotoUpload",
+        "summary": "Upload step 1: get an address to send a photo file to",
+        "tags": [
+          "Photos"
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "plantId",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "required": true
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PhotoUploadRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "status": {
+                      "type": "string",
+                      "const": "ready"
+                    },
+                    "upload": {
+                      "$ref": "#/components/schemas/PhotoUploadAddress"
+                    }
+                  },
+                  "required": [
+                    "status",
+                    "upload"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Invalid"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignedOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotFound"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/PhotoLimitReached"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ProfilePending"
+                    },
+                    {
+                      "$ref": "#/components/schemas/UsernameRequired"
+                    }
+                  ],
+                  "type": "object",
+                  "discriminator": {
+                    "propertyName": "status",
+                    "mapping": {
+                      "limit-reached": "#/components/schemas/PhotoLimitReached",
+                      "profile-pending": "#/components/schemas/ProfilePending",
+                      "username-required": "#/components/schemas/UsernameRequired"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/plants/{plantId}/photos/order": {
+      "put": {
+        "operationId": "reorderPhotos",
+        "summary": "Put all of a plant’s photos in a new order; the first is the cover",
+        "tags": [
+          "Photos"
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "plantId",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "required": true
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PhotoOrderRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "status": {
+                      "type": "string",
+                      "const": "reordered"
+                    },
+                    "photos": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Photo"
+                      }
+                    }
+                  },
+                  "required": [
+                    "status",
+                    "photos"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Invalid"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignedOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotFound"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ProfilePending"
+                    },
+                    {
+                      "$ref": "#/components/schemas/UsernameRequired"
+                    }
+                  ],
+                  "type": "object",
+                  "discriminator": {
+                    "propertyName": "status",
+                    "mapping": {
+                      "profile-pending": "#/components/schemas/ProfilePending",
+                      "username-required": "#/components/schemas/UsernameRequired"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/plants/{plantId}/photos/{photoId}": {
+      "delete": {
+        "operationId": "deletePhoto",
+        "summary": "Delete one of a plant’s photos, with its file",
+        "tags": [
+          "Photos"
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "plantId",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "required": true
+          },
+          {
+            "in": "path",
+            "name": "photoId",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "status": {
+                      "type": "string",
+                      "const": "deleted"
+                    },
+                    "photos": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Photo"
+                      }
+                    }
+                  },
+                  "required": [
+                    "status",
+                    "photos"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignedOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotFound"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ProfilePending"
+                    },
+                    {
+                      "$ref": "#/components/schemas/UsernameRequired"
+                    }
+                  ],
+                  "type": "object",
+                  "discriminator": {
+                    "propertyName": "status",
+                    "mapping": {
+                      "profile-pending": "#/components/schemas/ProfilePending",
+                      "username-required": "#/components/schemas/UsernameRequired"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/photo-uploads/{uploadId}": {
+      "put": {
+        "operationId": "uploadPhotoFile",
+        "summary": "Upload step 2: send the photo file to the address from step 1",
+        "description": "The file must be the type and size given in step 1, sent with that `Content-Type`.",
+        "tags": [
+          "Photos"
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "uploadId",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "required": true
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "image/jpeg": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            },
+            "image/png": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            },
+            "image/webp": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "status": {
+                      "type": "string",
+                      "const": "uploaded"
+                    }
+                  },
+                  "required": [
+                    "status"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Invalid"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignedOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotFound"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/UploadUsed"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ProfilePending"
+                    },
+                    {
+                      "$ref": "#/components/schemas/UsernameRequired"
+                    }
+                  ],
+                  "type": "object",
+                  "discriminator": {
+                    "propertyName": "status",
+                    "mapping": {
+                      "used": "#/components/schemas/UploadUsed",
+                      "profile-pending": "#/components/schemas/ProfilePending",
+                      "username-required": "#/components/schemas/UsernameRequired"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "Gone",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UploadExpired"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Payload Too Large",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PhotoTooLarge"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/plants/{plantId}/photos/{photoId}/file": {
+      "get": {
+        "operationId": "getPhotoFile",
+        "summary": "A photo’s file",
+        "tags": [
+          "Photos"
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "plantId",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "required": true
+          },
+          {
+            "in": "path",
+            "name": "photoId",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "image/jpeg": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "image/png": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "image/webp": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignedOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotFound"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ProfilePending"
+                    },
+                    {
+                      "$ref": "#/components/schemas/UsernameRequired"
+                    }
+                  ],
+                  "type": "object",
+                  "discriminator": {
+                    "propertyName": "status",
+                    "mapping": {
+                      "profile-pending": "#/components/schemas/ProfilePending",
+                      "username-required": "#/components/schemas/UsernameRequired"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/plants/{plantId}/care-log": {
+      "get": {
+        "operationId": "listCareLog",
+        "summary": "A plant’s care log, newest first",
+        "tags": [
+          "Care log"
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "plantId",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "entries": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/CareLogEntry"
+                      }
+                    }
+                  },
+                  "required": [
+                    "entries"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignedOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotFound"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ProfilePending"
+                    },
+                    {
+                      "$ref": "#/components/schemas/UsernameRequired"
+                    }
+                  ],
+                  "type": "object",
+                  "discriminator": {
+                    "propertyName": "status",
+                    "mapping": {
+                      "profile-pending": "#/components/schemas/ProfilePending",
+                      "username-required": "#/components/schemas/UsernameRequired"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "addCareLogEntry",
+        "summary": "Add an entry to a plant’s care log",
+        "tags": [
+          "Care log"
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "plantId",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "required": true
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CareLogEntryInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "status": {
+                      "type": "string",
+                      "const": "saved"
+                    },
+                    "entries": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/CareLogEntry"
+                      }
+                    }
+                  },
+                  "required": [
+                    "status",
+                    "entries"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Invalid"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignedOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotFound"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ProfilePending"
+                    },
+                    {
+                      "$ref": "#/components/schemas/UsernameRequired"
+                    }
+                  ],
+                  "type": "object",
+                  "discriminator": {
+                    "propertyName": "status",
+                    "mapping": {
+                      "profile-pending": "#/components/schemas/ProfilePending",
+                      "username-required": "#/components/schemas/UsernameRequired"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/plants/{plantId}/care-log/{entryId}": {
+      "put": {
+        "operationId": "replaceCareLogEntry",
+        "summary": "Replace an entry’s type, date and note",
+        "tags": [
+          "Care log"
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "plantId",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "required": true
+          },
+          {
+            "in": "path",
+            "name": "entryId",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "required": true
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CareLogEntryInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "status": {
+                      "type": "string",
+                      "const": "saved"
+                    },
+                    "entries": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/CareLogEntry"
+                      }
+                    }
+                  },
+                  "required": [
+                    "status",
+                    "entries"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Invalid"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignedOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotFound"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ProfilePending"
+                    },
+                    {
+                      "$ref": "#/components/schemas/UsernameRequired"
+                    }
+                  ],
+                  "type": "object",
+                  "discriminator": {
+                    "propertyName": "status",
+                    "mapping": {
+                      "profile-pending": "#/components/schemas/ProfilePending",
+                      "username-required": "#/components/schemas/UsernameRequired"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deleteCareLogEntry",
+        "summary": "Delete an entry from a plant’s care log",
+        "tags": [
+          "Care log"
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "plantId",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "required": true
+          },
+          {
+            "in": "path",
+            "name": "entryId",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "status": {
+                      "type": "string",
+                      "const": "deleted"
+                    },
+                    "entries": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/CareLogEntry"
+                      }
+                    }
+                  },
+                  "required": [
+                    "status",
+                    "entries"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignedOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotFound"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ProfilePending"
+                    },
+                    {
+                      "$ref": "#/components/schemas/UsernameRequired"
+                    }
+                  ],
+                  "type": "object",
+                  "discriminator": {
+                    "propertyName": "status",
+                    "mapping": {
+                      "profile-pending": "#/components/schemas/ProfilePending",
+                      "username-required": "#/components/schemas/UsernameRequired"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/greenhouse": {
+      "get": {
+        "operationId": "getGreenhouse",
+        "summary": "The signed-in collector’s own greenhouse, created on first use",
+        "tags": [
+          "Greenhouse"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Greenhouse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignedOut"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ProfilePending"
+                    },
+                    {
+                      "$ref": "#/components/schemas/UsernameRequired"
+                    }
+                  ],
+                  "type": "object",
+                  "discriminator": {
+                    "propertyName": "status",
+                    "mapping": {
+                      "profile-pending": "#/components/schemas/ProfilePending",
+                      "username-required": "#/components/schemas/UsernameRequired"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/greenhouse/layout": {
+      "put": {
+        "operationId": "saveGreenhouseLayout",
+        "summary": "Save the whole layout, based on the version it was loaded at",
+        "tags": [
+          "Greenhouse"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GreenhouseLayoutSave"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "status": {
+                      "type": "string",
+                      "const": "saved"
+                    },
+                    "greenhouse": {
+                      "$ref": "#/components/schemas/Greenhouse"
+                    }
+                  },
+                  "required": [
+                    "status",
+                    "greenhouse"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Invalid"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignedOut"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/VersionConflict"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ProfilePending"
+                    },
+                    {
+                      "$ref": "#/components/schemas/UsernameRequired"
+                    }
+                  ],
+                  "type": "object",
+                  "discriminator": {
+                    "propertyName": "status",
+                    "mapping": {
+                      "version-conflict": "#/components/schemas/VersionConflict",
+                      "profile-pending": "#/components/schemas/ProfilePending",
+                      "username-required": "#/components/schemas/UsernameRequired"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Username": {
+        "type": "string",
+        "minLength": 3,
+        "maxLength": 30,
+        "pattern": "^[A-Za-z0-9_-]*$"
+      },
+      "ChooseUsernameRequest": {
+        "type": "object",
+        "properties": {
+          "username": {
+            "$ref": "#/components/schemas/Username"
+          },
+          "temperatureUnit": {
+            "$ref": "#/components/schemas/TemperatureUnit"
+          }
+        },
+        "required": [
+          "username",
+          "temperatureUnit"
+        ]
+      },
+      "TemperatureUnit": {
+        "type": "string",
+        "enum": [
+          "fahrenheit",
+          "celsius"
+        ]
+      },
+      "ProfileUpdate": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 50
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Plain text on one line, with no control characters. Trimmed, and an empty text clears the field, as null does."
+          },
+          "bio": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 160
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Plain text that may run over several lines, with no control characters but line breaks. Trimmed, and an empty text clears the field, as null does."
+          },
+          "avatarId": {
+            "$ref": "#/components/schemas/AvatarId"
+          },
+          "temperatureUnit": {
+            "$ref": "#/components/schemas/TemperatureUnit"
+          }
+        },
+        "additionalProperties": false,
+        "description": "Send at least one of name, bio, avatarId, temperatureUnit. The username can’t be changed."
+      },
+      "AvatarId": {
+        "type": "string",
+        "enum": [
+          "monstera-leaf",
+          "fern-frond",
+          "seedling",
+          "potted-cactus",
+          "snake-plant",
+          "trailing-pothos",
+          "succulent-rosette",
+          "alocasia-leaf",
+          "hanging-planter",
+          "orchid-bloom",
+          "string-of-pearls",
+          "calathea-leaf"
+        ]
+      },
+      "PlantSort": {
+        "type": "string",
+        "enum": [
+          "newest",
+          "name",
+          "genus"
+        ]
+      },
+      "GrowthStage": {
+        "type": "string",
+        "enum": [
+          "cutting",
+          "rooted-cutting",
+          "juvenile",
+          "mature"
+        ]
+      },
+      "PlantCreate": {
+        "type": "object",
+        "properties": {
+          "speciesId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "cultivarId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "nickname": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 50
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Plain text on one line, with no control characters. Trimmed, and an empty text clears the field, as null does."
+          },
+          "growthStage": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GrowthStage"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "nodeCount": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 999
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "variegation": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/VariegationLevel"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "variegationNote": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Plain text on one line, with no control characters. Trimmed, and an empty text clears the field, as null does."
+          },
+          "acquiredOn": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "acquisitionSource": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Plain text on one line, with no control characters. Trimmed, and an empty text clears the field, as null does."
+          },
+          "pricePaidCents": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 10000000
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "estimatedValueCents": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 10000000
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Plain text that may run over several lines, with no control characters but line breaks. Trimmed, and an empty text clears the field, as null does."
+          }
+        },
+        "required": [
+          "speciesId"
+        ],
+        "additionalProperties": false
+      },
+      "VariegationLevel": {
+        "type": "string",
+        "enum": [
+          "none",
+          "light",
+          "medium",
+          "heavy",
+          "unstable"
+        ]
+      },
+      "PlantUpdate": {
+        "type": "object",
+        "properties": {
+          "speciesId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "cultivarId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "nickname": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 50
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Plain text on one line, with no control characters. Trimmed, and an empty text clears the field, as null does."
+          },
+          "growthStage": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GrowthStage"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "nodeCount": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 999
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "variegation": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/VariegationLevel"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "variegationNote": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Plain text on one line, with no control characters. Trimmed, and an empty text clears the field, as null does."
+          },
+          "acquiredOn": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "acquisitionSource": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Plain text on one line, with no control characters. Trimmed, and an empty text clears the field, as null does."
+          },
+          "pricePaidCents": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 10000000
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "estimatedValueCents": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 10000000
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Plain text that may run over several lines, with no control characters but line breaks. Trimmed, and an empty text clears the field, as null does."
+          }
+        },
+        "additionalProperties": false,
+        "description": "Send at least one field to change."
+      },
+      "PhotoConfirmRequest": {
+        "type": "object",
+        "properties": {
+          "uploadId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          }
+        },
+        "required": [
+          "uploadId"
+        ],
+        "additionalProperties": false
+      },
+      "PhotoUploadRequest": {
+        "type": "object",
+        "properties": {
+          "contentType": {
+            "$ref": "#/components/schemas/PhotoContentType"
+          },
+          "sizeBytes": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 10485760
+          }
+        },
+        "required": [
+          "contentType",
+          "sizeBytes"
+        ],
+        "additionalProperties": false
+      },
+      "PhotoContentType": {
+        "type": "string",
+        "enum": [
+          "image/jpeg",
+          "image/png",
+          "image/webp"
+        ]
+      },
+      "PhotoOrderRequest": {
+        "type": "object",
+        "properties": {
+          "photoIds": {
+            "minItems": 1,
+            "maxItems": 10,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "description": "Every one of the plant’s photos, each once."
+          }
+        },
+        "required": [
+          "photoIds"
+        ],
+        "additionalProperties": false
+      },
+      "CareLogEntryInput": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "$ref": "#/components/schemas/CareType"
+          },
+          "occurredOn": {
+            "format": "date",
+            "type": "string",
+            "minLength": 1
+          },
+          "note": {
+            "description": "Required when the type is `other`, to say what was done.",
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "type",
+          "occurredOn"
+        ],
+        "additionalProperties": false
+      },
+      "CareType": {
+        "type": "string",
+        "enum": [
+          "watering",
+          "feeding",
+          "repotting",
+          "pruning",
+          "pest-treatment",
+          "other"
+        ]
+      },
+      "GreenhouseLayoutSave": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 2147483647
+          },
+          "slots": {
+            "maxItems": 12,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GreenhouseLayoutEntry"
+            },
+            "description": "Each slot holds at most one plant, and each plant is in at most one slot. Empty slots are left out."
+          }
+        },
+        "required": [
+          "version",
+          "slots"
+        ],
+        "additionalProperties": false
+      },
+      "GreenhouseLayoutEntry": {
+        "type": "object",
+        "properties": {
+          "slotNumber": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 12
+          },
+          "plantId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "rotationStep": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 7
+          }
+        },
+        "required": [
+          "slotNumber",
+          "plantId",
+          "rotationStep"
+        ],
+        "additionalProperties": false
+      },
+      "ProfilePending": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "const": "profile-pending"
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "Profile": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "username": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "temperatureUnit": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TemperatureUnit"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "bio": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "avatarId": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AvatarId"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          }
+        },
+        "required": [
+          "id",
+          "username",
+          "temperatureUnit",
+          "name",
+          "bio",
+          "avatarId",
+          "createdAt",
+          "updatedAt"
+        ]
+      },
+      "SignedOut": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "const": "signed-out"
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "UsernameInvalid": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "const": "invalid"
+          },
+          "reason": {
+            "$ref": "#/components/schemas/UsernameProblem"
+          }
+        },
+        "required": [
+          "status",
+          "reason"
+        ]
+      },
+      "UsernameProblem": {
+        "type": "string",
+        "enum": [
+          "invalid-characters",
+          "too-short",
+          "too-long"
+        ]
+      },
+      "UsernameUnavailable": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "const": "unavailable"
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "ErrorMessage": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "error"
+        ]
+      },
+      "UsernameAlreadySet": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "const": "already-set"
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "Invalid": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "const": "invalid"
+          },
+          "errors": {
+            "$ref": "#/components/schemas/ValidationErrors"
+          }
+        },
+        "required": [
+          "status",
+          "errors"
+        ]
+      },
+      "ValidationErrors": {
+        "type": "object",
+        "properties": {
+          "formErrors": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "fieldErrors": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "required": [
+          "formErrors",
+          "fieldErrors"
+        ]
+      },
+      "UsernameRequired": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "const": "username-required"
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "SpeciesSummary": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "genus": {
+            "type": "string"
+          },
+          "speciesName": {
+            "type": "string"
+          },
+          "botanicalName": {
+            "type": "string"
+          },
+          "commonName": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "genus",
+          "speciesName",
+          "botanicalName",
+          "commonName"
+        ]
+      },
+      "Cultivar": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ]
+      },
+      "NotFound": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "const": "not-found"
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "Plant": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "displayName": {
+            "type": "string"
+          },
+          "species": {
+            "$ref": "#/components/schemas/SpeciesSummary"
+          },
+          "cultivar": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Cultivar"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "nickname": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "growthStage": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GrowthStage"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "nodeCount": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "variegation": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/VariegationLevel"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "variegationNote": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "acquiredOn": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "acquisitionSource": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "pricePaidCents": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "estimatedValueCents": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "notes": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "coverPhoto": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CoverPhoto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "modelKey": {
+            "$ref": "#/components/schemas/ModelKey"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          }
+        },
+        "required": [
+          "id",
+          "displayName",
+          "species",
+          "cultivar",
+          "nickname",
+          "growthStage",
+          "nodeCount",
+          "variegation",
+          "variegationNote",
+          "acquiredOn",
+          "acquisitionSource",
+          "pricePaidCents",
+          "estimatedValueCents",
+          "notes",
+          "coverPhoto",
+          "modelKey",
+          "createdAt",
+          "updatedAt"
+        ]
+      },
+      "CoverPhoto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "url": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "id",
+          "url"
+        ]
+      },
+      "ModelKey": {
+        "type": "string",
+        "enum": [
+          "upright",
+          "trailing",
+          "climbing",
+          "rosette",
+          "clumping",
+          "default"
+        ]
+      },
+      "CollectionSummary": {
+        "type": "object",
+        "properties": {
+          "plantCount": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "genera": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "plantCount",
+          "genera"
+        ]
+      },
+      "Photo": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "position": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "contentType": {
+            "$ref": "#/components/schemas/PhotoContentType"
+          },
+          "sizeBytes": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991
+          },
+          "url": {
+            "type": "string",
+            "minLength": 1
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          }
+        },
+        "required": [
+          "id",
+          "position",
+          "contentType",
+          "sizeBytes",
+          "url",
+          "createdAt"
+        ]
+      },
+      "PhotoNotUploaded": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "const": "not-uploaded"
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "PhotoLimitReached": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "const": "limit-reached"
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "status",
+          "limit"
+        ]
+      },
+      "PhotoUploadAddress": {
+        "type": "object",
+        "properties": {
+          "uploadId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "url": {
+            "type": "string",
+            "minLength": 1
+          },
+          "method": {
+            "type": "string",
+            "const": "PUT"
+          },
+          "headers": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          }
+        },
+        "required": [
+          "uploadId",
+          "url",
+          "method",
+          "headers",
+          "expiresAt"
+        ]
+      },
+      "UploadUsed": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "const": "used"
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "UploadExpired": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "const": "expired"
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "PhotoTooLarge": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "const": "too-large"
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "CareLogEntry": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "type": {
+            "$ref": "#/components/schemas/CareType"
+          },
+          "occurredOn": {
+            "type": "string",
+            "format": "date"
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "type",
+          "occurredOn",
+          "note"
+        ]
+      },
+      "Greenhouse": {
+        "type": "object",
+        "properties": {
+          "isPublic": {
+            "type": "boolean"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "slots": {
+            "maxItems": 12,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GreenhouseSlot"
+            }
+          }
+        },
+        "required": [
+          "isPublic",
+          "version",
+          "slots"
+        ]
+      },
+      "GreenhouseSlot": {
+        "type": "object",
+        "properties": {
+          "slotNumber": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 12
+          },
+          "rotationStep": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 7
+          },
+          "plant": {
+            "$ref": "#/components/schemas/GreenhousePlant"
+          }
+        },
+        "required": [
+          "slotNumber",
+          "rotationStep",
+          "plant"
+        ]
+      },
+      "GreenhousePlant": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "displayName": {
+            "type": "string"
+          },
+          "species": {
+            "$ref": "#/components/schemas/SpeciesSummary"
+          },
+          "cultivar": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Cultivar"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "growthStage": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GrowthStage"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "coverPhotoUrl": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "modelKey": {
+            "$ref": "#/components/schemas/ModelKey"
+          }
+        },
+        "required": [
+          "id",
+          "displayName",
+          "species",
+          "cultivar",
+          "growthStage",
+          "coverPhotoUrl",
+          "modelKey"
+        ]
+      },
+      "VersionConflict": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "const": "version-conflict"
+          },
+          "greenhouse": {
+            "$ref": "#/components/schemas/Greenhouse"
+          }
+        },
+        "required": [
+          "status",
+          "greenhouse"
+        ]
+      }
+    },
+    "securitySchemes": {
+      "clerkSession": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT"
+      }
+    }
+  }
+}

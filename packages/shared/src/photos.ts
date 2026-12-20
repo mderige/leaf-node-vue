@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { validationErrorsSchema } from './text.ts'
+import { invalidSchema, notFoundSchema } from './outcomes.ts'
 
 // ---------------------------------------------------------------------------------------------
 // Limits
@@ -21,7 +21,9 @@ export const PHOTO_LIMIT_MESSAGE = `A plant can have at most ${PHOTO_LIMIT_PER_P
 export const PHOTO_TOO_LARGE_MESSAGE = 'Photos can be at most 10 MB.'
 export const PHOTO_TYPE_MESSAGE = 'Photos must be JPEG, PNG or WebP files.'
 
-export const photoContentTypeSchema = z.enum(PHOTO_CONTENT_TYPES, { error: PHOTO_TYPE_MESSAGE })
+export const photoContentTypeSchema = z
+  .enum(PHOTO_CONTENT_TYPES, { error: PHOTO_TYPE_MESSAGE })
+  .meta({ id: 'PhotoContentType' })
 
 /** A photo's size in bytes, from 1 byte to 10 MB. */
 export const photoSizeSchema = z
@@ -38,23 +40,28 @@ export const photoSizeSchema = z
  * One of a plant's photos, in the plant's order: position 0 is the cover. `url` is where the
  * browser shows it from; it comes from the photo storage, so it may point somewhere else later.
  */
-export const photoSchema = z.object({
-  id: z.uuid(),
-  position: z.number().int().min(0),
-  contentType: photoContentTypeSchema,
-  sizeBytes: z.number().int().positive(),
-  url: z.string().min(1),
-  createdAt: z.iso.datetime(),
-})
+export const photoSchema = z
+  .object({
+    id: z.uuid(),
+    position: z.number().int().min(0),
+    contentType: photoContentTypeSchema,
+    sizeBytes: z.number().int().positive(),
+    url: z.string().min(1),
+    createdAt: z.iso.datetime(),
+  })
+  .meta({ id: 'Photo' })
 export type Photo = z.infer<typeof photoSchema>
 
 /** A plant's cover photo, as plant responses carry it: the first photo, or null. */
-export const coverPhotoSchema = z.object({ id: z.uuid(), url: z.string().min(1) })
+export const coverPhotoSchema = z
+  .object({ id: z.uuid(), url: z.string().min(1) })
+  .meta({ id: 'CoverPhoto' })
 export type CoverPhoto = z.infer<typeof coverPhotoSchema>
 
-const notFound = z.object({ status: z.literal('not-found') })
-const limitReached = z.object({ status: z.literal('limit-reached'), limit: z.number().int() })
-const invalid = z.object({ status: z.literal('invalid'), errors: validationErrorsSchema })
+/** The plant already has as many photos as it can have, `limit` (HTTP 409). */
+const limitReached = z
+  .object({ status: z.literal('limit-reached'), limit: z.number().int() })
+  .meta({ id: 'PhotoLimitReached' })
 
 /**
  * The answer from `GET /api/plants/:plantId/photos`: the plant's photos, cover first, and the most
@@ -71,10 +78,12 @@ export type PhotoListResponse = z.infer<typeof photoListResponseSchema>
 // ---------------------------------------------------------------------------------------------
 
 /** Step 1, `POST /api/plants/:plantId/photo-uploads`: what the browser is about to send. */
-export const photoUploadRequestSchema = z.strictObject({
-  contentType: photoContentTypeSchema,
-  sizeBytes: photoSizeSchema,
-})
+export const photoUploadRequestSchema = z
+  .strictObject({
+    contentType: photoContentTypeSchema,
+    sizeBytes: photoSizeSchema,
+  })
+  .meta({ id: 'PhotoUploadRequest' })
 export type PhotoUploadRequest = z.infer<typeof photoUploadRequestSchema>
 
 /**
@@ -82,13 +91,15 @@ export type PhotoUploadRequest = z.infer<typeof photoUploadRequestSchema>
  * will be a short-lived S3 upload link. Either way the browser sends the file with `method` and
  * exactly these `headers`. The address works once, until `expiresAt`.
  */
-export const photoUploadAddressSchema = z.object({
-  uploadId: z.uuid(),
-  url: z.string().min(1),
-  method: z.literal('PUT'),
-  headers: z.record(z.string(), z.string()),
-  expiresAt: z.iso.datetime(),
-})
+export const photoUploadAddressSchema = z
+  .object({
+    uploadId: z.uuid(),
+    url: z.string().min(1),
+    method: z.literal('PUT'),
+    headers: z.record(z.string(), z.string()),
+    expiresAt: z.iso.datetime(),
+  })
+  .meta({ id: 'PhotoUploadAddress' })
 export type PhotoUploadAddress = z.infer<typeof photoUploadAddressSchema>
 
 /**
@@ -100,9 +111,9 @@ export type PhotoUploadAddress = z.infer<typeof photoUploadAddressSchema>
  */
 export const photoUploadRequestResponseSchema = z.discriminatedUnion('status', [
   z.object({ status: z.literal('ready'), upload: photoUploadAddressSchema }),
-  invalid,
+  invalidSchema,
   limitReached,
-  notFound,
+  notFoundSchema,
 ])
 export type PhotoUploadRequestResponse = z.infer<typeof photoUploadRequestResponseSchema>
 
@@ -117,18 +128,20 @@ export type PhotoUploadRequestResponse = z.infer<typeof photoUploadRequestRespon
  */
 export const photoFileUploadResponseSchema = z.discriminatedUnion('status', [
   z.object({ status: z.literal('uploaded') }),
-  invalid,
-  z.object({ status: z.literal('too-large') }),
-  z.object({ status: z.literal('used') }),
-  z.object({ status: z.literal('expired') }),
-  notFound,
+  invalidSchema,
+  z.object({ status: z.literal('too-large') }).meta({ id: 'PhotoTooLarge' }),
+  z.object({ status: z.literal('used') }).meta({ id: 'UploadUsed' }),
+  z.object({ status: z.literal('expired') }).meta({ id: 'UploadExpired' }),
+  notFoundSchema,
 ])
 export type PhotoFileUploadResponse = z.infer<typeof photoFileUploadResponseSchema>
 
 /** Step 3, `POST /api/plants/:plantId/photos`: attach an uploaded file to the plant. */
-export const photoConfirmRequestSchema = z.strictObject({
-  uploadId: z.uuid({ error: 'Send the upload’s id.' }),
-})
+export const photoConfirmRequestSchema = z
+  .strictObject({
+    uploadId: z.uuid({ error: 'Send the upload’s id.' }),
+  })
+  .meta({ id: 'PhotoConfirmRequest' })
 
 /**
  * The answer to step 3:
@@ -140,10 +153,10 @@ export const photoConfirmRequestSchema = z.strictObject({
  */
 export const photoConfirmResponseSchema = z.discriminatedUnion('status', [
   z.object({ status: z.literal('attached'), photo: photoSchema }),
-  z.object({ status: z.literal('not-uploaded') }),
-  invalid,
+  z.object({ status: z.literal('not-uploaded') }).meta({ id: 'PhotoNotUploaded' }),
+  invalidSchema,
   limitReached,
-  notFound,
+  notFoundSchema,
 ])
 export type PhotoConfirmResponse = z.infer<typeof photoConfirmResponseSchema>
 
@@ -155,15 +168,18 @@ export type PhotoConfirmResponse = z.infer<typeof photoConfirmResponseSchema>
  * `PUT /api/plants/:plantId/photos/order`: every one of the plant's photos, once each, in the new
  * order. The first becomes the cover.
  */
-export const photoOrderRequestSchema = z.strictObject({
-  photoIds: z
-    .array(z.uuid({ error: 'Photo ids must be UUIDs.' }), { error: 'Send the photos’ ids.' })
-    .min(1, { error: 'Send the photos’ ids.' })
-    .max(PHOTO_LIMIT_PER_PLANT, { error: PHOTO_LIMIT_MESSAGE })
-    .refine((ids) => new Set(ids).size === ids.length, {
-      error: 'List each photo only once.',
-    }),
-})
+export const photoOrderRequestSchema = z
+  .strictObject({
+    photoIds: z
+      .array(z.uuid({ error: 'Photo ids must be UUIDs.' }), { error: 'Send the photos’ ids.' })
+      .min(1, { error: 'Send the photos’ ids.' })
+      .max(PHOTO_LIMIT_PER_PLANT, { error: PHOTO_LIMIT_MESSAGE })
+      .refine((ids) => new Set(ids).size === ids.length, {
+        error: 'List each photo only once.',
+      })
+      .meta({ description: 'Every one of the plant’s photos, each once.' }),
+  })
+  .meta({ id: 'PhotoOrderRequest' })
 
 /**
  * The answer to a new order: `reordered` with the photos in their new order, `invalid` (400) when
@@ -171,8 +187,8 @@ export const photoOrderRequestSchema = z.strictObject({
  */
 export const photoOrderResponseSchema = z.discriminatedUnion('status', [
   z.object({ status: z.literal('reordered'), photos: z.array(photoSchema) }),
-  invalid,
-  notFound,
+  invalidSchema,
+  notFoundSchema,
 ])
 export type PhotoOrderResponse = z.infer<typeof photoOrderResponseSchema>
 
@@ -182,6 +198,6 @@ export type PhotoOrderResponse = z.infer<typeof photoOrderResponseSchema>
  */
 export const photoDeleteResponseSchema = z.discriminatedUnion('status', [
   z.object({ status: z.literal('deleted'), photos: z.array(photoSchema) }),
-  notFound,
+  notFoundSchema,
 ])
 export type PhotoDeleteResponse = z.infer<typeof photoDeleteResponseSchema>

@@ -1,5 +1,6 @@
 import express, { Router } from 'express'
 import { z } from 'zod'
+import type { ZodOpenApiPathsObject } from 'zod-openapi'
 import {
   greenhouseLayoutSaveSchema,
   greenhouseSaveResponseSchema,
@@ -7,8 +8,37 @@ import {
 } from '@leaf-node/shared'
 import type { Database } from '../db/client.ts'
 import { loadOwnGreenhouse, saveGreenhouseLayout } from '../greenhouse.ts'
+import { documentAnswers, jsonBody } from '../openapi/describe.ts'
 import type { PhotoStorage } from '../photoStorage/photoStorage.ts'
-import { requireCollector } from './requireProfile.ts'
+import { collectorGuard, requireCollector } from './requireProfile.ts'
+import { responder } from './responder.ts'
+
+const sendGreenhouse = responder(greenhouseSchema, 200)
+const sendSaved = responder(greenhouseSaveResponseSchema, {
+  saved: 200,
+  invalid: 400,
+  'version-conflict': 409,
+})
+
+export const greenhousePaths: ZodOpenApiPathsObject = {
+  '/api/greenhouse': {
+    get: {
+      operationId: 'getGreenhouse',
+      summary: 'The signed-in collector’s own greenhouse, created on first use',
+      tags: ['Greenhouse'],
+      responses: documentAnswers(sendGreenhouse, collectorGuard),
+    },
+  },
+  '/api/greenhouse/layout': {
+    put: {
+      operationId: 'saveGreenhouseLayout',
+      summary: 'Save the whole layout, based on the version it was loaded at',
+      tags: ['Greenhouse'],
+      requestBody: jsonBody(greenhouseLayoutSaveSchema),
+      responses: documentAnswers(sendSaved, collectorGuard),
+    },
+  },
+}
 
 /**
  * The signed-in collector's own greenhouse. Owner only: the public view (a later step) gets its
@@ -22,8 +52,7 @@ export function greenhouseRouter({ db, storage }: { db: Database; storage: Photo
   router.get('/greenhouse', async (req, res) => {
     const signedIn = await requireCollector(db, req, res)
     if (!signedIn) return
-    const greenhouse = await loadOwnGreenhouse(db, storage, signedIn.profile)
-    res.json(greenhouseSchema.parse(greenhouse))
+    sendGreenhouse(res, await loadOwnGreenhouse(db, storage, signedIn.profile))
   })
 
   router.put('/greenhouse/layout', express.json(), async (req, res) => {
@@ -32,19 +61,10 @@ export function greenhouseRouter({ db, storage }: { db: Database; storage: Photo
 
     const body = greenhouseLayoutSaveSchema.safeParse(req.body)
     if (!body.success) {
-      res.status(400).json(
-        greenhouseSaveResponseSchema.parse({
-          status: 'invalid',
-          errors: z.flattenError(body.error),
-        }),
-      )
+      sendSaved(res, { status: 'invalid', errors: z.flattenError(body.error) })
       return
     }
-
-    const answer = await saveGreenhouseLayout(db, storage, signedIn.profile, body.data)
-    res
-      .status(answer.status === 'saved' ? 200 : 409)
-      .json(greenhouseSaveResponseSchema.parse(answer))
+    sendSaved(res, await saveGreenhouseLayout(db, storage, signedIn.profile, body.data))
   })
 
   return router
