@@ -8,21 +8,25 @@ export const SPECIES_SEARCH_MAX_LENGTH = 100
  * species name together, such as "Monstera deliciosa". The species' growth habit stays on the
  * server, which turns it into each plant's `modelKey`.
  */
-export const speciesSummarySchema = z.object({
-  id: z.uuid(),
-  genus: z.string(),
-  speciesName: z.string(),
-  botanicalName: z.string(),
-  commonName: z.string(),
-})
+export const speciesSummarySchema = z
+  .object({
+    id: z.uuid(),
+    genus: z.string(),
+    speciesName: z.string(),
+    botanicalName: z.string(),
+    commonName: z.string(),
+  })
+  .meta({ id: 'SpeciesSummary' })
 
 export type SpeciesSummary = z.infer<typeof speciesSummarySchema>
 
 /** A cultivar of a species on the shared list. The name is stored without quotes. */
-export const cultivarSchema = z.object({
-  id: z.uuid(),
-  name: z.string(),
-})
+export const cultivarSchema = z
+  .object({
+    id: z.uuid(),
+    name: z.string(),
+  })
+  .meta({ id: 'Cultivar' })
 
 export type Cultivar = z.infer<typeof cultivarSchema>
 

@@ -22,6 +22,6 @@ export const AVATAR_IDS = [
 
 export type AvatarId = (typeof AVATAR_IDS)[number]
 
-export const avatarIdSchema = z.enum(AVATAR_IDS, {
-  error: 'Choose one of the preset avatars.',
-})
+export const avatarIdSchema = z
+  .enum(AVATAR_IDS, { error: 'Choose one of the preset avatars.' })
+  .meta({ id: 'AvatarId' })

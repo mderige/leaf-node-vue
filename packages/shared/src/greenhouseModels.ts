@@ -14,5 +14,5 @@ export const MODEL_KEYS = [
   'clumping',
   'default',
 ] as const
-export const modelKeySchema = z.enum(MODEL_KEYS)
+export const modelKeySchema = z.enum(MODEL_KEYS).meta({ id: 'ModelKey' })
 export type ModelKey = z.infer<typeof modelKeySchema>

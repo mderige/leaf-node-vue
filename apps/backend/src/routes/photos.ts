@@ -1,5 +1,6 @@
 import express, { Router } from 'express'
 import { z } from 'zod'
+import type { ZodOpenApiPathsObject } from 'zod-openapi'
 import {
   PHOTO_LIMIT_PER_PLANT,
   photoConfirmRequestSchema,
@@ -12,6 +13,7 @@ import {
   photoUploadRequestSchema,
 } from '@leaf-node/shared'
 import type { Database } from '../db/client.ts'
+import { documentAnswers, jsonBody, plantPath } from '../openapi/describe.ts'
 import type { PhotoStorage } from '../photoStorage/photoStorage.ts'
 import {
   attachUploadedPhoto,
@@ -20,14 +22,75 @@ import {
   reorderPhotos,
   requestPhotoUpload,
 } from '../photos.ts'
-import { requireOwnedPlant } from './requireOwnedPlant.ts'
+import { ownedPlantGuard, requireOwnedPlant } from './requireOwnedPlant.ts'
 import { responder } from './responder.ts'
 
 const photoIdSchema = z.uuid()
 
-const sendUploadRequest = responder(photoUploadRequestResponseSchema)
-const sendConfirm = responder(photoConfirmResponseSchema)
-const sendOrder = responder(photoOrderResponseSchema)
+const sendPhotos = responder(photoListResponseSchema, 200)
+const sendUploadRequest = responder(photoUploadRequestResponseSchema, {
+  ready: 201,
+  invalid: 400,
+  'limit-reached': 409,
+})
+const sendConfirm = responder(photoConfirmResponseSchema, {
+  attached: 201,
+  invalid: 400,
+  'not-found': 404,
+  'not-uploaded': 409,
+  'limit-reached': 409,
+})
+const sendOrder = responder(photoOrderResponseSchema, { reordered: 200, invalid: 400 })
+const sendDeleted = responder(photoDeleteResponseSchema, { deleted: 200, 'not-found': 404 })
+
+export const photosPaths: ZodOpenApiPathsObject = {
+  '/api/plants/{plantId}/photos': {
+    get: {
+      operationId: 'listPhotos',
+      summary: 'A plant’s photos, cover first, and the most it can have',
+      tags: ['Photos'],
+      requestParams: { path: plantPath },
+      responses: documentAnswers(sendPhotos, ownedPlantGuard),
+    },
+    post: {
+      operationId: 'attachPhoto',
+      summary: 'Upload step 3: attach an uploaded file as the plant’s last photo',
+      tags: ['Photos'],
+      requestParams: { path: plantPath },
+      requestBody: jsonBody(photoConfirmRequestSchema),
+      responses: documentAnswers(sendConfirm, ownedPlantGuard),
+    },
+  },
+  '/api/plants/{plantId}/photo-uploads': {
+    post: {
+      operationId: 'requestPhotoUpload',
+      summary: 'Upload step 1: get an address to send a photo file to',
+      tags: ['Photos'],
+      requestParams: { path: plantPath },
+      requestBody: jsonBody(photoUploadRequestSchema),
+      responses: documentAnswers(sendUploadRequest, ownedPlantGuard),
+    },
+  },
+  '/api/plants/{plantId}/photos/order': {
+    put: {
+      operationId: 'reorderPhotos',
+      summary: 'Put all of a plant’s photos in a new order; the first is the cover',
+      tags: ['Photos'],
+      requestParams: { path: plantPath },
+      requestBody: jsonBody(photoOrderRequestSchema),
+      responses: documentAnswers(sendOrder, ownedPlantGuard),
+    },
+  },
+  '/api/plants/{plantId}/photos/{photoId}': {
+    delete: {
+      operationId: 'deletePhoto',
+      summary: 'Delete one of a plant’s photos, with its file',
+      tags: ['Photos'],
+      requestParams: { path: plantPath.extend({ photoId: photoIdSchema }) },
+      responses: documentAnswers(sendDeleted, ownedPlantGuard),
+    },
+  },
+}
 
 /**
  * A plant's photos, for its owner:
@@ -48,7 +111,7 @@ export function photosRouter({ db, storage }: { db: Database; storage: PhotoStor
     const owned = await requireOwnedPlant(db, req, res)
     if (!owned) return
     const photos = await listPhotos(db, storage, owned.plant.id)
-    res.json(photoListResponseSchema.parse({ photos, limit: PHOTO_LIMIT_PER_PLANT }))
+    sendPhotos(res, { photos, limit: PHOTO_LIMIT_PER_PLANT })
   })
 
   router.post('/plants/:plantId/photo-uploads', express.json(), async (req, res) => {
@@ -57,7 +120,7 @@ export function photosRouter({ db, storage }: { db: Database; storage: PhotoStor
 
     const body = photoUploadRequestSchema.safeParse(req.body)
     if (!body.success) {
-      sendUploadRequest(res, 400, { status: 'invalid', errors: z.flattenError(body.error) })
+      sendUploadRequest(res, { status: 'invalid', errors: z.flattenError(body.error) })
       return
     }
     const answer = await requestPhotoUpload(db, storage, {
@@ -65,7 +128,7 @@ export function photosRouter({ db, storage }: { db: Database; storage: PhotoStor
       plantId: owned.plant.id,
       ...body.data,
     })
-    sendUploadRequest(res, answer.status === 'ready' ? 201 : 409, answer)
+    sendUploadRequest(res, answer)
   })
 
   router.post('/plants/:plantId/photos', express.json(), async (req, res) => {
@@ -74,7 +137,7 @@ export function photosRouter({ db, storage }: { db: Database; storage: PhotoStor
 
     const body = photoConfirmRequestSchema.safeParse(req.body)
     if (!body.success) {
-      sendConfirm(res, 400, { status: 'invalid', errors: z.flattenError(body.error) })
+      sendConfirm(res, { status: 'invalid', errors: z.flattenError(body.error) })
       return
     }
     const answer = await attachUploadedPhoto(db, storage, {
@@ -82,14 +145,7 @@ export function photosRouter({ db, storage }: { db: Database; storage: PhotoStor
       plantId: owned.plant.id,
       uploadId: body.data.uploadId,
     })
-    const status = {
-      attached: 201,
-      'not-uploaded': 409,
-      invalid: 400,
-      'limit-reached': 409,
-      'not-found': 404,
-    }
-    sendConfirm(res, status[answer.status], answer)
+    sendConfirm(res, answer)
   })
 
   router.put('/plants/:plantId/photos/order', express.json(), async (req, res) => {
@@ -98,11 +154,10 @@ export function photosRouter({ db, storage }: { db: Database; storage: PhotoStor
 
     const body = photoOrderRequestSchema.safeParse(req.body)
     if (!body.success) {
-      sendOrder(res, 400, { status: 'invalid', errors: z.flattenError(body.error) })
+      sendOrder(res, { status: 'invalid', errors: z.flattenError(body.error) })
       return
     }
-    const answer = await reorderPhotos(db, storage, owned.plant.id, body.data.photoIds)
-    sendOrder(res, answer.status === 'reordered' ? 200 : 400, answer)
+    sendOrder(res, await reorderPhotos(db, storage, owned.plant.id, body.data.photoIds))
   })
 
   router.delete('/plants/:plantId/photos/:photoId', async (req, res) => {
@@ -113,13 +168,7 @@ export function photosRouter({ db, storage }: { db: Database; storage: PhotoStor
     const photos = photoId.success
       ? await deletePhoto(db, storage, owned.plant.id, photoId.data)
       : null
-    res
-      .status(photos ? 200 : 404)
-      .json(
-        photoDeleteResponseSchema.parse(
-          photos ? { status: 'deleted', photos } : { status: 'not-found' },
-        ),
-      )
+    sendDeleted(res, photos ? { status: 'deleted', photos } : { status: 'not-found' })
   })
 
   return router

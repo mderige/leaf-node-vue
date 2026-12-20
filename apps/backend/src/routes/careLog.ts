@@ -1,5 +1,6 @@
 import express, { Router } from 'express'
 import { z } from 'zod'
+import type { ZodOpenApiPathsObject } from 'zod-openapi'
 import {
   careLogDeleteResponseSchema,
   careLogEntryInputSchema,
@@ -8,13 +9,59 @@ import {
 } from '@leaf-node/shared'
 import type { Database } from '../db/client.ts'
 import { addCareLogEntry, deleteCareLogEntry, listCareLog, updateCareLogEntry } from '../careLog.ts'
-import { requireOwnedPlant } from './requireOwnedPlant.ts'
+import { documentAnswers, jsonBody, plantPath } from '../openapi/describe.ts'
+import { ownedPlantGuard, requireOwnedPlant } from './requireOwnedPlant.ts'
 import { responder } from './responder.ts'
 
 const entryIdSchema = z.uuid()
 
-const sendSaved = responder(careLogSaveResponseSchema)
-const sendDeleted = responder(careLogDeleteResponseSchema)
+const sendLog = responder(careLogResponseSchema, 200)
+const sendAdded = responder(careLogSaveResponseSchema, { saved: 201, invalid: 400 })
+const sendReplaced = responder(careLogSaveResponseSchema, {
+  saved: 200,
+  invalid: 400,
+  'not-found': 404,
+})
+const sendDeleted = responder(careLogDeleteResponseSchema, { deleted: 200, 'not-found': 404 })
+
+const entryPath = plantPath.extend({ entryId: entryIdSchema })
+
+export const careLogPaths: ZodOpenApiPathsObject = {
+  '/api/plants/{plantId}/care-log': {
+    get: {
+      operationId: 'listCareLog',
+      summary: 'A plant’s care log, newest first',
+      tags: ['Care log'],
+      requestParams: { path: plantPath },
+      responses: documentAnswers(sendLog, ownedPlantGuard),
+    },
+    post: {
+      operationId: 'addCareLogEntry',
+      summary: 'Add an entry to a plant’s care log',
+      tags: ['Care log'],
+      requestParams: { path: plantPath },
+      requestBody: jsonBody(careLogEntryInputSchema),
+      responses: documentAnswers(sendAdded, ownedPlantGuard),
+    },
+  },
+  '/api/plants/{plantId}/care-log/{entryId}': {
+    put: {
+      operationId: 'replaceCareLogEntry',
+      summary: 'Replace an entry’s type, date and note',
+      tags: ['Care log'],
+      requestParams: { path: entryPath },
+      requestBody: jsonBody(careLogEntryInputSchema),
+      responses: documentAnswers(sendReplaced, ownedPlantGuard),
+    },
+    delete: {
+      operationId: 'deleteCareLogEntry',
+      summary: 'Delete an entry from a plant’s care log',
+      tags: ['Care log'],
+      requestParams: { path: entryPath },
+      responses: documentAnswers(sendDeleted, ownedPlantGuard),
+    },
+  },
+}
 
 /**
  * A plant's care log, for its owner only:
@@ -33,8 +80,7 @@ export function careLogRouter({ db }: { db: Database }) {
   router.get('/plants/:plantId/care-log', async (req, res) => {
     const owned = await requireOwnedPlant(db, req, res)
     if (!owned) return
-    const entries = await listCareLog(db, owned.plant.id)
-    res.json(careLogResponseSchema.parse({ entries }))
+    sendLog(res, { entries: await listCareLog(db, owned.plant.id) })
   })
 
   router.post('/plants/:plantId/care-log', express.json(), async (req, res) => {
@@ -43,11 +89,11 @@ export function careLogRouter({ db }: { db: Database }) {
 
     const entry = careLogEntryInputSchema.safeParse(req.body)
     if (!entry.success) {
-      sendSaved(res, 400, { status: 'invalid', errors: z.flattenError(entry.error) })
+      sendAdded(res, { status: 'invalid', errors: z.flattenError(entry.error) })
       return
     }
     const entries = await addCareLogEntry(db, owned.plant.id, entry.data)
-    sendSaved(res, 201, { status: 'saved', entries })
+    sendAdded(res, { status: 'saved', entries })
   })
 
   router.put('/plants/:plantId/care-log/:entryId', express.json(), async (req, res) => {
@@ -56,18 +102,14 @@ export function careLogRouter({ db }: { db: Database }) {
 
     const entry = careLogEntryInputSchema.safeParse(req.body)
     if (!entry.success) {
-      sendSaved(res, 400, { status: 'invalid', errors: z.flattenError(entry.error) })
+      sendReplaced(res, { status: 'invalid', errors: z.flattenError(entry.error) })
       return
     }
     const entryId = entryIdSchema.safeParse(req.params.entryId)
     const entries = entryId.success
       ? await updateCareLogEntry(db, owned.plant.id, entryId.data, entry.data)
       : null
-    sendSaved(
-      res,
-      entries ? 200 : 404,
-      entries ? { status: 'saved', entries } : { status: 'not-found' },
-    )
+    sendReplaced(res, entries ? { status: 'saved', entries } : { status: 'not-found' })
   })
 
   router.delete('/plants/:plantId/care-log/:entryId', async (req, res) => {
@@ -78,11 +120,7 @@ export function careLogRouter({ db }: { db: Database }) {
     const entries = entryId.success
       ? await deleteCareLogEntry(db, owned.plant.id, entryId.data)
       : null
-    sendDeleted(
-      res,
-      entries ? 200 : 404,
-      entries ? { status: 'deleted', entries } : { status: 'not-found' },
-    )
+    sendDeleted(res, entries ? { status: 'deleted', entries } : { status: 'not-found' })
   })
 
   return router

@@ -1,10 +1,22 @@
 import { z } from 'zod'
 import { profileSchema } from './profile.ts'
-import { validationErrorsSchema } from './text.ts'
+import {
+  invalidSchema,
+  profilePendingSchema,
+  signedOutSchema,
+  usernameRequiredSchema,
+} from './outcomes.ts'
 import { usernameProblemSchema } from './username.ts'
 
-const signedOut = z.object({ status: z.literal('signed-out') })
-const profilePending = z.object({ status: z.literal('profile-pending') })
+/** The username's format is wrong, and why. */
+const usernameInvalid = z
+  .object({ status: z.literal('invalid'), reason: usernameProblemSchema })
+  .meta({ id: 'UsernameInvalid' })
+
+/** The username is taken, reserved or retired, without saying which. */
+const usernameUnavailable = z
+  .object({ status: z.literal('unavailable') })
+  .meta({ id: 'UsernameUnavailable' })
 
 /**
  * The answer from the "who am I" endpoint, `GET /api/me`:
@@ -13,8 +25,8 @@ const profilePending = z.object({ status: z.literal('profile-pending') })
  * - `ready`: signed in, with the collector's profile. Its username is null until chosen.
  */
 export const meResponseSchema = z.discriminatedUnion('status', [
-  signedOut,
-  profilePending,
+  signedOutSchema,
+  profilePendingSchema,
   z.object({ status: z.literal('ready'), profile: profileSchema }),
 ])
 
@@ -28,10 +40,10 @@ export type MeResponse = z.infer<typeof meResponseSchema>
  */
 export const usernameAvailabilitySchema = z.discriminatedUnion('status', [
   z.object({ status: z.literal('available') }),
-  z.object({ status: z.literal('invalid'), reason: usernameProblemSchema }),
-  z.object({ status: z.literal('unavailable') }),
-  signedOut,
-  profilePending,
+  usernameInvalid,
+  usernameUnavailable,
+  signedOutSchema,
+  profilePendingSchema,
 ])
 
 export type UsernameAvailability = z.infer<typeof usernameAvailabilitySchema>
@@ -46,11 +58,11 @@ export type UsernameAvailability = z.infer<typeof usernameAvailabilitySchema>
  */
 export const chooseUsernameResponseSchema = z.discriminatedUnion('status', [
   z.object({ status: z.literal('saved'), profile: profileSchema }),
-  z.object({ status: z.literal('invalid'), reason: usernameProblemSchema }),
-  z.object({ status: z.literal('unavailable') }),
-  z.object({ status: z.literal('already-set') }),
-  signedOut,
-  profilePending,
+  usernameInvalid,
+  usernameUnavailable,
+  z.object({ status: z.literal('already-set') }).meta({ id: 'UsernameAlreadySet' }),
+  signedOutSchema,
+  profilePendingSchema,
 ])
 
 export type ChooseUsernameResponse = z.infer<typeof chooseUsernameResponseSchema>
@@ -65,13 +77,10 @@ export type ChooseUsernameResponse = z.infer<typeof chooseUsernameResponseSchema
  */
 export const profileUpdateResponseSchema = z.discriminatedUnion('status', [
   z.object({ status: z.literal('saved'), profile: profileSchema }),
-  z.object({
-    status: z.literal('invalid'),
-    errors: validationErrorsSchema,
-  }),
-  z.object({ status: z.literal('username-required') }),
-  signedOut,
-  profilePending,
+  invalidSchema,
+  usernameRequiredSchema,
+  signedOutSchema,
+  profilePendingSchema,
 ])
 
 export type ProfileUpdateResponse = z.infer<typeof profileUpdateResponseSchema>

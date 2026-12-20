@@ -6,7 +6,9 @@
 # Generated, and kept exactly as written, so regenerating one shows only real changes:
 # - drizzle-kit writes the migrations;
 # - `npm run models:prepare` writes the prepared 3D models;
-# - the shadcn-vue CLI writes the UI primitives (`npx shadcn-vue add <name>`).
+# - the shadcn-vue CLI writes the UI primitives (`npx shadcn-vue add <name>`);
+# - `npm run api:document` writes the API's OpenAPI document.
 apps/backend/drizzle/
+apps/backend/openapi.json
 apps/frontend/src/assets/models/
 apps/frontend/src/components/ui/

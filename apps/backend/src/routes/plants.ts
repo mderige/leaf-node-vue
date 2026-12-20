@@ -1,5 +1,6 @@
 import express, { Router } from 'express'
 import { z } from 'zod'
+import type { ZodOpenApiPathsObject } from 'zod-openapi'
 import {
   collectionSummarySchema,
   plantCreateSchema,
@@ -11,6 +12,7 @@ import {
   plantUpdateSchema,
 } from '@leaf-node/shared'
 import type { Database } from '../db/client.ts'
+import { documentAnswers, jsonBody, plantPath } from '../openapi/describe.ts'
 import type { PhotoStorage } from '../photoStorage/photoStorage.ts'
 import {
   createPlant,
@@ -21,12 +23,71 @@ import {
   summarizeCollection,
   updatePlant,
 } from '../plants.ts'
-import { requireOwnedPlant } from './requireOwnedPlant.ts'
-import { requireCollector } from './requireProfile.ts'
+import { ownedPlantGuard, requireOwnedPlant } from './requireOwnedPlant.ts'
+import { collectorGuard, requireCollector } from './requireProfile.ts'
 import { responder } from './responder.ts'
 
-const sendSaved = responder(plantSaveResponseSchema)
-const sendList = responder(plantListResponseSchema)
+const sendList = responder(plantListResponseSchema, { found: 200, invalid: 400, 'not-found': 404 })
+const sendSummary = responder(collectionSummarySchema, 200)
+const sendCreated = responder(plantSaveResponseSchema, { saved: 201, invalid: 400 })
+const sendPlant = responder(plantResponseSchema, { found: 200, 'not-found': 404 })
+const sendUpdated = responder(plantSaveResponseSchema, {
+  saved: 200,
+  invalid: 400,
+  'not-found': 404,
+})
+const sendDeleted = responder(plantDeleteResponseSchema, { deleted: 200, 'not-found': 404 })
+
+export const plantsPaths: ZodOpenApiPathsObject = {
+  '/api/plants': {
+    get: {
+      operationId: 'listPlants',
+      summary: 'A page of the signed-in collector’s plants, searched, filtered and sorted',
+      tags: ['Plants'],
+      requestParams: { query: plantListQuerySchema },
+      responses: documentAnswers(sendList, collectorGuard),
+    },
+    post: {
+      operationId: 'createPlant',
+      summary: 'Add a plant to the signed-in collector’s collection',
+      tags: ['Plants'],
+      requestBody: jsonBody(plantCreateSchema),
+      responses: documentAnswers(sendCreated, collectorGuard),
+    },
+  },
+  '/api/plants/summary': {
+    get: {
+      operationId: 'getCollectionSummary',
+      summary: 'Statistics for the signed-in collector’s whole collection',
+      tags: ['Plants'],
+      responses: documentAnswers(sendSummary, collectorGuard),
+    },
+  },
+  '/api/plants/{plantId}': {
+    get: {
+      operationId: 'getPlant',
+      summary: 'One of the signed-in collector’s plants',
+      tags: ['Plants'],
+      requestParams: { path: plantPath },
+      responses: documentAnswers(sendPlant, ownedPlantGuard),
+    },
+    patch: {
+      operationId: 'updatePlant',
+      summary: 'Change any of a plant’s fields',
+      tags: ['Plants'],
+      requestParams: { path: plantPath },
+      requestBody: jsonBody(plantUpdateSchema),
+      responses: documentAnswers(sendUpdated, ownedPlantGuard),
+    },
+    delete: {
+      operationId: 'deletePlant',
+      summary: 'Delete a plant, with its photos and care log',
+      tags: ['Plants'],
+      requestParams: { path: plantPath },
+      responses: documentAnswers(sendDeleted, ownedPlantGuard),
+    },
+  },
+}
 
 /**
  * The signed-in collector's plants:
@@ -49,23 +110,18 @@ export function plantsRouter({ db, storage }: { db: Database; storage: PhotoStor
 
     const options = plantListQuerySchema.safeParse(req.query)
     if (!options.success) {
-      sendList(res, 400, { status: 'invalid', errors: z.flattenError(options.error) })
+      sendList(res, { status: 'invalid', errors: z.flattenError(options.error) })
       return
     }
     const page = await listPlantsPage(db, storage, signedIn.profile.id, options.data)
-    if (!page) {
-      sendList(res, 404, { status: 'not-found' })
-      return
-    }
-    sendList(res, 200, { status: 'found', ...page })
+    sendList(res, page ? { status: 'found', ...page } : { status: 'not-found' })
   })
 
   // Before `/plants/:plantId`, which would otherwise take "summary" for a plant id.
   router.get('/plants/summary', async (req, res) => {
     const signedIn = await requireCollector(db, req, res)
     if (!signedIn) return
-    const summary = await summarizeCollection(db, signedIn.profile.id)
-    res.json(collectionSummarySchema.parse(summary))
+    sendSummary(res, await summarizeCollection(db, signedIn.profile.id))
   })
 
   router.post('/plants', express.json(), async (req, res) => {
@@ -74,7 +130,7 @@ export function plantsRouter({ db, storage }: { db: Database; storage: PhotoStor
 
     const body = plantCreateSchema.safeParse(req.body)
     if (!body.success) {
-      sendSaved(res, 400, { status: 'invalid', errors: z.flattenError(body.error) })
+      sendCreated(res, { status: 'invalid', errors: z.flattenError(body.error) })
       return
     }
     const problems = await findSpeciesProblems(db, {
@@ -82,21 +138,19 @@ export function plantsRouter({ db, storage }: { db: Database; storage: PhotoStor
       cultivarId: body.data.cultivarId ?? null,
     })
     if (problems) {
-      sendSaved(res, 400, { status: 'invalid', errors: { formErrors: [], fieldErrors: problems } })
+      sendCreated(res, { status: 'invalid', errors: { formErrors: [], fieldErrors: problems } })
       return
     }
 
     const plant = await createPlant(db, storage, signedIn.profile.id, body.data)
-    sendSaved(res, 201, { status: 'saved', plant })
+    sendCreated(res, { status: 'saved', plant })
   })
 
   router.get('/plants/:plantId', async (req, res) => {
     const owned = await requireOwnedPlant(db, req, res)
     if (!owned) return
     const plant = await findPlant(db, storage, owned.plant.id)
-    res
-      .status(plant ? 200 : 404)
-      .json(plantResponseSchema.parse(plant ? { status: 'found', plant } : { status: 'not-found' }))
+    sendPlant(res, plant ? { status: 'found', plant } : { status: 'not-found' })
   })
 
   router.patch('/plants/:plantId', express.json(), async (req, res) => {
@@ -105,7 +159,7 @@ export function plantsRouter({ db, storage }: { db: Database; storage: PhotoStor
 
     const changes = plantUpdateSchema.safeParse(req.body)
     if (!changes.success) {
-      sendSaved(res, 400, { status: 'invalid', errors: z.flattenError(changes.error) })
+      sendUpdated(res, { status: 'invalid', errors: z.flattenError(changes.error) })
       return
     }
     // The cultivar must belong to the species the plant will have, whichever of them changes.
@@ -116,25 +170,20 @@ export function plantsRouter({ db, storage }: { db: Database; storage: PhotoStor
           changes.data.cultivarId === undefined ? owned.plant.cultivarId : changes.data.cultivarId,
       })
       if (problems) {
-        sendSaved(res, 400, {
-          status: 'invalid',
-          errors: { formErrors: [], fieldErrors: problems },
-        })
+        sendUpdated(res, { status: 'invalid', errors: { formErrors: [], fieldErrors: problems } })
         return
       }
     }
 
     const plant = await updatePlant(db, storage, owned.plant.id, changes.data)
-    sendSaved(res, plant ? 200 : 404, plant ? { status: 'saved', plant } : { status: 'not-found' })
+    sendUpdated(res, plant ? { status: 'saved', plant } : { status: 'not-found' })
   })
 
   router.delete('/plants/:plantId', async (req, res) => {
     const owned = await requireOwnedPlant(db, req, res)
     if (!owned) return
     const deleted = await deletePlant(db, storage, owned.plant.id)
-    res
-      .status(deleted ? 200 : 404)
-      .json(plantDeleteResponseSchema.parse({ status: deleted ? 'deleted' : 'not-found' }))
+    sendDeleted(res, { status: deleted ? 'deleted' : 'not-found' })
   })
 
   return router

@@ -4,6 +4,9 @@ import { z } from 'zod'
 const CONTROL_CHARACTER = /\p{Cc}/u
 const CONTROL_CHARACTER_EXCEPT_LINE_BREAK = /[^\P{Cc}\n]/u
 
+// How the API's OpenAPI document explains what `optionalText` does, which JSON Schema can't express.
+const CLEARED = 'Trimmed, and an empty text clears the field, as null does.'
+
 /**
  * An optional piece of plain text: trimmed, at most `max` characters, and saved as null when it's
  * empty, so clearing the field clears the value. Lengths are counted as JavaScript strings count
@@ -20,18 +23,22 @@ export function optionalText(max: number, tooLong: string) {
 
 /** Optional plain text on a single line, such as a name: no line breaks or other control characters. */
 export function optionalLine(max: number, messages: { tooLong: string; notOneLine: string }) {
-  return optionalText(max, messages.tooLong).refine(
-    (value) => value === null || !CONTROL_CHARACTER.test(value),
-    { error: messages.notOneLine },
-  )
+  return optionalText(max, messages.tooLong)
+    .refine((value) => value === null || !CONTROL_CHARACTER.test(value), {
+      error: messages.notOneLine,
+    })
+    .meta({ description: `Plain text on one line, with no control characters. ${CLEARED}` })
 }
 
 /** Optional plain text that may run over several lines, such as a bio or notes. */
 export function optionalParagraphs(max: number, messages: { tooLong: string; notPlain: string }) {
-  return optionalText(max, messages.tooLong).refine(
-    (value) => value === null || !CONTROL_CHARACTER_EXCEPT_LINE_BREAK.test(value),
-    { error: messages.notPlain },
-  )
+  return optionalText(max, messages.tooLong)
+    .refine((value) => value === null || !CONTROL_CHARACTER_EXCEPT_LINE_BREAK.test(value), {
+      error: messages.notPlain,
+    })
+    .meta({
+      description: `Plain text that may run over several lines, with no control characters but line breaks. ${CLEARED}`,
+    })
 }
 
 /**
@@ -45,13 +52,3 @@ export const refuseUnknownFields = {
     return `Unknown field${keys.length > 1 ? 's' : ''}: ${keys.join(', ')}.`
   },
 }
-
-/**
- * The errors of a request that was refused as invalid, as `z.flattenError` gives them:
- * `fieldErrors` explains each field that's wrong, and `formErrors` anything else, such as a field
- * that can't be changed.
- */
-export const validationErrorsSchema = z.object({
-  formErrors: z.array(z.string()),
-  fieldErrors: z.record(z.string(), z.array(z.string()).optional()),
-})

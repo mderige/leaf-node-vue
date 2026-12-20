@@ -1,4 +1,5 @@
 export * from './text.ts'
+export * from './outcomes.ts'
 export * from './username.ts'
 export * from './avatars.ts'
 export * from './profile.ts'

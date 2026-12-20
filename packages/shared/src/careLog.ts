@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { plainDateSchema } from './plants.ts'
-import { optionalParagraphs, refuseUnknownFields, validationErrorsSchema } from './text.ts'
+import { invalidSchema, notFoundSchema } from './outcomes.ts'
+import { optionalParagraphs, refuseUnknownFields } from './text.ts'
 
 // ---------------------------------------------------------------------------------------------
 // The fixed list of care types. The database's `care_type` enum uses these ids.
@@ -14,7 +15,9 @@ export const CARE_TYPES = [
   'pest-treatment',
   'other',
 ] as const
-export const careTypeSchema = z.enum(CARE_TYPES, { error: 'Choose a type of care.' })
+export const careTypeSchema = z
+  .enum(CARE_TYPES, { error: 'Choose a type of care.' })
+  .meta({ id: 'CareType' })
 export type CareType = z.infer<typeof careTypeSchema>
 
 // ---------------------------------------------------------------------------------------------
@@ -36,6 +39,7 @@ export const occurredOnSchema = z
   .string({ error: 'Choose a date.' })
   .min(1, { error: 'Choose a date.' })
   .pipe(plainDateSchema)
+  .meta({ format: 'date' })
 
 // ---------------------------------------------------------------------------------------------
 // Requests
@@ -48,13 +52,20 @@ export const occurredOnSchema = z
  */
 export const careLogEntryInputSchema = z
   .strictObject(
-    { type: careTypeSchema, occurredOn: occurredOnSchema, note: careNoteSchema.default(null) },
+    {
+      type: careTypeSchema,
+      occurredOn: occurredOnSchema,
+      note: careNoteSchema
+        .default(null)
+        .meta({ description: 'Required when the type is `other`, to say what was done.' }),
+    },
     refuseUnknownFields,
   )
   .refine((entry) => entry.type !== 'other' || entry.note !== null, {
     error: 'Add a note to say what you did.',
     path: ['note'],
   })
+  .meta({ id: 'CareLogEntryInput' })
 
 /** What the collector sends to add or change an entry. */
 export type CareLogEntryInput = z.input<typeof careLogEntryInputSchema>
@@ -65,19 +76,19 @@ export type CareLogEntryValues = z.output<typeof careLogEntryInputSchema>
 // Responses
 // ---------------------------------------------------------------------------------------------
 
-export const careLogEntrySchema = z.object({
-  id: z.uuid(),
-  type: careTypeSchema,
-  occurredOn: plainDateSchema,
-  note: z.string().nullable(),
-})
+export const careLogEntrySchema = z
+  .object({
+    id: z.uuid(),
+    type: careTypeSchema,
+    occurredOn: plainDateSchema,
+    note: z.string().nullable(),
+  })
+  .meta({ id: 'CareLogEntry' })
 
 export type CareLogEntry = z.infer<typeof careLogEntrySchema>
 
 /** A plant's whole care log, newest date first, and newest added first within a day. */
 const entries = z.array(careLogEntrySchema)
-
-const notFound = z.object({ status: z.literal('not-found') })
 
 /** The answer from `GET /api/plants/:plantId/care-log`. */
 export const careLogResponseSchema = z.object({ entries })
@@ -90,14 +101,14 @@ export const careLogResponseSchema = z.object({ entries })
  */
 export const careLogSaveResponseSchema = z.discriminatedUnion('status', [
   z.object({ status: z.literal('saved'), entries }),
-  z.object({ status: z.literal('invalid'), errors: validationErrorsSchema }),
-  notFound,
+  invalidSchema,
+  notFoundSchema,
 ])
 export type CareLogSaveResponse = z.infer<typeof careLogSaveResponseSchema>
 
 /** The answer from `DELETE /api/plants/:plantId/care-log/:entryId`, with the care log left. */
 export const careLogDeleteResponseSchema = z.discriminatedUnion('status', [
   z.object({ status: z.literal('deleted'), entries }),
-  notFound,
+  notFoundSchema,
 ])
 export type CareLogDeleteResponse = z.infer<typeof careLogDeleteResponseSchema>

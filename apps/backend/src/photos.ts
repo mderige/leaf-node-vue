@@ -253,7 +253,7 @@ export async function reorderPhotos(
   storage: PhotoStorage,
   plantId: string,
   photoIds: readonly string[],
-): Promise<PhotoOrderResponse> {
+): Promise<Exclude<PhotoOrderResponse, { status: 'not-found' }>> {
   return db.transaction(async (tx) => {
     await lockPlant(tx, plantId)
     const current = await tx

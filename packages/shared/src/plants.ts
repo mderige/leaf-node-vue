@@ -2,27 +2,23 @@ import { z } from 'zod'
 import { cultivarSchema, speciesSummarySchema } from './species.ts'
 import { modelKeySchema } from './greenhouseModels.ts'
 import { coverPhotoSchema } from './photos.ts'
-import {
-  optionalLine,
-  optionalParagraphs,
-  refuseUnknownFields,
-  validationErrorsSchema,
-} from './text.ts'
+import { invalidSchema, notFoundSchema } from './outcomes.ts'
+import { optionalLine, optionalParagraphs, refuseUnknownFields } from './text.ts'
 
 // ---------------------------------------------------------------------------------------------
 // Fixed lists. The database's `growth_stage` and `variegation_level` enums use these ids.
 // ---------------------------------------------------------------------------------------------
 
 export const GROWTH_STAGES = ['cutting', 'rooted-cutting', 'juvenile', 'mature'] as const
-export const growthStageSchema = z.enum(GROWTH_STAGES, {
-  error: 'Choose one of the growth stages.',
-})
+export const growthStageSchema = z
+  .enum(GROWTH_STAGES, { error: 'Choose one of the growth stages.' })
+  .meta({ id: 'GrowthStage' })
 export type GrowthStage = z.infer<typeof growthStageSchema>
 
 export const VARIEGATION_LEVELS = ['none', 'light', 'medium', 'heavy', 'unstable'] as const
-export const variegationLevelSchema = z.enum(VARIEGATION_LEVELS, {
-  error: 'Choose one of the variegation levels.',
-})
+export const variegationLevelSchema = z
+  .enum(VARIEGATION_LEVELS, { error: 'Choose one of the variegation levels.' })
+  .meta({ id: 'VariegationLevel' })
 export type VariegationLevel = z.infer<typeof variegationLevelSchema>
 
 // ---------------------------------------------------------------------------------------------
@@ -95,6 +91,7 @@ const PLAIN_DATE_ERROR = 'Enter a date as YYYY-MM-DD, such as 2025-03-14.'
 export const plainDateSchema = z
   .string({ error: PLAIN_DATE_ERROR })
   .refine(isPlainDate, { error: PLAIN_DATE_ERROR })
+  .meta({ format: 'date' })
 
 export const acquiredOnSchema = plainDateSchema.nullable()
 
@@ -121,10 +118,9 @@ const optionalPlantFields = {
  * The body of `POST /api/plants`. The species is required; the plant's owner is always whoever is
  * signed in, so the body can't name one.
  */
-export const plantCreateSchema = z.strictObject(
-  { speciesId: speciesIdSchema, ...optionalPlantFields },
-  refuseUnknownFields,
-)
+export const plantCreateSchema = z
+  .strictObject({ speciesId: speciesIdSchema, ...optionalPlantFields }, refuseUnknownFields)
+  .meta({ id: 'PlantCreate' })
 
 /** What the collector sends to add a plant. */
 export type PlantCreate = z.input<typeof plantCreateSchema>
@@ -142,6 +138,7 @@ export const plantUpdateSchema = z
     // Only worth saying when nothing else is wrong.
     when: (payload) => payload.issues.length === 0,
   })
+  .meta({ id: 'PlantUpdate', description: 'Send at least one field to change.' })
 
 export type PlantUpdate = z.input<typeof plantUpdateSchema>
 
@@ -154,37 +151,37 @@ export type PlantUpdate = z.input<typeof plantUpdateSchema>
  * whole cents and `acquiredOn` a plain `YYYY-MM-DD` date. Public views (a later step) get a
  * separate, smaller shape, so private fields can't leak through them.
  */
-export const plantSchema = z.object({
-  id: z.uuid(),
-  /**
-   * The name shown for the plant everywhere in the app: its nickname if it has one, otherwise the
-   * species' common name, plus the cultivar in single quotes if set, such as
-   * "Monstera 'Thai Constellation'".
-   */
-  displayName: z.string(),
-  species: speciesSummarySchema,
-  cultivar: cultivarSchema.nullable(),
-  nickname: z.string().nullable(),
-  growthStage: growthStageSchema.nullable(),
-  nodeCount: z.number().int().nullable(),
-  variegation: variegationLevelSchema.nullable(),
-  variegationNote: z.string().nullable(),
-  acquiredOn: plainDateSchema.nullable(),
-  acquisitionSource: z.string().nullable(),
-  pricePaidCents: z.number().int().nullable(),
-  estimatedValueCents: z.number().int().nullable(),
-  notes: z.string().nullable(),
-  /** The first of the plant's photos, shown wherever the plant appears in a list. */
-  coverPhoto: coverPhotoSchema.nullable(),
-  /** Which plant model the greenhouse shows for it, worked out from its species. */
-  modelKey: modelKeySchema,
-  createdAt: z.iso.datetime(),
-  updatedAt: z.iso.datetime(),
-})
+export const plantSchema = z
+  .object({
+    id: z.uuid(),
+    /**
+     * The name shown for the plant everywhere in the app: its nickname if it has one, otherwise the
+     * species' common name, plus the cultivar in single quotes if set, such as
+     * "Monstera 'Thai Constellation'".
+     */
+    displayName: z.string(),
+    species: speciesSummarySchema,
+    cultivar: cultivarSchema.nullable(),
+    nickname: z.string().nullable(),
+    growthStage: growthStageSchema.nullable(),
+    nodeCount: z.number().int().nullable(),
+    variegation: variegationLevelSchema.nullable(),
+    variegationNote: z.string().nullable(),
+    acquiredOn: plainDateSchema.nullable(),
+    acquisitionSource: z.string().nullable(),
+    pricePaidCents: z.number().int().nullable(),
+    estimatedValueCents: z.number().int().nullable(),
+    notes: z.string().nullable(),
+    /** The first of the plant's photos, shown wherever the plant appears in a list. */
+    coverPhoto: coverPhotoSchema.nullable(),
+    /** Which plant model the greenhouse shows for it, worked out from its species. */
+    modelKey: modelKeySchema,
+    createdAt: z.iso.datetime(),
+    updatedAt: z.iso.datetime(),
+  })
+  .meta({ id: 'Plant' })
 
 export type Plant = z.infer<typeof plantSchema>
-
-const notFound = z.object({ status: z.literal('not-found') })
 
 /**
  * The answer from `GET /api/plants/:id`. `not-found` (HTTP 404) also answers for another
@@ -192,7 +189,7 @@ const notFound = z.object({ status: z.literal('not-found') })
  */
 export const plantResponseSchema = z.discriminatedUnion('status', [
   z.object({ status: z.literal('found'), plant: plantSchema }),
-  notFound,
+  notFoundSchema,
 ])
 export type PlantResponse = z.infer<typeof plantResponseSchema>
 
@@ -204,14 +201,14 @@ export type PlantResponse = z.infer<typeof plantResponseSchema>
  */
 export const plantSaveResponseSchema = z.discriminatedUnion('status', [
   z.object({ status: z.literal('saved'), plant: plantSchema }),
-  z.object({ status: z.literal('invalid'), errors: validationErrorsSchema }),
-  notFound,
+  invalidSchema,
+  notFoundSchema,
 ])
 export type PlantSaveResponse = z.infer<typeof plantSaveResponseSchema>
 
 /** The answer from `DELETE /api/plants/:id`. */
 export const plantDeleteResponseSchema = z.discriminatedUnion('status', [
   z.object({ status: z.literal('deleted') }),
-  notFound,
+  notFoundSchema,
 ])
 export type PlantDeleteResponse = z.infer<typeof plantDeleteResponseSchema>

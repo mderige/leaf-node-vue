@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { growthStageSchema, plantSchema } from './plants.ts'
-import { refuseUnknownFields, validationErrorsSchema } from './text.ts'
+import { invalidSchema, notFoundSchema } from './outcomes.ts'
+import { refuseUnknownFields } from './text.ts'
 
 /** Longer search text is refused: no plant's names come close. */
 export const PLANT_SEARCH_MAX_LENGTH = 100
@@ -12,7 +13,7 @@ export const PLANT_SEARCH_MAX_LENGTH = 100
  * - `genus`: A–Z by genus, then by name within each genus.
  */
 export const PLANT_SORTS = ['newest', 'name', 'genus'] as const
-export const plantSortSchema = z.enum(PLANT_SORTS)
+export const plantSortSchema = z.enum(PLANT_SORTS).meta({ id: 'PlantSort' })
 export type PlantSort = z.infer<typeof plantSortSchema>
 
 /**
@@ -54,8 +55,8 @@ export type PlantListQuery = z.input<typeof plantListQuerySchema>
  */
 export const plantListResponseSchema = z.discriminatedUnion('status', [
   z.object({ status: z.literal('found'), plants: z.array(plantSchema), hasMore: z.boolean() }),
-  z.object({ status: z.literal('invalid'), errors: validationErrorsSchema }),
-  z.object({ status: z.literal('not-found') }),
+  invalidSchema,
+  notFoundSchema,
 ])
 export type PlantListResponse = z.infer<typeof plantListResponseSchema>
 
@@ -63,9 +64,11 @@ export type PlantListResponse = z.infer<typeof plantListResponseSchema>
  * The answer from `GET /api/plants/summary`: statistics for the signed-in collector's whole
  * collection, whatever the list is showing.
  */
-export const collectionSummarySchema = z.object({
-  plantCount: z.number().int().nonnegative(),
-  /** The genera of the collector's plants, A–Z, each once. */
-  genera: z.array(z.string()),
-})
+export const collectionSummarySchema = z
+  .object({
+    plantCount: z.number().int().nonnegative(),
+    /** The genera of the collector's plants, A–Z, each once. */
+    genera: z.array(z.string()),
+  })
+  .meta({ id: 'CollectionSummary' })
 export type CollectionSummary = z.infer<typeof collectionSummarySchema>

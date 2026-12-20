@@ -15,9 +15,12 @@ export const usernameSchema = z
   .regex(/^[A-Za-z0-9_-]*$/)
   .min(USERNAME_MIN_LENGTH)
   .max(USERNAME_MAX_LENGTH)
+  .meta({ id: 'Username' })
 
 /** Why a username doesn't have the right format. */
-export const usernameProblemSchema = z.enum(['invalid-characters', 'too-short', 'too-long'])
+export const usernameProblemSchema = z
+  .enum(['invalid-characters', 'too-short', 'too-long'])
+  .meta({ id: 'UsernameProblem' })
 export type UsernameProblem = z.infer<typeof usernameProblemSchema>
 
 /** What's wrong with a username's format, or null if the format is valid. */
@@ -36,7 +39,7 @@ export function findUsernameProblem(value: string): UsernameProblem | null {
 
 /** How a collector wants temperatures shown. The database's `temperature_unit` enum uses these. */
 export const TEMPERATURE_UNITS = ['fahrenheit', 'celsius'] as const
-export const temperatureUnitSchema = z.enum(TEMPERATURE_UNITS)
+export const temperatureUnitSchema = z.enum(TEMPERATURE_UNITS).meta({ id: 'TemperatureUnit' })
 export type TemperatureUnit = z.infer<typeof temperatureUnitSchema>
 
 /** The body of `POST /api/me/username`. */
